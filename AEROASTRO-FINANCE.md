@@ -187,3 +187,11 @@ constructing account-charge identities. No live charge records have yet been imp
 Validation: 556 tests passed. Fictional browser verification covered closed defaults,
 multiple accounts, current/prior-year switching, genuine no-charge vs not-loaded
 states and preservation of the full multi-appointment HR profile.
+
+Published and live-verified November 28, 2026: production `6b0b07d7c7d48caaf5f1d823`,
+verified draft `6b0b07915b840c4fbefe8f2f`, previous production
+`6b0b03e1cc615486d45446ed`. All 53 functions and 83 unrelated public assets preserved.
+Live signed-in checks confirmed closed expanders on all displayed roster entries,
+FY27/FY26 selection and the correct not-loaded message. Public routes and direct
+function routes require MIT sign-in. No live source, notes, notebook or grant writes.
+Receipt: `.runtime/person-charged-accounts-receipt.json`.
