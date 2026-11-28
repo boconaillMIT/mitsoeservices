@@ -1,0 +1,11 @@
+# Final budget meeting
+
+The FY28 cycle links to `/soe-hq/budget/fy28/meeting`. School-wide budget readers can view and download; school-wide writers can save decisions. Department-only grants cannot open the consolidated page or its data/export endpoints.
+
+The page and Excel use the same model in `public/budget-meeting-model.mjs`: every current request, unit subtotals, and an overall total, with planned SoE and Provost amounts. SCC requests remain a separate requested amount, not a saved HQ commitment. Pending plans remain blank. Filters affect the displayed table; Excel always includes all requests.
+
+Inline edits use the existing HQ decision endpoint, percentage allocation rules, audit stamps and optimistic versions. Unit pages and this page share the same QuickBase decisions. No historical Approved fields are changed. Download requires the displayed snapshot revision; concurrent changes require a reload before export. Unsaved drafts block export and printing.
+
+Excel is a dated snapshot, not an import mechanism. Refresh it from the website after further decisions. The export uses a blank styled template, produces numeric cells and subtotal formulas, and treats notes and descriptions as text. Real workbooks, source snapshots and release receipts stay outside Git.
+
+Keep the existing unit briefing, wallet extract, submission links and their access checks when changing this view. Synthetic integration tests cover totals, shared decisions, stale downloads, workbook formulas, unavailable storage and restricted grants in `budget-meeting.test.mjs`.

@@ -31,12 +31,16 @@ export function createBudgetHqPageHandler(authorize=access.authorize){return asy
    +(result.admin?card('Budget Explorer (legacy)','The original budget explorer.','/soe-hq/budget-explorer-legacy'):'');
  }else if(!unit){
   title=fy+' budget cycle';back='/soe-hq/budget';backLabel='Budget';
-  body=`<div class="bv bh" id="bh" data-view="cycle" data-cycle="${c.cycle}"><p id="bh-loading" class="bv-status">Loading ${fy} requests and decisions…</p><div id="bh-content" hidden></div></div>`;
+  body=`${result.budgetRestricted?'':'<p><a class="desktop" href="/soe-hq/budget/'+c.cycle+'/meeting">Final budget meeting · all requests and Excel →</a></p>'}<div class="bv bh" id="bh" data-view="cycle" data-cycle="${c.cycle}"><p id="bh-loading" class="bv-status">Loading ${fy} requests and decisions…</p><div id="bh-content" hidden></div></div>`;
+ }else if(unit==='meeting'){
+  title=fy+' final budget meeting';back='/soe-hq/budget/'+c.cycle;backLabel=fy+' budget cycle';
+  body=`<div id="budget-meeting" data-cycle="${c.cycle}"><p role="status" id="meeting-status">Loading requests and saved HQ decisions…</p><button id="meeting-retry" type="button" hidden>Retry</button><div id="meeting-content" hidden></div></div>`;
  }else{
   const u=units.ALL_UNITS[unit];title=(u?u.name:'Unit')+' · '+fy;back='/soe-hq/budget/'+c.cycle;backLabel=fy+' budget cycle';
   body=`<div class="bv bh" id="bh" data-view="unit" data-cycle="${c.cycle}" data-unit="${esc(unit)}"><p id="bh-loading" class="bv-status">Loading ${esc(u?u.label:unit)} for ${fy}…</p><div id="bh-content" hidden></div></div>`;
  }
- const scripts=c?'<link rel="stylesheet" href="/budget-viz.css"><link rel="stylesheet" href="/budget-hq.css"><script type="module" src="/budget-hq.js"></script>':'';
+ const meetingAssets=unit==='meeting'?'<link rel="stylesheet" href="/budget-meeting.css"><script type="module" src="/budget-meeting.js"></script>':'';
+ const scripts=unit==='meeting'?meetingAssets:c?'<link rel="stylesheet" href="/budget-viz.css"><link rel="stylesheet" href="/budget-hq.css"><script type="module" src="/budget-hq.js"></script>':'';
  return {statusCode:200,headers:{...access.noStore,'Content-Type':'text/html; charset=utf-8'},body:`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · MITSOEServices</title><link rel="stylesheet" href="/style.css">${scripts}</head><body>${navigation.mainNavigation({manage:result.canManage,schoolAdmin:result.admin,schoolAccess:result.schoolAccess,visibility:result.navigation,active:!c?'budget':'budget-fy28'})}<main><header><span>SCHOOL OF ENGINEERING</span><span class="badge">MIT sign-in verified</span></header><section class="intro"><a href="${back}">← ${esc(backLabel)}</a><h1>${esc(title)}</h1></section><div class="unit-directory">${body}</div></main></body></html>`};
 };}
 export const pageHandler=createBudgetHqPageHandler();

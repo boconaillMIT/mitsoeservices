@@ -1,3 +1,4 @@
+import {budgetMeetingSnapshot} from './budget-meeting.mjs';
 import {requestRevision,compareRequestPriority} from '../public/budget-priority.mjs';
 import {reserveMetrics} from '../public/reserve-metrics.mjs';
 import {consolidateHistoryRows} from './budget-history-groups.mjs';
@@ -111,6 +112,8 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
  }
  const c=parseCycle(writing?body.cycle:q.cycle);if(!c)return reply(400,{error:'Unknown budget cycle.'});
  const auth=await authorizeBudget(event,{authorize,writing,unit:writing?body.unit:q.unit});if(auth.statusCode)return auth;
+ if(q.view==='meeting'&&auth.budgetRestricted)return reply(403,{error:'The consolidated budget meeting is restricted to school-wide budget readers.'});
+ if(q.view==='meeting'&&q.unit)return reply(400,{error:'Use the consolidated view without a department filter.'});
  const ready=store.configured(),canEdit=!auth.budgetRestricted&&ready&&(policy.CAPABILITIES[auth.role]||0)>=policy.CAPABILITIES.write;
  if(auth.budgetRestricted&&!q.unit){if(q.format)return reply(403,{error:'Choose an authorized department before downloading.'});return reply(200,{cycle:c.cycle,year:c.year,restricted:true,can_edit:false,units:auth.budgetUnits.map(key=>({...unitInfo(key,[budgetScopes.BUDGET_UNITS[key]]),has_wallet:false}))});}
  let all,rows;try{all=(await asks()).filter(r=>!isFacultyHireSlot(r));rows=all.filter(a=>a.year===c.year);}catch(e){console.error('Budget HQ asks:',e.message);return reply(503,{error:'Budget requests are temporarily unavailable from QuickBase.'});}
@@ -168,6 +171,18 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
  const keys=[...new Set([...Object.keys(units.UNITS).filter(k=>k!=='soe-fake'),...byUnit.keys(),...(c.cycle==='fy28'?Object.keys(BRIEFING_UNITS):[])])];
  const list=keys.map(k=>{const ls=(byUnit.get(k)||[]).map(a=>lineOf(a,decided[k]));return {...unitInfo(k,[...new Set((byUnit.get(k)||[]).map(a=>a.unit))]),...rollUp(ls)};})
   .sort((a,b)=>(b.academic-a.academic)||String(a.label).localeCompare(b.label));
+ if(q.view==='meeting'){
+  if(!ready)return reply(503,{error:'Saved HQ decisions are temporarily unavailable. Please try again.'});
+  const labels=new Map(list.map(u=>[u.key,u.label]));
+  const meeting=budgetMeetingSnapshot({cycle:c.cycle,year:c.year,units:list,lines:keys.flatMap(k=>(byUnit.get(k)||[]).map(a=>({...lineOf(a,decided[k]),unit_key:k,unit_label:labels.get(k)}))),generated_at:now().toISOString(),can_edit:canEdit});
+  if(q.format==='xlsx'){
+   if(!/^[a-f0-9]{64}$/.test(q.revision||'')||q.revision!==meeting.revision)return reply(409,{error:'The budget has changed since this page loaded. Reload the meeting view before downloading Excel.'});
+   const {exportBudgetMeeting}=await import('./budget-meeting-export.mjs');const bytes=exportBudgetMeeting(meeting);
+   return {statusCode:200,headers:{...base,'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':`attachment; filename="SoE-${c.cycle.toUpperCase()}-Dean-budget-review.xlsx"`,'Content-Length':String(bytes.length)},body:bytes};
+  }
+  if(q.format)return reply(400,{error:'Choose the Excel download for this meeting view.'});
+  return reply(200,meeting);
+ }
  if(q.format==='csv'){
   const cols=['Unit','Record ID','Description','Category','Recurring requested','One-time requested','Requested','Asked of Dean / SoE','Asked of Provost','Asked of SCC','Unassigned request','Decision','Support %','Supported','SoE %','SoE amount','Provost %','Provost amount','Note','Updated by','Updated at'];
   const cell=v=>{if(v===null||v===undefined)return '';if(typeof v==='number')return String(v);let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)||s.startsWith("'")?'"'+s.replace(/"/g,'""')+'"':s;};
