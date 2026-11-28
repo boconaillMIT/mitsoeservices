@@ -104,7 +104,7 @@ Simple is the default across Accounts, DHC HQ GIB and Fund dashboard. It shows a
 Each authorized user has a My settings page. Preferences are stored as nonfinancial display settings in a separate deployment-scoped Netlify store, keyed only by the authenticated Kerberos identity. Clients cannot name another owner. Same-origin JSON, exact schema checks and conditional updates protect saves. New users and failed preference reads use Simple. A test-view session cannot save preferences. No financial source data, account notes, personnel records, private notebooks, grants or forecast calculations are changed by switching modes.
 
 Published November 28, 2026 as deploy 6b0af8a9225470fbeacb9df2 from verified draft 6b0af7b48f0de8e7d128d54a. All 537 tests passed. Live My settings read/save and the Simple DHC report were verified; its two financial columns fit without horizontal scrolling. The partial label is removed from both Simple and Advanced totals. All existing functions and unrelated public assets were preserved. No financial records, account notes or permissions were changed.
-# Account people-charges draft — awaiting Warehouse verification
+# Account people charges — awaiting Warehouse data
 
 The account-name cell now includes a closed **People charged** disclosure on Accounts,
 DHC HQ GIB and Fund dashboard, in both Simple and Advanced views. It loads only when
@@ -150,3 +150,13 @@ It contains no password. Preview: `.runtime/preview-account-charges.mjs` (fictio
 Validation: 548 tests passed; browser checked closed disclosures, FY27/FY26 switching,
 monthly negative corrections, unloaded records and the DHC integration. Bundled
 Windows/Mac installer work remains paused pending confirmation of Tara's platform.
+
+Published and live-verified November 28, 2026: production `6b0b03e1cc615486d45446ed`,
+verified draft `6b0b033dcdc9ee7490afd7e1`, previous production
+`6b0af8a9225470fbeacb9df2`. All 53 functions and 80 unrelated public files preserved.
+Live signed-in verification confirmed DP/Open defaults, closed account disclosures,
+FY27/FY26 switching and the explicit not-loaded message for both years. Unauthenticated
+page redirects and data 401 responses, including the new direct-function endpoint,
+were checked. No live financial, personnel, notes or permission records were changed.
+Release scripts and receipt: `.runtime/account-people-charges-{stage,publish}.mjs`,
+`.runtime/account-people-charges-receipt.json`.
