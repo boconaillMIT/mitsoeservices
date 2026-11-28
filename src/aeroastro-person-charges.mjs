@@ -14,13 +14,13 @@ export async function personChargesResponse(event,repository,now=new Date()){
  if(!saved.length)return {status:200,data:{available:false,unit:'aeroastro',person,fiscalYear:year,message:'Account charges by person have not been loaded for this fiscal year.'}};
  const keys=await repository.personKeys(raw),key=keys.get(person);
  if(!/^[a-f0-9]{64}$/.test(key||''))return {status:503,data:{error:'This roster entry could not be matched to the verified charge identities.'}};
- const accounts=[],seen=new Set(),totals={salary:0,tuition:0},known={salary:true,tuition:true};
+ const accounts=[],seen=new Set(),totals={salary:0,tuition:0},verified={salary:0,tuition:0};
  for(const source of saved){const account=source.account;if(!allowed.has(account))throw Error('Unapproved charge account');if(seen.has(account))throw Error('Duplicate charge account');seen.add(account);
   const charge=validateAccountCharges(source,account,year,now),entry=allowed.get(account);if(charge.profitCenter!==entry.profitCenter)throw Error('Charge account ownership changed');
   const p=charge.people.find(p=>p.id===key);
-  for(const k of ['salary','tuition']){if(charge.coverage[k].state!=='verified')known[k]=false;else totals[k]+=Math.round((p?.[k]||0)*100);}
+  for(const k of ['salary','tuition']){if(charge.coverage[k].state==='verified'){verified[k]++;totals[k]+=Math.round((p?.[k]||0)*100);}}
   if(p)accounts.push({account,name:entry.name,asOf:charge.asOf,coverage:charge.coverage,salary:p.salary,tuition:p.tuition,months:p.months});
  }
- const complete=seen.size===allowed.size;
- return {status:200,data:{available:true,unit:'aeroastro',person,fiscalYear:year,complete,loadedAccounts:seen.size,inventoryAccounts:allowed.size,accounts:accounts.sort((a,b)=>a.account.localeCompare(b.account)),totals:Object.fromEntries(['salary','tuition'].map(k=>[k,known[k]?totals[k]/100:null]))}};
+ const complete=seen.size===allowed.size&&verified.salary===allowed.size&&verified.tuition===allowed.size;
+ return {status:200,data:{available:true,unit:'aeroastro',person,fiscalYear:year,complete,loadedAccounts:seen.size,inventoryAccounts:allowed.size,accounts:accounts.sort((a,b)=>a.account.localeCompare(b.account)),totals:Object.fromEntries(['salary','tuition'].map(k=>[k,verified[k]?totals[k]/100:null]))}};
 }

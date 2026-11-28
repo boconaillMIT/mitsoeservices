@@ -113,9 +113,9 @@ It shows net salary and tuition per person with optional monthly detail. Benefit
 excluded. Unloaded categories remain unknown; a missing source never means zero.
 
 Publication of the disclosure was authorized on November 28, 2026, with a clear
-not-loaded message until the real charges are verified. All development and browser
+not-loaded message for charge categories that have not been reconciled. All development and browser
 checks use fictional accounts and people. No live financial, personnel, notes or
-grants records were changed. The Warehouse sign-in and data connection remain pending.
+grants records were changed. The initial reconciled import was completed November 28, 2026, through November 27.
 
 `src/aeroastro-account-charges.mjs` defines a read-only, reconciled import contract.
 `/units/aeroastro/finance/account-charges?account=<7 digits>&fy=<4 digits>` uses the
@@ -168,7 +168,7 @@ account sources for current/previous fiscal years. It displays account number/na
 net posted salary and tuition, totals and monthly detail. It is person-wide across
 appointments, matched server-side by the roster's stable opaque person identity;
 name matching is never used. The full HR profile and private notebooks are unchanged.
-The person-charge source connection remains pending the same Warehouse verification.
+The person-charge view uses the reconciled import described below.
 
 `/units/aeroastro/finance/person-charges?person=<appointment id>&fy=<year>` requires the
 existing AeroAstro finance read grant. It validates the roster entry and the current
@@ -182,7 +182,7 @@ categories remain unknown rather than zero. No data import or permission changes
 Before connecting a large live extract, assess the inverse-view query size and add a
 server-only derived person index if needed; retain the account records as the common
 reconciled source. Use the existing stable 64-character roster person keys when
-constructing account-charge identities. No live charge records have yet been imported.
+constructing account-charge identities. Live charge records were imported November 28, as documented below.
 
 Validation: 556 tests passed. Fictional browser verification covered closed defaults,
 multiple accounts, current/prior-year switching, genuine no-charge vs not-loaded
@@ -195,3 +195,49 @@ Live signed-in checks confirmed closed expanders on all displayed roster entries
 FY27/FY26 selection and the correct not-loaded message. Public routes and direct
 function routes require MIT sign-in. No live source, notes, notebook or grant writes.
 Receipt: `.runtime/person-charged-accounts-receipt.json`.
+
+
+## Initial verified Warehouse charge import — November 28, 2026
+
+Private Warehouse sign-in and direct read-only queries succeeded. Scope was the exact
+755-account current inventory AND the approved AeroAstro profit-center list. The
+payroll account-access view covered 582 of those accounts; no missing payroll access
+was circumvented. No student academic or financial-aid records were queried.
+
+Salary uses `PAYROLL_EDACCA_DETAIL.PAYROLL_DIST_AMOUNT` for GL 400xxx; its fiscal month
+was checked against `PAYROLL_IN_PERIOD.IN_PERIOD_FISCAL_PERIOD`. Tuition uses
+`PAYROLL_STUDENT_TUITION.DISTRIBUTION_AMOUNT` for GL 422303/422304/422306/422310.
+The PP proration table and current salary-distribution allocations were investigated
+and rejected for import where they did not tie to posted expenses. Salary excludes
+fellowship stipends (422315), tuition entries in eDACCA (422310), and benefits.
+Names/IDs came only from the payroll person dimension joined to these scoped charges;
+identity joins were separately checked against the account/GL/month aggregates.
+
+Each account/year/category was independently checked to the financial ledger by
+account, GL and fiscal period, including zero and negative amounts. Any mismatch,
+missing payroll access, nonzero closing adjustment not supported by the view, or
+person/month rounding discrepancy left the whole category unloaded. Nothing was
+assigned to a person by guessing or by name matching. Unloaded categories are not zero.
+
+Imported 1,160 encrypted account/year records for FY26/FY27; 350 account/year combinations
+remain unloaded. There are 1,138 verified salary and 1,089 verified tuition account/year
+categories, including verified zero categories. Named nonzero salary appears in 287
+account/year records and tuition in 96. The import contains 489 unique opaque person
+identities. Amounts are through November 27, 2026. Existing roster identity keys were
+verified in memory, and raw MIT IDs were removed before encrypted storage. Every
+record was read back and revalidated; an existing different import is never overwritten.
+
+No balance, projection, account note, personnel, private-notebook or permission records
+were changed. The desktop refresh button still refreshes balances/expense profiles;
+it does not yet import person-charge detail. Charge imports need the same reconciliation
+before updating these records. Do not blindly overwrite them on a balance refresh.
+
+Receipts and preparation are ignored local files:
+`.runtime/warehouse-charge-import-receipt.json`,
+`.runtime/warehouse-charge-validated-summary.json`,
+`.runtime/prepare-warehouse-charges.py`,
+`.runtime/import-warehouse-account-charges.mjs`.
+A read-only real-response check verified matching amounts in the account and person
+views, with account response under one second and person response under two seconds.
+Person totals now retain verified subtotals when unrelated categories are unloaded;
+complete coverage requires all salary and tuition categories on all inventory accounts.
