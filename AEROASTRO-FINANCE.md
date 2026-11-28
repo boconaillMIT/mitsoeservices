@@ -160,3 +160,30 @@ page redirects and data 401 responses, including the new direct-function endpoin
 were checked. No live financial, personnel, notes or permission records were changed.
 Release scripts and receipt: `.runtime/account-people-charges-{stage,publish}.mjs`,
 `.runtime/account-people-charges-receipt.json`.
+
+## People page: charged accounts
+
+The closed **Charged accounts** disclosure below each name reverses the same reconciled
+account sources for current/previous fiscal years. It displays account number/name,
+net posted salary and tuition, totals and monthly detail. It is person-wide across
+appointments, matched server-side by the roster's stable opaque person identity;
+name matching is never used. The full HR profile and private notebooks are unchanged.
+The person-charge source connection remains pending the same Warehouse verification.
+
+`/units/aeroastro/finance/person-charges?person=<appointment id>&fy=<year>` requires the
+existing AeroAstro finance read grant. It validates the roster entry and the current
+account inventory. Source records for removed accounts are excluded by their key
+before decryption. The response contains only this person's charges to verified
+AeroAstro accounts, with current inventory account names; no other people or private
+notebook information is returned. Missing years show not loaded. Incomplete account
+coverage is explicit, and totals cover loaded accounts only. Missing salary/tuition
+categories remain unknown rather than zero. No data import or permission changes.
+
+Before connecting a large live extract, assess the inverse-view query size and add a
+server-only derived person index if needed; retain the account records as the common
+reconciled source. Use the existing stable 64-character roster person keys when
+constructing account-charge identities. No live charge records have yet been imported.
+
+Validation: 556 tests passed. Fictional browser verification covered closed defaults,
+multiple accounts, current/prior-year switching, genuine no-charge vs not-loaded
+states and preservation of the full multi-appointment HR profile.
