@@ -23,3 +23,15 @@ body[data-account-view="simple"][data-finance-view="dhc"] .report-group>.finance
 body[data-account-view="simple"] .report-group table,body[data-account-view="simple"][data-finance-view="accounts"] .wallet-table:has(#finance-head) table{min-width:0;width:100%;table-layout:fixed}
 body[data-account-view="simple"] .account-background{min-width:0;max-width:100%}
 body[data-account-view="simple"][data-finance-view="accounts"] #finance-head th:first-child{width:14%}body[data-account-view="simple"][data-finance-view="accounts"] #finance-head th:nth-child(2){width:36%}body[data-account-view="simple"][data-finance-view="accounts"] #finance-head th:nth-child(3),body[data-account-view="simple"][data-finance-view="accounts"] #finance-head th:nth-child(4){width:22%}body[data-account-view="simple"][data-finance-view="accounts"] #finance-head th:nth-child(5){width:6%}
+
+.account-charges{margin-top:.65rem;font-weight:normal;white-space:normal;min-width:0}
+.account-charges>summary{color:#750014;cursor:pointer;font-weight:600}
+.account-charges-body{margin-top:.75rem;min-width:15rem;max-width:40rem;overflow-wrap:anywhere}
+.account-charges-body select{width:100%;min-width:0}
+.account-charges-body p{font-size:.9rem}
+.account-charge-person,.account-charge-total{border-top:1px solid #ccd3d9;padding:.8rem 0}
+.account-charge-amounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin:.5rem 0}
+.account-charge-amounts dt{font-size:.8rem;color:#506171}
+.account-charge-amounts dd{margin:0;font-variant-numeric:tabular-nums;font-size:.9rem;overflow-wrap:anywhere}
+.account-charge-month{border-left:2px solid #ccd3d9;padding-left:.6rem;margin:.75rem 0}
+.account-charges .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}

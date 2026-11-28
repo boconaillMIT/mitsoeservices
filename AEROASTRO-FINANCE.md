@@ -104,3 +104,49 @@ Simple is the default across Accounts, DHC HQ GIB and Fund dashboard. It shows a
 Each authorized user has a My settings page. Preferences are stored as nonfinancial display settings in a separate deployment-scoped Netlify store, keyed only by the authenticated Kerberos identity. Clients cannot name another owner. Same-origin JSON, exact schema checks and conditional updates protect saves. New users and failed preference reads use Simple. A test-view session cannot save preferences. No financial source data, account notes, personnel records, private notebooks, grants or forecast calculations are changed by switching modes.
 
 Published November 28, 2026 as deploy 6b0af8a9225470fbeacb9df2 from verified draft 6b0af7b48f0de8e7d128d54a. All 537 tests passed. Live My settings read/save and the Simple DHC report were verified; its two financial columns fit without horizontal scrolling. The partial label is removed from both Simple and Advanced totals. All existing functions and unrelated public assets were preserved. No financial records, account notes or permissions were changed.
+# Account people-charges draft — awaiting Warehouse verification
+
+The account-name cell now includes a closed **People charged** disclosure on Accounts,
+DHC HQ GIB and Fund dashboard, in both Simple and Advanced views. It loads only when
+opened, defaults to the current fiscal year and offers the previous fiscal year.
+It shows net salary and tuition per person with optional monthly detail. Benefits are
+excluded. Unloaded categories remain unknown; a missing source never means zero.
+
+This feature is **not published or populated**. All development and browser checks use
+fictional accounts and people. No live financial, personnel, notes or grants records
+were changed. The Warehouse sign-in is pending; do not publish an empty feature as if
+real person charges were available.
+
+`src/aeroastro-account-charges.mjs` defines a read-only, reconciled import contract.
+`/units/aeroastro/finance/account-charges?account=<7 digits>&fy=<4 digits>` uses the
+existing `finance:aeroastro` read authorization and rechecks the current verified
+inventory and profit-center ownership before reading the requested account/year.
+The encrypted QuickBase source key is
+`aeroastro-finance:account-charges:FY<year>:<account>` in the existing snapshots table,
+with the existing AeroAstro AAD and scope. No import/write endpoint has been added.
+Returned fields are explicitly reconstructed; raw MIT IDs, payroll comments, salary
+rates and unrelated HR data do not pass through this endpoint.
+
+Remaining work after private Warehouse sign-in:
+
+- Verify accessible definitions for `PAYROLL_EDACCA_DETAIL`, `PAYROLL_PERSON`,
+  `PAYROLL_IN_PERIOD`, `TIME_MONTH` and `PAYROLL_STUDENT_TUITION_PP`. Public metadata
+  identifies these as candidates; it does not prove current access or correct joins.
+- Establish financial posting-period semantics, payroll net corrections and tuition
+  transactions actually posted. Do not use planned salary distributions or assume
+  tuition prorations equal ledger charges. Check source classification before reading
+  identifiable tuition data; avoid student financial-aid or education records.
+- Restrict queries by the exact verified account list **and** approved AeroAstro profit
+  centers before extraction. Scope by charged account, not the person's home unit.
+  Fetch only names, an internal join key and the required posted charge fields.
+- Reconcile account/category/year sums to source posted totals before encrypted import;
+  establish complete account/year coverage so true no-charge cases are distinguishable
+  from unextracted accounts. Use opaque person keys, not MIT IDs, in stored/browser rows.
+- Connect refresh only after validation. Preserve the existing balance/forecast refresh
+  and snapshots. Then follow the normal guarded draft and production release process.
+
+Local metadata-only sign-in probe: `.runtime/warehouse-person-charges-probe.py`.
+It contains no password. Preview: `.runtime/preview-account-charges.mjs` (fictional only).
+Validation: 548 tests passed; browser checked closed disclosures, FY27/FY26 switching,
+monthly negative corrections, unloaded records and the DHC integration. Bundled
+Windows/Mac installer work remains paused pending confirmation of Tara's platform.
