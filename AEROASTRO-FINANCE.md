@@ -112,10 +112,10 @@ opened, defaults to the current fiscal year and offers the previous fiscal year.
 It shows net salary and tuition per person with optional monthly detail. Benefits are
 excluded. Unloaded categories remain unknown; a missing source never means zero.
 
-This feature is **not published or populated**. All development and browser checks use
-fictional accounts and people. No live financial, personnel, notes or grants records
-were changed. The Warehouse sign-in is pending; do not publish an empty feature as if
-real person charges were available.
+Publication of the disclosure was authorized on November 28, 2026, with a clear
+not-loaded message until the real charges are verified. All development and browser
+checks use fictional accounts and people. No live financial, personnel, notes or
+grants records were changed. The Warehouse sign-in and data connection remain pending.
 
 `src/aeroastro-account-charges.mjs` defines a read-only, reconciled import contract.
 `/units/aeroastro/finance/account-charges?account=<7 digits>&fy=<4 digits>` uses the
