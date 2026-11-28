@@ -241,3 +241,16 @@ A read-only real-response check verified matching amounts in the account and per
 views, with account response under one second and person response under two seconds.
 Person totals now retain verified subtotals when unrelated categories are unloaded;
 complete coverage requires all salary and tuition categories on all inventory accounts.
+
+Verified-charge subtotal release is live: production `6b0b4e3375559ad09525f925`,
+draft `6b0b4d4f98bd3feac4fe91ab`, previous `6b0b07d7c7d48caaf5f1d823`.
+All 557 tests passed; all 53 functions and 84 unrelated public assets were preserved.
+Signed-in browser verification showed real named charges on an account and the same
+salary/tuition amounts on its roster person's Charged accounts disclosure. Both FY27
+and FY26 loaded, verified subtotals were visible, and coverage gaps were explained.
+The account/person cross-check readback was read-only. The Warehouse query session
+was signaled to close after extraction. A new private login must remove the completed
+`.runtime/warehouse-person-charges-close.signal` before starting a fresh probe.
+Receipts: `.runtime/charge-subtotals-receipt.json`,
+`.runtime/warehouse-charge-import-receipt.json`,
+`.runtime/warehouse-charge-real-response-qa.json`.
