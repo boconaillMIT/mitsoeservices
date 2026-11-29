@@ -39,15 +39,24 @@ export async function loadAskRows(load=loadBudgetRecords){
    recurring:numberOrNull(row['Recurring (base) - DLC']),onetime:numberOrNull(row['Non-recurring (non-base) - DLC']),unit_key:unitKeyFor(m.unit)};}).filter(r=>!r.facultyHireSlot);
 }
 
-export function validateDecision(input){
+export function validateDecision(input,requested){
  const d=input?.decision;if(!DECISIONS.includes(d))return {error:'Choose pending, decline or support.'};
  const note=input.note===undefined||input.note===null?'':String(input.note);if(note.length>MAX_NOTE)return {error:'Note is too long (1,000 characters).'};
  if(d!=='support')return {value:{decision:d,support_pct:null,soe_pct:null,note}};
+ if(input.decision_mode!==undefined&&!['amounts','percent'].includes(input.decision_mode))return {error:'Choose dollar amounts or percentages.'};
+ if(input.decision_mode==='amounts'){
+  const fields=['supported_amount','soe_amount','provost_amount'],values=fields.map(k=>input[k]);
+  if(values.some(v=>!(typeof v==='number'||typeof v==='string')||String(v).trim()===''||!Number.isSafeInteger(Number(v))||Number(v)<0))return {error:'Enter non-negative whole dollar amounts for the award, SoE and Provost.'};
+  const [award,soe,provost]=values.map(Number);
+  if(!Number.isFinite(requested)||award<=0||award>requested)return {error:'The supported amount must be greater than zero and no more than the request.'};
+  if(soe+provost!==award)return {error:'SoE and Provost amounts must add up to the supported amount.'};
+  return {value:{decision:d,decision_mode:'amounts',supported_amount:award,soe_amount:soe,provost_amount:provost,support_pct:award/requested*100,soe_pct:soe/award*100,note}};
+ }
  const num=(v,name)=>{const n=typeof v==='number'?v:Number(v);return Number.isFinite(n)&&n>=0&&n<=100&&Math.round(n*10)===n*10?n:Error(name);};
  const sp=num(input.support_pct,'support'),soe=num(input.soe_pct,'soe');
  if(sp instanceof Error||sp===0)return {error:'Support level must be between 0.1% and 100%.'};
  if(soe instanceof Error)return {error:'SoE share must be between 0% and 100%.'};
- return {value:{decision:d,support_pct:sp,soe_pct:soe,note}};
+ return {value:{decision:d,support_pct:sp,soe_pct:soe,note,...(input.decision_mode==='percent'?{decision_mode:'percent'}:{})}};
 }
 const r0=v=>v===null||!Number.isFinite(v)?null:Math.round(v);
 export function recentBudgetOutcomes(all,key,year){
@@ -70,8 +79,10 @@ export function recentBudgetOutcomes(all,key,year){
 export function applyDecision(ask,dec){
  const requested=ask.requested,d=dec||{decision:'pending'};
  if(d.decision!=='support')return {decision:d.decision,support_pct:d.decision==='decline'?0:null,soe_pct:null,provost_pct:null,supported:d.decision==='decline'?0:null,soe:d.decision==='decline'?0:null,provost:d.decision==='decline'?0:null,supported_recurring:null,supported_onetime:null,note:d.note||'',updated_by:d.updated_by||null,updated_at:d.updated_at||null};
- const f=d.support_pct/100,supported=requested===null?null:requested*f,soe=supported===null?null:supported*d.soe_pct/100;
- return {decision:'support',support_pct:d.support_pct,soe_pct:d.soe_pct,provost_pct:Math.round((100-d.soe_pct)*10)/10,supported:r0(supported),soe:r0(soe),provost:supported===null?null:r0(supported-soe),
+ const amounts=d.decision_mode==='amounts';
+ if(amounts&&(![d.supported_amount,d.soe_amount,d.provost_amount].every(v=>Number.isSafeInteger(v)&&v>=0)||d.supported_amount<=0||d.soe_amount+d.provost_amount!==d.supported_amount))throw Error('Saved dollar decision is invalid.');
+ const supported=amounts?d.supported_amount:requested===null?null:requested*d.support_pct/100,f=requested>0&&amounts?supported/requested:d.support_pct/100,soe=amounts?d.soe_amount:supported===null?null:supported*d.soe_pct/100;
+ return {decision:'support',decision_mode:amounts?'amounts':'percent',supported_amount:amounts?supported:null,soe_amount:amounts?soe:null,provost_amount:amounts?d.provost_amount:null,support_pct:d.support_pct,soe_pct:d.soe_pct,provost_pct:Math.round((100-d.soe_pct)*10)/10,supported:r0(supported),soe:r0(soe),provost:supported===null?null:r0(supported-soe),
   supported_recurring:ask.recurring===null?null:r0(ask.recurring*f),supported_onetime:ask.onetime===null?null:r0(ask.onetime*f),note:d.note||'',updated_by:d.updated_by||null,updated_at:d.updated_at||null};
 }
 export function rollUp(lines){
@@ -129,7 +140,7 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
    const ask=(byUnit.get(unit)||[]).find(a=>a.record_id===String(body.record_id||''));
    if(!ask||!/^\d{1,12}$/.test(ask.record_id))return reply(404,{error:'That request line is not in this unit and cycle.'});
    if(body.decision==='support'&&ask.requested===null)return reply(400,{error:'This request has no verified amount. Record its amount in QuickBase before setting a support percentage.'});
-   const v=validateDecision(body);if(v.error)return reply(400,{error:v.error});
+   const v=validateDecision(body,ask.requested);if(v.error)return reply(400,{error:v.error});
    const r=await store.saveDecision(c.cycle,unit,ask.record_id,v.value,version,auth.kerberos,(ask.revised||ask.original||ask.request||'Line '+ask.record_id).slice(0,120));
    if(r.conflict)return conflict('line');console.log('Budget HQ decision:',auth.kerberos,c.cycle,unit,ask.record_id,v.value.decision);
    return reply(200,{line:lineOf(ask,{[ask.record_id]:r.decision})});

@@ -2,7 +2,7 @@
 export const MEETING_COLUMNS=[['unit_label','Unit'],['description','Request'],['requested','Total requested'],['soe','Planned SoE'],['provost','Planned Provost'],['scc_requested','SCC requested'],['status','HQ decision'],['note_display','Notes']];
 export const MONEY_COLUMNS=new Set(['requested','soe','provost','scc_requested']);
 export const meetingNote=line=>line.note?(line.note+(line.updated_by&&Number.isFinite(Date.parse(line.updated_at))?'\n'+line.updated_by+'@mit.edu · '+new Date(line.updated_at).toLocaleString('en-US',{timeZone:'America/New_York'})+' Eastern':'')):'';
-export const meetingStatus=line=>line.decision==='support'?`Support ${line.support_pct}%`:line.decision==='decline'?'Declined':'Pending';
+export const meetingStatus=line=>line.decision==='support'?(line.decision_mode==='amounts'?'Supported':`Support ${line.support_pct}%`):line.decision==='decline'?'Declined':'Pending';
 const total=(lines,key)=>{const values=lines.map(l=>l[key]).filter(v=>typeof v==='number'&&Number.isFinite(v));return values.length?Math.round(values.reduce((a,b)=>a+b,0)*100)/100:null;};
 export function meetingTotals(lines){return {requested:total(lines,'requested'),soe:total(lines,'soe'),provost:total(lines,'provost'),scc_requested:total(lines,'scc_requested'),lines:lines.length,pending:lines.filter(l=>l.decision==='pending').length,unpriced:lines.filter(l=>l.requested===null).length};}
 export function meetingModel(data,{unit='',search='',decision=''}={}){

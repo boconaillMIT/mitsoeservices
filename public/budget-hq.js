@@ -1,3 +1,4 @@
+import {amountInputs,readAmounts,syncAmounts} from './budget-decision-amounts.mjs';
 import {requestRevision,revisionHtml} from './budget-priority.mjs';
 import {startBudgetDocuments} from './budget-documents.mjs';
 import {startBudgetWalletExtract} from './budget-wallet-extract.mjs';
@@ -64,7 +65,7 @@ function renderUnit(){
   +(r?tile('Unpaid SoE support',short(r.unit.open_commitments),(r.unit.open_commitment_count??0)+' School commitments · not deducted'):'')}</div>
  ${data.storage_ready?'':'<p class="bv-status error bh-noprint">HQ decisions, the briefing and the documents link are read-only until the QuickBase tables are connected.</p>'}
  <section class="bv-panel bh-brief"><div class="bh-head"><h2>Dean’s briefing</h2><span class="bv-status bh-noprint">${data.can_edit?'Use Edit to update a section; each section saves on its own.':'Prepared by SoE HQ.'}</span></div>${data.wallet_extract_allowed?`<section class="bh-wallet-extract" aria-label="Published wallet extract"><div class="bh-head"><h3>Published wallet extract</h3><a class="bh-noprint" href="${unitKey==='school'?'/soe-wallet':(u.academic?'/units/':'/other-units/')+encodeURIComponent(unitKey)+'/wallet'}">Open full wallet →</a></div><p class="bv-status" role="status" data-wallet-status>Loading the published wallet extract…</p><div class="wallet-history-grid bh-wallet-charts" data-wallet-charts></div><button type="button" class="bh-noprint" data-wallet-retry hidden>Retry wallet extract</button></section>`:''}${recentOutcomes()}<div id="bh-notes"></div></section>
- <section class="bv-panel"><h2>${fy(data.year)} requests and HQ decisions</h2>${data.can_edit?'<p class="bv-status bh-noprint">Set each line to decline or support. Support level is the share of the request supported. SoE share is the part the School funds, and the rest goes to the Provost as cost share. Save each line.</p>':'<p class="bv-status">Read-only.</p>'}
+ <section class="bv-panel"><h2>${fy(data.year)} requests and HQ decisions</h2>${data.can_edit?'<p class="bv-status bh-noprint">Set each line to decline or support. Choose dollar amounts or percentages for supported requests. Enter the award and the SoE / Provost split. Save each line.</p>':'<p class="bv-status">Read-only.</p>'}
   <div class="bv-scroll" id="bh-lines"></div></section>
  <div class="${data.restricted?'':'bh-two'}">
   <section class="bv-panel"><h2>Requests vs. approvals</h2><div id="bh-history"></div></section>
@@ -80,7 +81,7 @@ function chip(t){const s=!t.lines?['none','No requests']:t.pending===t.lines?['o
 
 const LEVELS=[100,75,50,25];
 function lineRow(l){
- const edit=data.can_edit,sup=l.decision==='support',custom=sup&&!LEVELS.includes(l.support_pct);
+ const amountMode=l.decision_mode==='amounts',edit=data.can_edit,sup=l.decision==='support',custom=sup&&!LEVELS.includes(l.support_pct);
  const desc=`${l.requested===null?'<p class="bv-status error">Amount not specified — excluded from dollar totals.</p>':''}<div class="bh-desc">${esc(l.description||'(no description)')}</div>${revisionHtml(requestRevision(l,unitKey,data.year))}${requestBreakdownHtml(l,unitKey,data.year)}${l.revised&&l.original&&l.revised!==l.original?`<details class="bh-noprint"><summary>Original request</summary>${esc(l.original)}</details>`:''}<div class="bv-status">${esc(l.category||'Uncategorised')}${l.qb_status?' · QuickBase status: '+esc(l.qb_status):''}</div>`;
  const sourceContext=workbookSourceHtml(l.source);
  const amounts=`<td class="n bh-dean">${money(l.request_funding?.dean)}</td><td class="n">${money(l.request_funding?.provost)}</td><td class="n">${money(l.request_funding?.scc)}</td><td class="n"><strong>${money(l.requested)}</strong></td>`;
@@ -88,30 +89,31 @@ function lineRow(l){
  if(!edit)return `<tr class="bh-${l.decision}"><td>${desc}${sourceContext}</td>${amounts}<td>${label(l)}${l.note?'<div class="bh-note">'+esc(l.note)+'</div>':''}</td>${result}</tr>`;
  return `<tr class="bh-${l.decision}" data-id="${esc(l.record_id)}"><td>${desc}${submissionLineHtml(l.source)}</td>${amounts}
  <td class="bh-edit"><span class="bh-printonly">${label(l)}${l.note?' — '+esc(l.note):''}</span><select data-f="decision" aria-label="Decision">${['pending','decline','support'].map(d=>`<option value="${d}"${l.decision===d?' selected':''}>${{pending:'Pending',decline:'Decline',support:'Support'}[d]}</option>`).join('')}</select>
-  <span class="bh-sup"${sup?'':' hidden'}><label>Level <select data-f="level">${LEVELS.map(v=>`<option value="${v}"${sup&&l.support_pct===v?' selected':''}>${v}%</option>`).join('')}<option value="custom"${custom?' selected':''}>Other…</option></select></label>
-  <input data-f="custom" type="number" min="0.1" max="100" step="0.1" value="${custom?l.support_pct:''}" aria-label="Support %"${custom?'':' hidden'}>
-  <label>SoE <input data-f="soe" type="number" min="0" max="100" step="0.1" value="${sup?l.soe_pct:100}" aria-label="SoE share %">%</label> <span class="bv-status" data-out="prov-pct">Provost ${sup?l.provost_pct:0}%</span></span>
+  <span class="bh-sup"${sup?'':' hidden'}><label>Enter funding as <select data-f="mode"><option value="percent"${amountMode?'':' selected'}>Percentages</option><option value="amounts"${amountMode?' selected':''}>Dollar amounts</option></select></label>${amountInputs(l).replace('<div data-amount-fields>','<div data-amount-fields'+(amountMode?'':' hidden')+'>')}<span data-percent-fields${amountMode?' hidden':''}><label>Level <select data-f="level">${LEVELS.map(v=>`<option value="${v}"${sup&&l.support_pct===v?' selected':''}>${v}%</option>`).join('')}<option value="custom"${custom?' selected':''}>Other…</option></select></label>
+  <input data-f="custom" type="number" min="0.1" max="100" step="0.1" value="${custom?Math.round(l.support_pct*10)/10:''}" aria-label="Support %"${custom?'':' hidden'}>
+  <label>SoE <input data-f="soe" type="number" min="0" max="100" step="0.1" value="${sup?Math.round(l.soe_pct*10)/10:100}" aria-label="SoE share %">%</label> <span class="bv-status" data-out="prov-pct">Provost ${sup?l.provost_pct:0}%</span></span></span>
   <div class="bh-save"><textarea data-f="note" rows="1" maxlength="1000" placeholder="Note (optional)">${esc(l.note)}</textarea><button type="button" data-save>Save</button></div>
   <div class="bh-saved"><span class="bv-status" data-msg>${l.updated_by?'Saved by '+esc(l.updated_by)+' '+new Date(l.updated_at).toLocaleString():''}</span></div></td>${result}</tr>`;
 }
-const label=l=>l.decision==='support'?`Support ${l.support_pct}% · SoE ${l.soe_pct}% / Provost ${l.provost_pct}%`:l.decision==='decline'?'Declined':'Pending';
+const label=l=>l.decision==='support'?(l.decision_mode==='amounts'?`Support ${money(l.supported)} · SoE ${money(l.soe)} / Provost ${money(l.provost)}`:`Support ${l.support_pct}% · SoE ${l.soe_pct}% / Provost ${l.provost_pct}%`):l.decision==='decline'?'Declined':'Pending';
 function lines(){
  const t=data.totals;
  $('#bh-lines').innerHTML=data.lines.length?`<table class="bv-table bh-lines"><thead><tr><th>Request</th><th class="n">Dean / SoE ask</th><th class="n">Provost ask</th><th class="n">SCC ask</th><th class="n">All funders</th><th>Decision</th><th class="n">Supported</th><th class="n">SoE</th><th class="n">Provost</th></tr></thead><tbody>${data.lines.map(lineRow).join('')}
  <tr class="bh-total"><td>Total (${t.lines} lines${t.pending?', '+t.pending+' pending':''})</td><td class="n">${money(t.request_funding?.dean)}</td><td class="n">${money(t.request_funding?.provost)}</td><td class="n">${money(t.request_funding?.scc)}</td><td class="n">${money(t.requested)}</td><td></td><td class="n">${money(t.supported)}</td><td class="n">${money(t.soe)}</td><td class="n">${money(t.provost)}</td></tr></tbody></table>`:'<p class="bv-status">No requests recorded in QuickBase for this unit and cycle.</p>';
 }
 function readRow(tr){const f=n=>tr.querySelector(`[data-f="${n}"]`),decision=f('decision').value,level=f('level').value;
- return {decision,support_pct:decision==='support'?Number(level==='custom'?f('custom').value:level):null,soe_pct:decision==='support'?Number(f('soe').value):null,note:f('note').value.trim()};}
-function preview(tr){const l=data.lines.find(x=>x.record_id===tr.dataset.id),v=readRow(tr),sup=v.decision==='support';
+ return {decision,decision_mode:f('mode').value,...(f('mode').value==='amounts'?readAmounts(tr):{}),support_pct:decision==='support'?Number(level==='custom'?f('custom').value:level):null,soe_pct:decision==='support'?Number(f('soe').value):null,note:f('note').value.trim()};}
+function preview(tr,changed){if(changed?.dataset.amount)syncAmounts(tr,changed.dataset.amount);const l=data.lines.find(x=>x.record_id===tr.dataset.id),v=readRow(tr),sup=v.decision==='support';
  tr.querySelector('.bh-sup').hidden=!sup;tr.querySelector('[data-f="custom"]').hidden=tr.querySelector('[data-f="level"]').value!=='custom';
- const s=sup?(l.requested||0)*(v.support_pct||0)/100:v.decision==='decline'?0:null,soe=sup?s*(v.soe_pct||0)/100:null;
+ const amounts=v.decision_mode==='amounts';tr.querySelector('[data-amount-fields]').hidden=!amounts;tr.querySelector('[data-percent-fields]').hidden=amounts;
+ const s=sup?(amounts?v.supported_amount:(l.requested||0)*(v.support_pct||0)/100):v.decision==='decline'?0:null,soe=sup?(amounts?v.soe_amount:s*(v.soe_pct||0)/100):null;
  tr.querySelector('[data-out="supported"]').textContent=s===null?'—':money(s);tr.querySelector('[data-out="soe"]').textContent=sup?money(soe):'—';tr.querySelector('[data-out="provost"]').textContent=sup?money(s-soe):'—';
  tr.querySelector('[data-out="prov-pct"]').textContent='Provost '+(sup&&Number.isFinite(v.soe_pct)?Math.round((100-v.soe_pct)*10)/10:0)+'%';
  tr.querySelector('[data-msg]').textContent='Unsaved changes';tr.classList.add('bh-dirty');}
 async function save(tr){
  const v=readRow(tr),msg=tr.querySelector('[data-msg]'),btn=tr.querySelector('[data-save]');
- if(v.decision==='support'&&!(v.support_pct>0&&v.support_pct<=100)){msg.textContent='Enter a support level between 0.1 and 100%.';msg.classList.add('error');return;}
- if(v.decision==='support'&&!(v.soe_pct>=0&&v.soe_pct<=100)){msg.textContent='Enter an SoE share between 0 and 100%.';msg.classList.add('error');return;}
+ if(v.decision==='support'&&v.decision_mode!=='amounts'&&!(v.support_pct>0&&v.support_pct<=100)){msg.textContent='Enter a support level between 0.1 and 100%.';msg.classList.add('error');return;}
+ if(v.decision==='support'&&v.decision_mode!=='amounts'&&!(v.soe_pct>=0&&v.soe_pct<=100)){msg.textContent='Enter an SoE share between 0 and 100%.';msg.classList.add('error');return;}
  msg.classList.remove('error');btn.disabled=true;msg.textContent='Saving…';
  try{const r=await fetch(API,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({cycle,unit:unitKey,record_id:tr.dataset.id,...v,version:data.lines.find(x=>x.record_id===tr.dataset.id)?.version||null})});
   const j=await r.json().catch(()=>({}));
@@ -198,8 +200,8 @@ async function send(method,payload){
  const j=await r.json().catch(()=>({}));if(!r.ok)throw Error((j.error||'Not saved.')+(r.status===409?' (Reload the page.)':''));return j;
 }
 
-document.addEventListener('change',e=>{const tr=e.target.closest('tr[data-id]');if(tr&&e.target.dataset.f)preview(tr);});
-document.addEventListener('input',e=>{const tr=e.target.closest('tr[data-id]');if(tr&&['custom','soe','note'].includes(e.target.dataset.f))preview(tr);});
+document.addEventListener('change',e=>{const tr=e.target.closest('tr[data-id]');if(tr&&(e.target.dataset.f||e.target.dataset.amount))preview(tr,e.target);});
+document.addEventListener('input',e=>{const tr=e.target.closest('tr[data-id]');if(tr&&(e.target.dataset.amount||['custom','soe','note'].includes(e.target.dataset.f)))preview(tr,e.target);});
 document.addEventListener('click',e=>{const edit=e.target.closest('[data-note-edit]');if(edit){editNote(edit.dataset.noteEdit);return;}const b=e.target.closest('[data-save]');if(b){save(b.closest('tr'));return;}const n=e.target.closest('[data-note-save]');if(n){saveNote(n.dataset.noteSave);return;}});
 document.addEventListener('input',e=>{if(e.target.dataset?.note){growNote(e.target);e.target.classList.add('bh-dirty');const m=document.querySelector(`[data-note-msg="${e.target.dataset.note}"]`);if(m)m.textContent='Unsaved changes';}});
 window.addEventListener('resize',()=>document.querySelectorAll('[data-note-editor]:not([hidden]) textarea').forEach(growNote));

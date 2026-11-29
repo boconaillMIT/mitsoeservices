@@ -113,7 +113,7 @@ function fakeQB(){
    const data=rows[t].filter(r=>conds.every(([,id,v])=>String(r[id])===v)).map(r=>({'2':{value:new Date(r[2]).toISOString().replace(/\.\d{3}Z$/,'Z')},'3':{value:r[3]},...Object.fromEntries(Object.values(fids[t]).map(id=>[String(id),{value:r[id]??null}]))}));
    return {data,metadata:{totalRecords:data.length}};},
   async native(t,action,inner){calls.push(action);const f=Object.fromEntries([...inner.matchAll(/<field fid="(\d+)">([\s\S]*?)<\/field>/g)].map(m=>[m[1],m[2].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&')]));
-   const num=(k,v)=>['Request Record ID','Support %','SoE %'].some(l=>fids[t][l]==k)&&v!==''?Number(v):v;
+   const num=(k,v)=>['Request Record ID','Support %','SoE %','Supported Amount','SoE Amount','Provost Amount'].some(l=>fids[t][l]==k)&&v!==''?Number(v):v;
    if(action==='API_AddRecord'){const keyId=fids[t].Key;if(keyId&&rows[t].some(r=>r[keyId]===f[keyId]))throw Object.assign(Error('dup'),{qbCode:'21'});clock+=1500;const r={3:++rid,2:clock,u:1};for(const [k,v]of Object.entries(f))r[k]=num(k,v);rows[t].push(r);return '<errcode>0</errcode>';}
    const id=Number(/<rid>(\d+)<\/rid>/.exec(inner)[1]),r=rows[t].find(x=>x[3]===id);
    if(action==='API_GetRecordInfo')return `<errcode>0</errcode><update_id>${r.u}</update_id><field><fid>2</fid><name>Date Modified</name><value>${r[2]}</value></field>`;
@@ -162,4 +162,36 @@ test('QuickBase store: repeated edits to the same section and line succeed (JSON
  d=await store.saveDecision('fy28','eecs','7',{decision:'support',support_pct:50,soe_pct:50,note:''},d.decision.version,'oconaill','x');assert.ok(!d.conflict);
  let l=await store.saveLink('fy28','eecs','https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp',null,'o');l=await store.saveLink('fy28','eecs','',l.link.version,'o');assert.ok(!l.conflict);
  const stale=await store.saveBriefing('fy28','eecs','talking','stale',null,'x');assert.deepEqual(stale,{conflict:true});
+});
+
+
+test('Dollar decisions retain exact awards and uneven splits without percentage rounding',()=>{
+ const a=ask(77,'EECS',2028,0,400000),value=validateDecision({decision:'support',decision_mode:'amounts',supported_amount:350000,soe_amount:175000,provost_amount:175000,note:'Example'},a.requested).value;
+ assert.equal(value.support_pct,87.5);assert.equal(value.soe_pct,50);
+ assert.deepEqual([applyDecision(a,value).supported,applyDecision(a,value).soe,applyDecision(a,value).provost],[350000,175000,175000]);
+ const uneven=validateDecision({...value,soe_amount:123457,provost_amount:226543},400000).value;
+ assert.deepEqual([applyDecision(a,uneven).soe,applyDecision(a,uneven).provost],[123457,226543]);
+ assert.equal(applyDecision({...a,requested:450000},uneven).supported,350000,'fixed dollar award survives request changes');
+ for(const change of [{soe_amount:1},{supported_amount:400001},{soe_amount:-1},{soe_amount:1.5},{soe_amount:null},{soe_amount:''},{supported_amount:0},{decision_mode:'other'}])assert.ok(validateDecision({...value,...change},400000).error);
+});
+
+test('Dollar decisions save through the shared API, reject inconsistent totals and appear on unit and meeting pages',async()=>{
+ const store=memoryStore(),h=handler('school_writer',store),payload={unit:'eecs',record_id:'3',decision:'support',decision_mode:'amounts',supported_amount:350000,soe_amount:175000,provost_amount:175000,note:'Example amount award',version:null};
+ assert.equal((await put(h,{...payload,soe_amount:1})).statusCode,400);
+ const saved=await put(h,payload);assert.equal(saved.statusCode,200);assert.equal(saved.json.line.soe,175000);
+ const unit=await get(h,{unit:'eecs'}),meeting=await get(h,{view:'meeting'});
+ assert.equal(unit.json.lines[0].decision_mode,'amounts');assert.equal(meeting.json.lines.find(l=>l.record_id==='3').supported,350000);
+ assert.equal((await put(h,payload)).statusCode,409,'old version does not overwrite dollar decision');
+});
+
+test('QuickBase persists exact dollar fields and audit text; old tabs cannot silently replace them with rounded percentages',async()=>{
+ const q=fakeQB(),store=createBudgetHqStore({transport:q.transport,config:q.cfg});
+ const value=validateDecision({decision:'support',decision_mode:'amounts',supported_amount:350000,soe_amount:123457,provost_amount:226543,note:'Example'},400000).value;
+ const saved=await store.saveDecision('fy28','eecs','99',value,null,'example','Example request');
+ assert.equal(saved.decision.soe_amount,123457);assert.equal(saved.decision.provost_amount,226543);
+ assert.match(q.rows[q.tables.log][0][q.fids[q.tables.log].Change],/Support \$350000 \(SoE \$123457; Provost \$226543\)/);
+ const reload=(await store.unit('fy28','eecs')).decisions['99'];assert.equal(reload.supported_amount,350000);
+ assert.deepEqual(await store.saveDecision('fy28','eecs','99',{decision:'support',support_pct:87.5,soe_pct:35.3,note:'old tab'},reload.version,'example','Example request'),{conflict:true});
+ const percent=await store.saveDecision('fy28','eecs','99',{decision:'support',decision_mode:'percent',support_pct:50,soe_pct:50,note:''},reload.version,'example','Example request');
+ assert.equal(percent.decision.decision_mode,'percent');assert.equal(percent.decision.supported_amount,null);assert.equal(percent.decision.soe_amount,null);
 });
