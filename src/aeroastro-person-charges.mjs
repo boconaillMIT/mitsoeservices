@@ -1,7 +1,7 @@
 import {AEROASTRO_PROFIT_CENTERS} from './aeroastro-finance-source.mjs';
 import {fiscalYear,validateAccountCharges} from './aeroastro-account-charges.mjs';
 
-// Derive the reverse view from the same reconciled account sources; no second ledger.
+// Derive the reverse view from documented individual entries; account differences never suppress a person.
 export async function personChargesResponse(event,repository,now=new Date()){
  const q=event.queryStringParameters||{},person=q.person,year=q.fy===undefined?fiscalYear(now):Number(q.fy),current=fiscalYear(now);
  if(Object.keys(q).some(k=>!['person','fy','action'].includes(k))||typeof person!=='string'||!/^[-a-zA-Z0-9_:]{1,100}$/.test(person)||q.fy!==undefined&&!/^\d{4}$/.test(q.fy)||![current,current-1].includes(year))return {status:400,data:{error:'Choose a roster entry and the current or previous fiscal year.'}};
@@ -14,13 +14,13 @@ export async function personChargesResponse(event,repository,now=new Date()){
  if(!saved.length)return {status:200,data:{available:false,unit:'aeroastro',person,fiscalYear:year,message:'Account charges by person have not been loaded for this fiscal year.'}};
  const keys=await repository.personKeys(raw),key=keys.get(person);
  if(!/^[a-f0-9]{64}$/.test(key||''))return {status:503,data:{error:'This roster entry could not be matched to the verified charge identities.'}};
- const accounts=[],seen=new Set(),totals={salary:0,tuition:0},verified={salary:0,tuition:0};
+ const accounts=[],seen=new Set(),totals={salary:0,tuition:0},loaded={salary:0,tuition:0};
  for(const source of saved){const account=source.account;if(!allowed.has(account))throw Error('Unapproved charge account');if(seen.has(account))throw Error('Duplicate charge account');seen.add(account);
   const charge=validateAccountCharges(source,account,year,now),entry=allowed.get(account);if(charge.profitCenter!==entry.profitCenter)throw Error('Charge account ownership changed');
   const p=charge.people.find(p=>p.id===key);
-  for(const k of ['salary','tuition']){if(charge.coverage[k].state==='verified'){verified[k]++;totals[k]+=Math.round((p?.[k]||0)*100);}}
+  for(const k of ['salary','tuition']){if(charge.coverage[k].state!=='not-loaded'){loaded[k]++;totals[k]+=Math.round((p?.[k]||0)*100);}}
   if(p)accounts.push({account,name:entry.name,asOf:charge.asOf,coverage:charge.coverage,salary:p.salary,tuition:p.tuition,months:p.months});
  }
- const complete=seen.size===allowed.size&&verified.salary===allowed.size&&verified.tuition===allowed.size;
- return {status:200,data:{available:true,unit:'aeroastro',person,fiscalYear:year,complete,loadedAccounts:seen.size,inventoryAccounts:allowed.size,accounts:accounts.sort((a,b)=>a.account.localeCompare(b.account)),totals:Object.fromEntries(['salary','tuition'].map(k=>[k,verified[k]?totals[k]/100:null]))}};
+ const complete=seen.size===allowed.size&&loaded.salary===allowed.size&&loaded.tuition===allowed.size;
+ return {status:200,data:{available:true,unit:'aeroastro',person,fiscalYear:year,complete,loadedAccounts:seen.size,inventoryAccounts:allowed.size,accounts:accounts.sort((a,b)=>a.account.localeCompare(b.account)),totals:Object.fromEntries(['salary','tuition'].map(k=>[k,loaded[k]?totals[k]/100:null]))}};
 }

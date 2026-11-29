@@ -1,8 +1,8 @@
-"""Prepare scoped, reconciled payroll/tuition records without any network or writes.
+"""Prepare scoped, documented payroll/tuition records without any network or writes.
 
 A separate payroll account-list view is not an exhaustive list of authorized
 financial accounts. Category details already returned by the scoped Warehouse
-query are evidence of coverage when they reconcile to the posted ledger.
+query are evidence of individual charges. Ledger differences are retained separately.
 Absent details alone never establish a zero balance on an unlisted account.
 """
 import collections
@@ -37,20 +37,26 @@ def prepare(inventory, ledger_rows, salary_rows, tuition_rows, accessible, years
                 raise ValueError('Invalid fiscal period')
             sums[kind][key] += Decimal(str(r['AMOUNT']))
             detail[kind][a, int(period[:4])].append(r)
-    bad = {k: set() for k in data}
-    for kind in data:
-        for key in set(sums[kind]) | {v for v in ledger if kindFor(v[2]) == kind}:
-            if cent(sums[kind].get(key, 0)) != ledger.get(key, 0) or (int(key[1][4:]) > 12 and (cent(sums[kind].get(key, 0)) or ledger.get(key, 0))):
-                bad[kind].add((key[0], int(key[1][:4])))
+    differences = collections.defaultdict(list)
+    posted_totals = collections.defaultdict(int)
+    for (account, period, gl), amount in ledger.items():
+        posted_totals[account, int(period[:4]), kindFor(gl)] += amount
+    for key in sorted(set(ledger) | set(sums['salary']) | set(sums['tuition'])):
+        account, period, gl = key
+        kind = kindFor(gl)
+        reported, posted = cent(sums[kind].get(key, 0)), ledger.get(key, 0)
+        if reported != posted:
+            differences[account, int(period[:4]), kind].append({'period': int(period[4:]), 'gl': gl, 'detail': reported/100, 'posted': posted/100, 'difference': (posted-reported)/100})
     records = []
     counts = collections.Counter()
     holds = []
     for a in inv['rows']:
         for year in years:
             ac = a['account']
-            status = {k: (ac in accessible or bool(detail[k][ac, year])) and (ac, year) not in bad[k] for k in data}
+            status = {k: ac in accessible or bool(detail[k][ac, year]) for k in data}
             people = {}
             totals = {}
+            coverage = {}
             for kind in data:
                 if not status[kind]:
                     continue
@@ -61,19 +67,20 @@ def prepare(inventory, ledger_rows, salary_rows, tuition_rows, accessible, years
                         raise ValueError('Account ownership changed')
                     period = int(r['FISCAL_PERIOD'][4:])
                     amt = Decimal(r['AMOUNT'])
-                    if period > 12:
-                        if amt:
-                            raise ValueError('Unverified closing adjustment')
-                        continue
                     p = people.setdefault(r['MIT_ID'], {'mitId': r['MIT_ID'], 'name': r['FULL_NAME'], 'months': {}})
                     m = p['months'].setdefault(period, {'salary': Decimal(0), 'tuition': Decimal(0)})
                     m[kind] += amt
-                expected = sum((v for (account, period, gl), v in ledger.items() if account == ac and period[:4] == str(year) and (kindFor(gl) == kind)))
+                expected = posted_totals[ac, year, kind]
                 actual = sum((cent(m[kind]) for p in people.values() for m in p['months'].values()))
-                if actual != expected:
-                    status[kind] = False
-                    holds.append([ac, year, kind, 'Person/month rounding does not reconcile'])
-                totals[kind] = expected
+                totals[kind] = actual
+                items = differences[ac, year, kind]
+                source = 'PAYROLL_EDACCA_DETAIL' if kind == 'salary' else 'PAYROLL_STUDENT_TUITION'
+                if not items and actual == expected:
+                    coverage[kind] = {'state':'verified','source':source+'; reconciled by account, GL and fiscal period to posted expenses','postedTotal':expected/100}
+                else:
+                    if sum(cent(i['difference']) for i in items) != expected-actual: raise ValueError('Person/month rounding requires separate reconciliation')
+                    coverage[kind] = {'state':'documented','source':source+'; named entries by financial posting period','detailTotal':actual/100,'reconciliation':{'postedTotal':expected/100,'difference':(expected-actual)/100,'items':items}}
+
             if not any(status.values()):
                 counts['unloadedAccountYears'] += 1
                 continue
@@ -86,10 +93,10 @@ def prepare(inventory, ledger_rows, salary_rows, tuition_rows, accessible, years
                         months.append({'period': period, **values})
                 if months:
                     rows.append({'mitId': p['mitId'], 'name': p['name'], 'months': months})
-            record = {'schema': 1, 'unit': 'aeroastro', 'account': ac, 'profitCenter': a['profitCenter'].removeprefix('P'), 'fiscalYear': year, 'asOf': as_of, 'basis': 'financial-posting-period', 'coverage': {k: {'state': 'verified', 'source': ('PAYROLL_EDACCA_DETAIL' if k == 'salary' else 'PAYROLL_STUDENT_TUITION') + '; reconciled by account, GL and fiscal period to posted expenses', 'postedTotal': totals[k] / 100} if status[k] else {'state': 'not-loaded'} for k in data}, 'people': rows}
+            record = {'schema':2,'unit':'aeroastro','account':ac,'profitCenter':a['profitCenter'].removeprefix('P'),'fiscalYear':year,'asOf':as_of,'basis':'financial-posting-period','coverage':{k:coverage.get(k,{'state':'not-loaded'}) for k in data},'people':rows}
             for k in data:
                 if status[k]:
-                    counts[k + 'VerifiedAccountYears'] += 1
+                    counts[k + ('VerifiedAccountYears' if coverage[k]['state']=='verified' else 'DocumentedAccountYears')] += 1
                 else:
                     counts[k + 'UnloadedAccountYears'] += 1
             records.append(record)
