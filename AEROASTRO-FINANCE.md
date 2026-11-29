@@ -254,3 +254,9 @@ was signaled to close after extraction. A new private login must remove the comp
 Receipts: `.runtime/charge-subtotals-receipt.json`,
 `.runtime/warehouse-charge-import-receipt.json`,
 `.runtime/warehouse-charge-real-response-qa.json`.
+
+### Reconciled chair-account coverage correction (2026-11-29)
+
+Do not use PAYROLL_CO_ACCESSIBLE membership as an exhaustive filter for details already returned by the authorized COST_COLLECTORS_ACCESSIBLE-scoped Warehouse queries. That secondary list can omit chair accounts. The pure preparer in tools/aeroastro_charge_prepare.py accepts a category with explicit scoped detail only after account/GL/fiscal-period reconciliation, identity and ownership checks. An account absent from that list with no detail remains unknown, never an assumed zero. Nonzero closing adjustments and unreconciled categories remain held.
+
+Run python -m unittest discover -s tools -p test_aeroastro_charge_prepare.py and the account/person Node tests before importing. The synthetic regression covers one person charged to GIB and two chairs across AeroAstro profit centers. The correction only added missing encrypted account/year records; existing verified records, balances, notes, roster and grants were preserved. No Netlify code deployment was required. Private import/readback receipts remain under .runtime/.
