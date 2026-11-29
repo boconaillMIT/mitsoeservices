@@ -1,5 +1,6 @@
 import {AEROASTRO_PROFIT_CENTERS} from './aeroastro-finance-source.mjs';
 import {fiscalYear,validateAccountCharges} from './aeroastro-account-charges.mjs';
+import {chargePersonTypes,isChargeStudent} from './aeroastro-charge-person-types.mjs';
 
 // Derive the reverse view from documented individual entries; account differences never suppress a person.
 export async function personChargesResponse(event,repository,now=new Date()){
@@ -22,5 +23,6 @@ export async function personChargesResponse(event,repository,now=new Date()){
   if(p)accounts.push({account,name:entry.name,asOf:charge.asOf,coverage:charge.coverage,salary:p.salary,tuition:p.tuition,months:p.months});
  }
  const complete=seen.size===allowed.size&&loaded.salary===allowed.size&&loaded.tuition===allowed.size;
- return {status:200,data:{available:true,unit:'aeroastro',person,fiscalYear:year,complete,loadedAccounts:seen.size,inventoryAccounts:allowed.size,accounts:accounts.sort((a,b)=>a.account.localeCompare(b.account)),totals:Object.fromEntries(['salary','tuition'].map(k=>[k,loaded[k]?totals[k]/100:null]))}};
+ const types=await chargePersonTypes(repository),student=isChargeStudent({id:key,tuition:accounts.some(a=>typeof a.tuition==='number'&&a.tuition!==0)?1:0},year,types,matches[0].category);
+ return {status:200,data:{available:true,unit:'aeroastro',person,fiscalYear:year,...(student===undefined?{}:{isStudent:student}),complete,loadedAccounts:seen.size,inventoryAccounts:allowed.size,accounts:accounts.sort((a,b)=>a.account.localeCompare(b.account)),totals:Object.fromEntries(['salary','tuition'].map(k=>[k,loaded[k]?totals[k]/100:null]))}};
 }

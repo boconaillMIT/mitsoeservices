@@ -13,6 +13,7 @@ export function createFinanceRepository({query=qbRequest,table=process.env.NIMBU
  async function rows(where){check();const all=[];let expected;for(let skip=0;skip<5000;skip+=500){const r=await query('records/query',{from:table,select:[3,6,7,8],where,sortBy:[{fieldId:3,order:'ASC'}],options:{top:500,skip}});if(!Array.isArray(r.data)||!Number.isSafeInteger(r.metadata?.totalRecords)||expected!==undefined&&expected!==r.metadata.totalRecords)throw Error('Incomplete finance data');expected=r.metadata.totalRecords;all.push(...r.data);if(all.length===expected)return all;if(!r.data.length)break;}throw Error('Incomplete finance data');}
  function unpack(r){const id=r['6']?.value;if(r['7']?.value!==scope||typeof id!=='string'||!id.startsWith(PREFIX))throw Error('Finance scope mismatch');return unseal(r['8']?.value,key(),scope+':'+id);}
  return {
+  async chargePersonTypes(){const found=await rows(`{6.EX.'${PREFIX}charge-person-types:current'}AND{7.EX.'${scope}'}`);if(!found.length)return null;if(found.length!==1)throw Error('Ambiguous charge person types');return unpack(found[0]);},
   async accountChargeSources(year,allowed){
    if(!Number.isInteger(year)||year<2000||year>2200||!(allowed instanceof Set)||[...allowed].some(a=>!/^\d{7}$/.test(a)))throw Error('Invalid charge scope');
    const prefix=PREFIX+'account-charges:FY'+year+':',found=await rows(`{6.CT.'${prefix}'}AND{7.EX.'${scope}'}`);

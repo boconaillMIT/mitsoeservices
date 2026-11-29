@@ -1,4 +1,5 @@
 import {AEROASTRO_PROFIT_CENTERS} from './aeroastro-finance-source.mjs';
+import {chargePersonTypes,isChargeStudent} from './aeroastro-charge-person-types.mjs';
 
 export const fiscalYear=date=>date.getUTCFullYear()+(date.getUTCMonth()>=6?1:0);
 const cents=value=>{
@@ -38,5 +39,6 @@ export async function accountChargesResponse(event,repository,now=new Date()){
  if(!saved)return {status:200,data:{available:false,unit:'aeroastro',account,fiscalYear:year,message:'Person-level charges have not been loaded for this fiscal year.'}};
  const charges=validateAccountCharges(saved,account,year,now);
  if(charges.profitCenter!==center)throw Error('Charge account ownership changed');
+ const types=await chargePersonTypes(repository);charges.people=charges.people.map(p=>{const student=isChargeStudent(p,year,types);return {...p,...(student===undefined?{}:{isStudent:student})};});
  return {status:200,data:{available:true,...charges}};
 }
