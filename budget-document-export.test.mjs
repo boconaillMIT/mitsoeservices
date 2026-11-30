@@ -20,7 +20,7 @@ test('Excel filters precede all report totals, selected sort is retained and inv
  for(const bad of [{basis:'bad'},{filter_unit:'other'},{search:'a'.repeat(201)},{decision:'bad'},{sort_report:'bad'},{sort_report:'34',sort_key:'bad'},{sort_key:'30'},{sort_direction:'bad'}])assert(validateReportExportOptions(data,bad).error);
 });
 test('Excel is a valid sixteen-sheet package with typed amounts, literal descriptions, cached reconciled subtotals and no doubled totals',async()=>{
- const data=await syntheticReportSnapshot();data.lines[0].description='=HYPERLINK("https://example.test") & <literal>';const archive=unzip(exportBudgetDocuments(data));
+ const data=await syntheticReportSnapshot();data.lines[0].description='=HYPERLINK("https://example.test") & <literal>';const archive=unzip(exportBudgetDocuments(data,{basis:'latest'}));
  assert.equal(Object.keys(archive).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/.test(k)).length,16);assert.equal([...archive['xl/workbook.xml'].matchAll(/<sheet name=/g)].length,16);
  assert.deepEqual([...archive['xl/workbook.xml'].matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]),REPORT_SHEET_NAMES);
  const table=archive['xl/worksheets/sheet4.xml'];assert.match(table,/t="inlineStr"><is><t[^>]*>=HYPERLINK/);assert.match(table,/&amp; &lt;literal&gt;/);assert.match(table,/<v>500\.25<\/v>/);assert.match(table,/<f>IF\(COUNT\(E/);assert.match(table,/<v>4100\.25<\/v>/);assert.doesNotMatch(table,/<f>[^<]*HYPERLINK/);
@@ -28,8 +28,8 @@ test('Excel is a valid sixteen-sheet package with typed amounts, literal descrip
  assert.match(archive['xl/_rels/workbook.xml.rels'],/Id="reportSheet16"/);assert.match(archive['[Content_Types].xml'],/sheet16.xml/);
 });
 test('unresolved funding remains blank in Excel and never acquires a fabricated split or zero',async()=>{
- const data=await syntheticReportSnapshot();data.lines[0].recurring=500;data.lines[0].onetime=500;const model=reportWorkbookModel(data)[4];assert.equal(model.totals['32'],null);
- const xml=unzip(exportBudgetDocuments(data))['xl/worksheets/sheet5.xml'];assert.match(xml,/mixed requests need a Provost/);const final=[...xml.matchAll(/<row\b[^>]*>[\s\S]*?<\/row>/g)].at(-1)[0];assert.match(final,/<c r="D\d+" s="\d+"\/>/);
+ const data=await syntheticReportSnapshot();data.lines[0].recurring=500;data.lines[0].onetime=500;const model=reportWorkbookModel(data,{basis:'latest'})[4];assert.equal(model.totals['32'],null);
+ const xml=unzip(exportBudgetDocuments(data,{basis:'latest'}))['xl/worksheets/sheet5.xml'];assert.match(xml,/mixed requests need a Provost/);const final=[...xml.matchAll(/<row\b[^>]*>[\s\S]*?<\/row>/g)].find(m=>/>Total<\/t>/.test(m[0]))[0];assert.match(final,/<c r="D\d+" s="\d+"\/>/);
 });
 test('revision identifies figures rather than the export clock and changes when financial data changes',async()=>{
  const first=await syntheticReportSnapshot(),later=await syntheticReportSnapshot({generated_at:'2026-12-01T17:00:00Z'});assert.equal(first.revision,later.revision);assert.match(first.revision,/^[a-f0-9]{64}$/);

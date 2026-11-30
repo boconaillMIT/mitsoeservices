@@ -1,5 +1,5 @@
 // Report IDs, fields, filters and groupings verified against QuickBase's budget app.
-// The default uses the same applyDecision result as Meetings Roll-up; source mode is explicitly separate.
+// Current QuickBase fields and the separate HQ recommendation overlay remain distinct.
 export const REPORTS=[
  {id:'14',label:'Budget Cycle Review Decisions',section:'preparation',description:'Review each unit’s requests, recommended funding and HQ decisions',kind:'table',review:true,fields:[6,8,7,28,29,30,31,32,33,34,35],groups:[6]},
  {id:'prep-54',sourceId:'54',label:'Rank Order: Budget Cycle Request to Provost',section:'preparation',description:'Requests recommended to the Provost, with School and department priorities',kind:'table',ranked:true,provost:true,fields:[16,50,49,6,8,41,31,32,33,34,35,28,29,30],groups:[21,53]},
@@ -28,6 +28,7 @@ const round=n=>Math.round((n+Number.EPSILON)*100)/100;
 export const sumValues=(rows,k)=>{const ns=rows.map(r=>r[k]).filter(Number.isFinite);return ns.length?round(ns.reduce((a,b)=>a+b,0)):null;};
 const knownSum=values=>values.some(Number.isFinite)?round(values.reduce((n,v)=>n+(v??0),0)):null;
 const allTotals=lines=>({requested:sumValues(lines,'requested'),supported:sumValues(lines,'supported'),soe:sumValues(lines,'soe'),provost:sumValues(lines,'provost'),scc:sumValues(lines,'scc'),pending:lines.filter(l=>l.decision==='pending').length,declined:lines.filter(l=>l.decision==='decline').length});
+const sourceTotals=lines=>{const amounts=lines.map(l=>({requested:knownSum([number(l.source[28]),number(l.source[29])]),soe:number(l.source[33]),provost:knownSum([number(l.source[31]),number(l.source[32])]),scc:number(l.source[46]),supported:knownSum([number(l.source[31]),number(l.source[32]),number(l.source[33]),number(l.source[46])]),declined:number(l.source[35])}));return {requested:sumValues(amounts,'requested'),supported:sumValues(amounts,'supported'),soe:sumValues(amounts,'soe'),provost:sumValues(amounts,'provost'),scc:sumValues(amounts,'scc'),declined_amount:sumValues(amounts,'declined'),pending:lines.filter(l=>/pending/i.test(String(l.source[21]||''))).length,declined:amounts.filter(l=>l.declined>0).length};};
 const status=l=>l.decision==='support'?'Recommended support':l.decision==='decline'?'Recommended decline':'Pending';
 const label=(id,report)=>id===-100?'Total Endorsed':id===-1?report.id==='31'?'Total Request':'Total':SOURCE_LABELS[id]||String(id);
 // A decision supplies a Provost total. Its base/non-base classification is known only
@@ -75,7 +76,7 @@ export function documentReportModel(data,reportId='31',{basis='latest',unit='',s
  raw.sort(compare);
  const rows=report.kind==='summary'?aggregateRows(raw,report.groups.map(String),columns):raw;
  const omittedScc=basis==='latest'&&!report.fields.includes(46)&&!report.fields.includes(34)&&!report.fields.includes(-100)?sumValues(matching,'scc'):null;
- return {report,basis,columns,rows,totals:reportTotals(rows,columns),matching,lines,uncategorized,summary:allTotals(lines),groupColumns:report.kind==='table'?report.groups.map(id=>({key:String(id),label:SOURCE_LABELS[id]})):[],unranked:basis==='latest'&&report.ranked?matching.filter(l=>l.rank===null):[],unallocated:matching.filter(l=>basis==='latest'&&provostClassification(l).unallocated>0),omittedScc};
+ return {report,basis,columns,rows,totals:reportTotals(rows,columns),matching,lines,uncategorized,summary:basis==='source'?sourceTotals(lines):allTotals(lines),groupColumns:report.kind==='table'?report.groups.map(id=>({key:String(id),label:SOURCE_LABELS[id]})):[],unranked:basis==='latest'&&report.ranked?matching.filter(l=>l.rank===null):[],unallocated:matching.filter(l=>basis==='latest'&&provostClassification(l).unallocated>0),omittedScc};
 }
 export function sortedReportRows(model,key,direction='asc'){
  if(!model.columns.some(c=>c.key===key))return model.rows;
@@ -90,7 +91,7 @@ export function reportDisplayRows(model,rows=model.rows){
 }
 export function documentReportCsv(model,rows=model.rows){
  const cell=v=>{if(v==null)return '';const s=String(v);return '"'+(/^[\s]*[=+@-]/.test(s)&&typeof v!=='number'?"'":'')+s.replace(/"/g,'""')+'"';};
- const title=model.report.label+' · '+(model.basis==='latest'?'Latest HQ meeting recommendations; legacy QuickBase columns — not final approvals':'Original QuickBase report fields');
+ const title=model.report.label+' · '+(model.basis==='latest'?'Latest HQ meeting recommendations; legacy QuickBase columns — not final approvals':'Current QuickBase report fields');
  const matrix=[[title],model.columns.map(c=>c.label),...reportDisplayRows(model,rows).map(r=>model.columns.map((c,i)=>r.kind==='group'||r.kind==='subtotal'?i===0?r.label:r.kind==='subtotal'&&c.totalable?r[c.key]:'':r[c.key])),model.columns.map((c,i)=>i===0?'Total':c.totalable?model.totals[c.key]:'')];
  return '\ufeff'+matrix.map(r=>r.map(cell).join(',')).join('\r\n');
 }
