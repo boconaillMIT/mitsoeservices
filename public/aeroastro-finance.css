@@ -77,3 +77,6 @@ body[data-finance-view="people"] .wallet-table .person-charge-row>td{max-width:n
 }
 @media(max-width:700px){.person-compare-grid{grid-template-columns:minmax(0,1fr);gap:.5rem}.person-compare-mobile-year{display:block}.person-compare-account{grid-column:auto}.person-compare-year{margin-top:.5rem}}
 @media print{body[data-finance-view="people"] .wallet-table table{display:table}body[data-finance-view="people"] .wallet-table tbody{display:table-row-group}body[data-finance-view="people"] .wallet-table thead{display:table-header-group}body[data-finance-view="people"] .wallet-table tr:not([hidden]){display:table-row}body[data-finance-view="people"] .wallet-table tr>td{display:table-cell}body[data-finance-view="people"] .wallet-table td:before{display:none!important}.person-compare-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.person-compare-account{grid-column:1/-1}.person-compare-mobile-year{display:none}.person-charge-row{break-inside:auto}}
+body[data-finance-view="people"] #finance-head th:nth-child(6){width:7%}
+body[data-finance-view="people"] #finance-head th:nth-child(7){width:5%}
+body[data-finance-view="people"] #finance-head th.private-notes-column{font-size:.75rem}
