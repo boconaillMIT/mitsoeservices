@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {isFacultyHireSlot} from '../public/budget-model.mjs';
 import {requestRevision} from '../public/budget-priority.mjs';
 import {createQbTransport} from './budget-hq-qb.mjs';
@@ -36,5 +37,5 @@ export function budgetDocumentSnapshot({cycle,year,records,asks,decisions,applyD
   const source=Object.fromEntries(DOCUMENT_FIELDS.filter(id=>id!==65).map(id=>[id,r[id]?.value??null]));
   return {record_id:a.record_id,unit_key:a.unit_key,unit_label:unitInfo(a.unit_key,[a.unit]).label,description:a.revised||a.original||a.request||'Request',category:a.category,document_category:String(source[38]||patterns.categories[a.category]||'').trim(),category_inherited:!source[38]&&Boolean(patterns.categories[a.category]),rank_group:String(source[53]||patterns.groups[a.unit_key]||'Unassigned'),rank:Number(source[50])>0?Number(source[50]):null,department_rank:String(source[49]??'').trim(),department_priority:requestRevision(a,a.unit_key,year)?.priority??null,requested:a.requested,recurring:a.recurring,onetime:a.onetime,source,...applyDecision(a,decisions[a.unit_key]?.[a.record_id])};
  });
- return {cycle,year,generated_at,classification_year:year-1,lines,excluded_faculty_slots:records.raw.length-lines.length};
+ const snapshot={cycle,year,generated_at,classification_year:year-1,lines,excluded_faculty_slots:records.raw.length-lines.length};snapshot.revision=createHash('sha256').update(JSON.stringify([snapshot.cycle,snapshot.year,snapshot.classification_year,snapshot.lines,snapshot.excluded_faculty_slots])).digest('hex');return snapshot;
 }
