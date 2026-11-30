@@ -1,3 +1,4 @@
+import {loadBudgetDocumentRecords,budgetDocumentSnapshot} from './budget-document-reports.mjs';
 import {sccEligible} from '../public/budget-decision-amounts.mjs';
 import {createBudgetAskSourceStore,validateSourceAsk} from './budget-ask-source.mjs';
 import {budgetMeetingSnapshot} from './budget-meeting.mjs';
@@ -117,7 +118,7 @@ export const MAX_NOTE_TEXT=10000;
 export function validFolderUrl(v){if(v==='')return true;try{const u=new URL(v);return u.protocol==='https:'&&u.hostname==='drive.google.com'&&/^\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]{10,}\/?$/.test(u.pathname)&&!u.username&&!u.password&&v.length<=300;}catch{return false;}}
 
 // ---------- handlers ----------
-export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadAskRows,store=createBudgetHqStore(),sourceStore=createBudgetAskSourceStore(),reserves=loadReserves,now=()=>new Date(),appOrigin=process.env.APP_ORIGIN}={}){return async event=>{
+export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadAskRows,store=createBudgetHqStore(),sourceStore=createBudgetAskSourceStore(),reportData=loadBudgetDocumentRecords,reserves=loadReserves,now=()=>new Date(),appOrigin=process.env.APP_ORIGIN}={}){return async event=>{
  const base={...access.noStore,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
  const reply=(status,data,headers={})=>({statusCode:status,headers:{...base,'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
  const q=event.queryStringParameters||{},method=event.httpMethod,writing=method!=='GET';
@@ -133,6 +134,16 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
  const auth=await authorizeBudget(event,{authorize,writing:writing||q.view==='source-ask',unit:writing?body.unit:q.unit});if(auth.statusCode)return auth;
  if(q.view==='meeting'&&auth.budgetRestricted)return reply(403,{error:'The consolidated budget meeting is restricted to school-wide budget readers.'});
  if(q.view==='meeting'&&q.unit)return reply(400,{error:'Use the consolidated view without a department filter.'});
+ if(q.view==='document-reports'){
+  if(writing)return reply(405,{error:'Budget document reports are read-only.'});
+  if(auth.budgetRestricted)return reply(403,{error:'Budget document reports require school-wide budget access.'});
+  if(q.unit||q.format)return reply(400,{error:'Use the report page filters and download controls.'});
+  if(!store.configured())return reply(503,{error:'Saved HQ decisions are unavailable. Please try again.'});
+  try{
+   const records=await reportData(c.year),reportAsks=await loadAskRows(async()=>records),decisions=await store.cycleDecisions(c.cycle);
+   return reply(200,budgetDocumentSnapshot({cycle:c.cycle,year:c.year,records,asks:reportAsks,decisions,applyDecision,unitInfo,generated_at:now().toISOString()}));
+  }catch(e){console.error('Budget document reports:',e.message);return reply(503,{error:'Budget document reports are temporarily unavailable from QuickBase. Please try again.'});}
+ }
  if((q.view==='source-ask'||body.action==='source-ask')&&c.cycle!=='fy28')return reply(400,{error:'Source editing is available for the FY28 working requests only.'});
  const ready=store.configured(),canEdit=!auth.budgetRestricted&&ready&&(policy.CAPABILITIES[auth.role]||0)>=policy.CAPABILITIES.write;
  if(auth.budgetRestricted&&!q.unit){if(q.format)return reply(403,{error:'Choose an authorized department before downloading.'});return reply(200,{cycle:c.cycle,year:c.year,restricted:true,can_edit:false,units:auth.budgetUnits.map(key=>({...unitInfo(key,[budgetScopes.BUDGET_UNITS[key]]),has_wallet:false}))});}
