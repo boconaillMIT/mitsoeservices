@@ -35,3 +35,45 @@ body[data-account-view="simple"][data-finance-view="accounts"] #finance-head th:
 .account-charge-amounts dd{margin:0;font-variant-numeric:tabular-nums;font-size:.9rem;overflow-wrap:anywhere}
 .account-charge-month{border-left:2px solid #ccd3d9;padding-left:.6rem;margin:.75rem 0}
 .account-charges .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+/* Keep every roster column inside the page; comparisons use their own full-width row. */
+body[data-finance-view="people"] main{max-width:none;min-width:0}
+body[data-finance-view="people"] #finance-content,body[data-finance-view="people"] #finance-content>section,body[data-finance-view="people"] .wallet-table{min-width:0;max-width:100%}
+body[data-finance-view="people"] .wallet-table table{table-layout:fixed;min-width:0!important;width:100%}
+body[data-finance-view="people"] .wallet-table th,body[data-finance-view="people"] .wallet-table td{padding:.6rem .4rem;overflow-wrap:anywhere;white-space:normal;font-size:.82rem;vertical-align:top}
+body[data-finance-view="people"] #finance-head th:nth-child(1){width:15%}
+body[data-finance-view="people"] #finance-head th:nth-child(2),body[data-finance-view="people"] #finance-head th:nth-child(3){width:9%}
+body[data-finance-view="people"] #finance-head th:nth-child(4){width:16%}
+body[data-finance-view="people"] #finance-head th:nth-child(5){width:9%}
+body[data-finance-view="people"] #finance-head th:nth-child(6),body[data-finance-view="people"] #finance-head th:nth-child(7){width:6%}
+body[data-finance-view="people"] #finance-head th:nth-child(8),body[data-finance-view="people"] #finance-head th:nth-child(9){width:7%}
+body[data-finance-view="people"] #finance-head th:nth-child(10){width:10%}
+body[data-finance-view="people"] #finance-head th:nth-child(11){width:6%}
+body[data-finance-view="people"] .private-notes-column button{max-width:100%;white-space:normal;padding:.5rem .35rem;overflow-wrap:normal;font-size:.75rem}
+body[data-finance-view="people"] #finance-rows td .person-charge-toggle{display:block;font-size:.78rem;line-height:1.5;margin-top:.65rem;white-space:normal;text-align:left}
+.person-charge-row[hidden]{display:none!important}
+body[data-finance-view="people"] .wallet-table .person-charge-row>td{max-width:none;width:auto;text-align:left;padding:1rem;background:#f5f7f9}
+[data-person-comparison]{min-width:0;max-width:100%}
+.person-compare-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1rem}
+.person-compare-year,.person-compare-cell{min-width:0;padding:.9rem;background:#fff;overflow-wrap:anywhere;border:1px solid #d5dce1}
+.person-compare-year{border-top:4px solid #750014}
+.person-compare-year h4{font-size:1.1rem;margin:0 0 .4rem}
+.person-compare-year p,.person-compare-help,.person-compare-months{max-width:none}
+.person-compare-year .person-compare-range{margin:.25rem 0 .65rem}
+.person-compare-account{grid-column:1/-1;margin:1rem 0 0;background:#e9eef1;padding:.65rem .9rem;font-size:.95rem}
+.person-compare-cell .account-charge-amounts{grid-template-columns:repeat(auto-fit,minmax(6rem,1fr))}
+.person-compare-cell summary{cursor:pointer;white-space:normal}
+.person-compare-cell .account-charge-reconciliation{margin:.7rem 0}
+.person-compare-mobile-year{display:none;font-weight:600}
+.person-compare-total{border-bottom:3px solid #750014}
+@media(max-width:900px){
+ body[data-finance-view="people"] .wallet-table table,body[data-finance-view="people"] .wallet-table tbody{display:block}
+ body[data-finance-view="people"] .wallet-table thead{display:none}
+ body[data-finance-view="people"] .wallet-table tr:not(.person-charge-row){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem 1rem;border:1px solid #d4dce2;border-radius:.5rem;padding:.6rem;margin:.8rem 0}
+ body[data-finance-view="people"] .wallet-table tr:not(.person-charge-row)>td{display:block;max-width:none;text-align:left;border:0;min-width:0}
+ body[data-finance-view="people"] .wallet-table td[data-label]:before{content:attr(data-label);display:block;font-weight:600;font-size:.75rem;color:#53616e;margin-bottom:.25rem}
+ body[data-finance-view="people"] .wallet-table tr:not(.person-charge-row)>td:first-child{grid-column:1/-1}
+ body[data-finance-view="people"] .wallet-table tr.person-charge-row{display:block}
+ body[data-finance-view="people"] .wallet-table .person-charge-row>td{display:block;padding:.65rem}
+}
+@media(max-width:700px){.person-compare-grid{grid-template-columns:minmax(0,1fr);gap:.5rem}.person-compare-mobile-year{display:block}.person-compare-account{grid-column:auto}.person-compare-year{margin-top:.5rem}}
+@media print{body[data-finance-view="people"] .wallet-table table{display:table}body[data-finance-view="people"] .wallet-table tbody{display:table-row-group}body[data-finance-view="people"] .wallet-table thead{display:table-header-group}body[data-finance-view="people"] .wallet-table tr:not([hidden]){display:table-row}body[data-finance-view="people"] .wallet-table tr>td{display:table-cell}body[data-finance-view="people"] .wallet-table td:before{display:none!important}.person-compare-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.person-compare-account{grid-column:1/-1}.person-compare-mobile-year{display:none}.person-charge-row{break-inside:auto}}

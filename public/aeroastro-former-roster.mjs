@@ -1,5 +1,5 @@
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function createFormerRoster({getData,request,reload,personClick}){
+export function createFormerRoster({getData,request,reload,personClick,extraRowHtml=()=>'',afterRender=()=>{}}){
  const pages={former:1,deleted:1},$=id=>document.getElementById(id);let busy=false,latest,pending;
  function render(filtered,rowHtml,header,colCount){
   latest=[filtered,rowHtml,header,colCount];
@@ -8,9 +8,10 @@ export function createFormerRoster({getData,request,reload,personClick}){
    if(deleted)$('finance-deleted-count').textContent=`Deleted records (${rows.length})`;
    const extra=deleted?'Deleted by / date':'Last reported',action=getData().canManagePeople;
    const tableHead=header.replace('</th>','</th>'+(action?'<th scope="col">'+(deleted?'Restore':'Remove')+'</th>':'')).replace('</tr>',`<th scope="col">${extra}</th></tr>`);
-   const body=rows.slice((pages[type]-1)*20,pages[type]*20).map(row=>rowHtml(row).replace('</td>','</td>'+(action?`<td><button type="button" data-person-operation="${deleted?'restore':'delete'}" data-person-id="${esc(row.id)}" ${busy?'disabled':''}>${deleted?'Restore':'Delete record'}</button></td>`:'')).replace(/<\/tr>$/,`<td>${deleted?esc(row.deletedBy)+'@mit.edu · '+esc(new Date(row.deletedAt).toLocaleString('en-US',{timeZone:'America/New_York'}))+' Eastern':esc(row.lastSeenDate||getData().source?.asOf||'—')}</td></tr>`)).join('')||`<tr><td colspan="${colCount+1+(action?1:0)}">No matching ${deleted?'deleted records':'appointments missing from the latest roster'}.</td></tr>`;
+   const body=rows.slice((pages[type]-1)*20,pages[type]*20).map(row=>rowHtml(row).replace('</td>','</td>'+(action?`<td><button type="button" data-person-operation="${deleted?'restore':'delete'}" data-person-id="${esc(row.id)}" ${busy?'disabled':''}>${deleted?'Restore':'Delete record'}</button></td>`:'')).replace(/<\/tr>$/,`<td>${deleted?esc(row.deletedBy)+'@mit.edu · '+esc(new Date(row.deletedAt).toLocaleString('en-US',{timeZone:'America/New_York'}))+' Eastern':esc(row.lastSeenDate||getData().source?.asOf||'—')}</td></tr>`)+extraRowHtml(row,colCount+1+(action?1:0))).join('')||`<tr><td colspan="${colCount+1+(action?1:0)}">No matching ${deleted?'deleted records':'appointments missing from the latest roster'}.</td></tr>`;
    $('finance-'+type+'-list').innerHTML=`<p>${rows.length} ${deleted?'deleted':'former'} appointment${rows.length===1?'':'s'}</p><div class="wallet-table"><table><thead>${tableHead}</thead><tbody>${body}</tbody></table></div><p><button type="button" data-page="${type}" data-delta="-1" ${pages[type]===1?'disabled':''}>Previous</button> Page ${pages[type]} of ${count} <button type="button" data-page="${type}" data-delta="1" ${pages[type]===count?'disabled':''}>Next</button></p>`;
   }
+  afterRender();
  }
  $('finance-former-section').addEventListener('click',async e=>{
   const pager=e.target.closest('[data-page]');if(pager){pages[pager.dataset.page]+=Number(pager.dataset.delta);render(...latest);return;}
