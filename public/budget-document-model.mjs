@@ -20,7 +20,7 @@ export const REPORTS=[
 ];
 export const REPORT_SECTIONS=[{key:'preparation',label:'Budget Preparation'},{key:'document',label:'For the SoE Budget Document'},{key:'nimbus',label:'Nimbus submission - Budget Office'}];
 export const SOURCE_LABELS={6:'Unit',7:'Original request',9:'Funding source',11:'Funding type',55:'SoE Dean TBA SWEB',8:'Request type',16:'Fiscal year',21:'Initial request status',28:'Requested base',29:'Requested non-base',30:'Total requested',31:'Provost base endorsed',32:'Provost non-base endorsed',33:'SoE non-base endorsed',34:'Total endorsed',35:'Initial decline',41:'Revised request',42:'Provost base approved',43:'Provost non-base approved',44:'SoE non-base approved',46:'SCC endorsed',49:'Department rank',50:'School rank',53:'Grouping',staff:'Unit / staff description',other:'Unit / other support'};
-export const COLORS={soe:'#a31f34',provost:'#27658a',scc:'#775397',sweb:'#587153',requested:'#87949b',supported:'#31634d',declined:'#ac6c12'};
+export const COLORS={soe:'#a31f34',provost:'#27658a',scc:'#775397',requested:'#87949b',supported:'#31634d',declined:'#ac6c12'};
 const TEXT=new Set([6,7,8,9,11,16,21,38,39,40,41,49,53,'staff','other']);
 const value=(l,id,report)=>{
  if(id==='staff'||id==='other')return String(l.source[6]||'')+': '+String(l.source[id==='staff'?39:40]||'');
