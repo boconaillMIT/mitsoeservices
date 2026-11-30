@@ -5,7 +5,8 @@ import units from './units.cjs';
 import {qbRequest,createSnapshotRepository,pointerStore,unitAccounts} from './nimbus-store.mjs';
 export const LABELS=['Transaction Key','Fiscal Year','Fiscal Period','Supervisor MIT ID','Approved Date Source Serial','Document Type','Document Type Code','Cost Collector ID','Cost Collector Name','GL Account ID','GL Account Name','Line Item Text','Public Comment','Submitted By','Approved By','Transaction Number','Transaction Line Number','Base Amount','Non Base Amount'];
 const digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-const searchIndices=[0,3,7,8,9,10,11,12,13,14,15];
+// Document type/code must participate in both inclusion and exclusion searches.
+const searchIndices=[0,3,5,6,7,8,9,10,11,12,13,14,15];
 const quote=v=>String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 function filters(params){const q=String(params.q||'').trim().slice(0,400),exclude=String(params.exclude||'').trim().slice(0,400),year=String(params.year||'');if(year&&!/^\d{4}$/.test(year))throw Error('Choose a valid fiscal year.');const tokens=q.split(/\s+/).filter(Boolean),omissions=exclude.split(/[,;\r\n]+/).map(v=>v.trim()).filter(Boolean);if(tokens.length+omissions.length>9)throw Error('Use up to nine search and exclusion terms.');const page=Number(params.page||1);if(!Number.isSafeInteger(page)||page<1||page>100000)throw Error('Invalid page.');return {q,tokens,omissions,year,page};}
 export function validRows(rows,accounts,maxRows=500){
@@ -29,7 +30,7 @@ async function legacySearch(f,query){
  const counts=await Promise.all(tables.map((t,i)=>query('records/query',{from:t.id,select:[3],where:wheres[i],options:{top:1}}).then(r=>{if(!Number.isSafeInteger(r.metadata?.totalRecords))throw Error('Incomplete Nimbus result.');return r.metadata.totalRecords;})));
  const total=counts.reduce((a,b)=>a+b,0),pages=Math.max(1,Math.ceil(total/100)),page=Math.min(f.page,pages);let skip=(page-1)*100,left=100;const rows=[];
  for(let i=0;i<tables.length&&left;i++){if(skip>=counts[i]){skip-=counts[i];continue;}const t=tables[i],top=Math.min(left,counts[i]-skip),r=await query('records/query',{from:t.id,select:LABELS.map(label=>t.fields[label]),where:wheres[i],sortBy:[{fieldId:t.fields['Source Row'],order:'ASC'}],options:{skip,top}});if(r.metadata?.totalRecords!==counts[i]||r.data?.length!==top)throw Error('Nimbus records changed during search. Search again.');rows.push(...r.data.map(raw=>LABELS.map(label=>raw[t.fields[label]]?.value??'')));left-=top;skip=0;}
- return {source:'legacy',total,pages,page,rows,labels:LABELS,refreshed_at:null,note:'Original verified SoE-wide import. Refresh date was not recorded.'};
+ return {source:'legacy',total,pages,page,rows,labels:LABELS,excluded_terms:f.omissions,refreshed_at:null,note:'Original verified SoE-wide import. Refresh date was not recorded.'};
 }
 async function loadSnapshot(scope,head,repository){
  const m=await repository.get(scope,head.manifest);
@@ -84,12 +85,12 @@ export function createNimbusDataHandler({authorize=access.authorize,store=pointe
   if(params.action==='status')return reply(200,{scope,canRefresh:scope==='school'||auth.canWrite,saved:head?{rows:head.rows,refreshed_at:head.refreshed_at,refreshed_by:head.refreshed_by,filename:head.filename}:null,legacyAvailable:scope==='school'});
   const f=filters(params);
   if(params.source==='legacy'){if(scope!=='school')return reply(403,{error:'The SoE-wide dataset is school-administrator-only.'});return reply(200,await legacySearch(f,query));}
-  if(!head){if(scope==='school')return reply(200,await legacySearch(f,query));return reply(200,{source:'saved',total:0,pages:1,page:1,rows:[],labels:LABELS,note:'No Nimbus export has been published for this unit yet.'});}
+  if(!head){if(scope==='school')return reply(200,await legacySearch(f,query));return reply(200,{source:'saved',total:0,pages:1,page:1,rows:[],labels:LABELS,excluded_terms:f.omissions,note:'No Nimbus export has been published for this unit yet.'});}
   if(head.scope!==scope)throw Error('Invalid saved scope.');
   const saved=await loadSnapshot(scope,head,repository()),matches=saved.rows.filter(row=>{
    if(f.year&&row[1]!==f.year)return false;const values=searchIndices.map(i=>String(row[i]||'').toLowerCase());return f.tokens.every(t=>values.some(v=>v.includes(t.toLowerCase())))&&!f.omissions.some(t=>values.some(v=>v.includes(t.toLowerCase())));
   }),total=matches.length,pages=Math.max(1,Math.ceil(total/100)),page=Math.min(f.page,pages);
-  return reply(200,{source:'saved',total,pages,page,rows:matches.slice((page-1)*100,page*100),labels:LABELS,refreshed_at:head.refreshed_at,refreshed_by:head.refreshed_by});
+  return reply(200,{source:'saved',total,pages,page,rows:matches.slice((page-1)*100,page*100),labels:LABELS,excluded_terms:f.omissions,refreshed_at:head.refreshed_at,refreshed_by:head.refreshed_by});
  }catch{return reply(503,{error:'Saved Nimbus data could not be verified or searched. No other unit or SoE-wide dataset has been substituted.'});}
 };}
 export const handler=createNimbusDataHandler();

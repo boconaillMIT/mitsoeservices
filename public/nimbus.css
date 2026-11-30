@@ -1,0 +1,20 @@
+/* Keep wide Nimbus results inside the available page width, with explicit horizontal navigation. */
+body[data-nimbus-unit] main{min-width:0;flex:1;width:0;max-width:none}
+body[data-nimbus-unit] .card{min-width:0;max-width:100%}
+#nimbus-search{display:flex;flex-wrap:wrap;align-items:end;gap:14px}
+#nimbus-search label{display:flex;flex-direction:column;gap:6px;min-width:160px;flex:1}
+#nimbus-search input,#nimbus-search select{font:inherit;min-width:0;width:100%;padding:9px;border:1px solid #8997a5;border-radius:5px}
+#nimbus-search button{margin:0}
+.nimbus-help,#nimbus-exclusions{max-width:none}
+.nimbus-column-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0 8px}
+.nimbus-column-tools span{margin-right:auto;color:#526171}
+.nimbus-column-tools button{margin:0}
+.nimbus-top-scroll{overflow-x:auto;overflow-y:hidden;height:24px;max-width:100%}
+.nimbus-top-scroll>div{height:1px}
+.nimbus-table-scroll{min-width:0;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.nimbus-table-scroll table{width:max-content;min-width:100%;table-layout:fixed}
+.nimbus-table-scroll th,.nimbus-table-scroll td{min-width:145px;max-width:340px;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+.nimbus-table-scroll th:nth-child(12),.nimbus-table-scroll td:nth-child(12),.nimbus-table-scroll th:nth-child(13),.nimbus-table-scroll td:nth-child(13){min-width:300px}
+.nimbus-table-scroll th:nth-last-child(-n+2),.nimbus-table-scroll td:nth-last-child(-n+2){text-align:right;white-space:nowrap}
+.nimbus-table-scroll:focus,.nimbus-top-scroll:focus{outline:2px solid #27658a;outline-offset:2px}
+@media(max-width:600px){body[data-nimbus-unit] main{padding:16px}.nimbus-column-tools button{flex:1}.nimbus-column-tools span{flex-basis:100%}}

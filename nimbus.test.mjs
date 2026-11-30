@@ -50,3 +50,18 @@ test('encrypted snapshots bind ciphertext to scope and chunk identity and reject
 test('wrong-scope heads and corrupted data fail closed with no legacy fallback',async()=>{
  const f=fixture(),u=await upload(f);await u.finish();const head=f.values.get('head:be');head.data.scope='aeroastro';assert.equal((await f.handler('reader')(get('be'))).statusCode,503);head.data.scope='be';const id='be:'+head.data.run+':0';f.records.set('be:'+id,[row('7654321')]);assert.equal((await f.handler('reader')(get('be'))).statusCode,503);
 });
+
+test('all exclusion phrases apply to document type, line text and comments in saved snapshots',async()=>{
+ const f=fixture(),draft=row('1234567','draft'),reallocation=row('1234567','reallocation'),comment=row('1234567','comment'),keep=row('1234567','keep');draft[5]='Draft change';draft[11]='Example appointment';reallocation[11]='Reallocation of Expense';comment[12]='DRAFT CHANGE for review';
+ const u=await upload(f,'writer','be',[draft,reallocation,comment,keep]);assert.equal((await u.finish()).statusCode,200);const result=decode(await f.handler('reader')(get('be',{exclude:'Reallocation of Expense, Draft change'})));assert.equal(result.total,1);assert.equal(result.rows[0][0],'keep');assert.deepEqual(result.excluded_terms,['Reallocation of Expense','Draft change']);assert.equal(decode(await f.handler('reader')(get('be',{q:'Draft change'}))).total,2);
+});
+
+test('legacy searches exclude every phrase in document type/code as well as the other searchable fields and return all nineteen columns',async()=>{
+ const {default:config}=await import('./src/nimbus-legacy-config.cjs'),calls=[],rowData=row(),table=config.partitions.at(-1);const query=async(path,body)=>{calls.push(body);if(body.from===config.imports.id)return {data:[{[config.imports.fields['Import Status']]:{value:'Verified'}}]};if(body.select.length===1)return {data:[{}],metadata:{totalRecords:1}};return {data:[Object.fromEntries((await import('./src/nimbus-data.mjs')).LABELS.map((label,i)=>[table.fields[label],{value:rowData[i]}]))],metadata:{totalRecords:1}};};
+ const handler=createNimbusDataHandler({authorize:async()=>({user:{},kerberos:'example',admin:true}),store:async()=>({get:async()=>null}),query}),result=decode(await handler(get('school',{year:'2027',exclude:'Reallocation of Expense, Draft change'})));
+ assert.equal(result.labels.length,19);assert.equal(result.rows[0].length,19);assert.deepEqual(result.excluded_terms,['Reallocation of Expense','Draft change']);const where=calls.find(c=>c.from===table.id).where;for(const phrase of ['Reallocation of Expense','Draft change'])for(const label of ['Document Type','Document Type Code','Line Item Text','Public Comment'])assert(where.includes(`{${table.fields[label]}.XCT.'${phrase}'}`));assert.equal(calls.at(-1).select.length,19);
+});
+
+test('Nimbus page exposes a contained keyboard-scrollable table, both scroll controls and all result columns',async()=>{
+ const page=await createNimbusPageHandler(async()=>({user:{},admin:true,schoolAccess:true,navigation:{}}))({httpMethod:'GET',path:'/nimbus'});assert.equal(page.statusCode,200);assert.match(page.body,/nimbus.css/);assert.match(page.body,/id="nimbus-table-scroll"[^>]*tabindex="0"/);assert.match(page.body,/id="nimbus-scroll-right"/);assert.match(page.body,/id="nimbus-top-scroll"/);
+});
