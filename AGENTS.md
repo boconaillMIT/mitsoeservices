@@ -113,7 +113,7 @@ caused a 503 once. Long uploads need generous timeouts (scripts allow 20 minutes
 
 ## 7. Open items
 
-- **Final budget meeting**: `/soe-hq/budget/fy28/meeting` provides all current asks, shared editable HQ decisions, unit and overall totals, and matching Excel. See `BUDGET-MEETING.md`.
+- **Meetings Roll-up**: `/soe-hq/budget/fy28/meeting` provides all current asks, shared editable HQ decisions, unit and overall totals, and matching Excel. See `BUDGET-MEETING.md`.
 - **Documents**: create the MIT Google Shared Drive (folder per unit), share it with HQ (editors) and
   the Dean (viewer), and paste each unit’s folder link on its page.
 - **FY28 requests**: import into table `br8dehttq` with QuickBase’s own import (Add new records);

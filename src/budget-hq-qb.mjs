@@ -80,6 +80,7 @@ export function createBudgetHqStore({transport=createQbTransport(),config=tables
  const describe=d=>d.decision==='support'?(d.decision_mode==='amounts'?`Support $${d.supported_amount} (SoE $${d.soe_amount}; Provost $${d.provost_amount})`:`Support ${d.support_pct}% (SoE ${d.soe_pct}%)`):DECISION_LABEL[d.decision]||'Pending';
  return {
   configured:()=>configured(config),
+  async logSourceChange(cycle,unit,id,changes,actor){await log(cycle,unit,'source ask',id,changes.map(c=>`${c.label}: ${c.before??'(blank)'} → ${c.after??'(blank)'}`).join(' · '),actor);},
   async cycleDecisions(cycle){const rows=await query('decisions',f=>eq(f.Cycle,CY(cycle)));const out={};for(const r of rows){(out[r.Unit]||={})[String(r['Request Record ID'])]=decisionOf(r);}return out;},
   async unit(cycle,unit){
    const where=f=>eq(f.Cycle,CY(cycle))+'AND'+eq(f.Unit,unit);

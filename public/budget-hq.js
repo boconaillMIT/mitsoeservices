@@ -53,7 +53,7 @@ function renderUnit(){
  const last3=h.slice(-3),rate=last3.reduce((s,y)=>s+(y.requested||0),0)?last3.reduce((s,y)=>s+(y.approved||0),0)/last3.reduce((s,y)=>s+(y.requested||0),0):null;
  const prev=h[h.length-1],ry=r?.unit?.years?.[r.unit.years.length-1];
  $('#bh-content').innerHTML=`
- <div class="bh-head bh-noprint"><div class="bh-chips">${chip(t)}</div><button type="button" id="bh-print">Print briefing</button></div>
+ <div class="bh-head bh-noprint"><div class="bh-chips">${chip(t)}</div>${data.restricted?'':`<a class="desktop" href="/soe-hq/budget/${cycle}/meeting">Meetings Roll-up · review all asks →</a>`}<button type="button" id="bh-print">Print briefing</button></div>
  <section class="bv-panel bh-submission-documents" aria-label="Full budget submission"></section>
  ${fundingCards(t)}
  <div class="bv-kpis">${tile(fy(data.year)+' request',short(t.requested),`${short(t.recurring)} recurring · ${short(t.onetime)} one-time${t.unpriced?` · ${t.unpriced} amount not specified`:''}`)
@@ -162,7 +162,7 @@ function audit(){
 }
 
 // ---------- Dean's briefing ----------
-function recentOutcomes(){const perspective=root.querySelector('[data-history-perspective]')?.dataset.historyPerspective||'lines';return renderBudgetHistory(budgetComparison(data.recent_budget_outcomes||[],data.lines||[],data.year),{unitKey,perspective});}
+function recentOutcomes(){const perspective=root.querySelector('[data-history-perspective]')?.dataset.historyPerspective||'lines';return renderBudgetHistory(budgetComparison(data.recent_budget_outcomes||[],data.lines||[],data.year),{unitKey,perspective,meetingCycle:data.restricted?null:cycle});}
 function inlineRich(text){return esc(text).replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');}
 function rich(text){if(!text.trim())return '<p class="bv-status">Nothing written yet.</p>';const out=[];let list=null;
  for(const raw of text.split('\n')){const line=raw.trimEnd(),m=/^\s*[-*•]\s+(.*)$/.exec(line);

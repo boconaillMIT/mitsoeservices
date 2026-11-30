@@ -1,0 +1,1 @@
+export const SOURCE_FIELDS=[['description','Request description','text'],['recurring','Recurring / base requested ($)','money'],['onetime','Non-recurring / non-base requested ($)','money'],['soe','Asked of SoE ($)','money'],['provost_base','Asked of Provost · base ($)','money'],['provost_non','Asked of Provost · non-base ($)','money'],['scc','Asked of SCC ($)','money']];

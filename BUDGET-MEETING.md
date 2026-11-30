@@ -1,4 +1,4 @@
-# Final budget meeting
+# Meetings Roll-up
 
 The FY28 cycle links to `/soe-hq/budget/fy28/meeting`. School-wide budget readers can view and download; school-wide writers can save decisions. Department-only grants cannot open the consolidated page or its data/export endpoints.
 
@@ -15,3 +15,5 @@ Release verified 2026-11-28: production 6b0b5a23741312c5642fdf3c, draft 6b0b5991
 Exact dollar decisions use Decision Mode, Supported Amount, SoE Amount and Provost Amount in the existing HQ Budget Decisions table. In dollar mode the three whole-dollar amounts are authoritative; derived percentages are retained for context. Their sum is validated and the award cannot exceed the request. Percentage saves explicitly clear obsolete dollar fields. Existing percentage-only decisions remain unchanged. Old percentage-only tabs must reload before replacing a dollar award. Both meeting and unit editors offer the two entry methods.
 
 Dollar entry release verified 2026-11-29: production 6b0c6e6f1ba88dab24a81cbc, draft 6b0c6dd4dbf41b5909bf0d2b. All 573 tests passed. The four additional QuickBase fields were created without changing decision records. Staged browser checks covered exact saves/reloads, shared unit values, Excel, wallet placement and retry, and scoped access. The live page exposes both input modes and its Excel download was verified without making live decision writes.
+
+Current-year comparisons link to stable request anchors in Meetings Roll-up, including component requests and combined lecturer lines. Department-only viewers receive no roll-up links. The source ask editor operates inside the website and requires school-wide write access plus explicit confirmation. It changes only the revised description, requested base/non-base amounts, Request Amount and request-side funder fields in br8dehttq. Original descriptions, workbook provenance, historical Approved fields and separate HQ decisions remain unchanged. Each save checks the source update_id and appends a source-ask entry with the authenticated author and server time to the HQ change log. Percentage recommendations naturally recalculate when an ask changes; fixed dollar recommendations remain fixed.

@@ -11,7 +11,7 @@ export function exportBudgetMeeting(data){
  const templates=new Map([...sheet.matchAll(/<row\b[^>]*r="(\d+)"[^>]*>[\s\S]*?<\/row>/g)].map(m=>[Number(m[1]),m[0]]));
  const style=(row,c)=>new RegExp('<c\\b(?=[^>]*\\br="'+c+row+'")[^>]*\\bs="(\\d+)"').exec(templates.get(row)||'')?.[1];
  const cell=(c,r,value,base=7,formula=null)=>{const s=style(base,c),attrs=`r="${c}${r}"${s?` s="${s}"`:''}`;if(formula)return `<c ${attrs}${value===null?' t="str"':''}><f>${xml(formula)}</f><v>${value===null?'':value}</v></c>`;if(value===null||value===undefined)return `<c ${attrs}/>`;if(typeof value==='number'){if(!Number.isFinite(value))throw Error('Invalid Excel amount');return `<c ${attrs}><v>${value}</v></c>`;}return `<c ${attrs} t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`;};
- let rows=[1,2,3,4,5,6].map(r=>{if(r===2)return `<row r="2" ht="24" customHeight="1">${cell('A',2,data.cycle.toUpperCase()+': final Dean budget review',2)}</row>`;if(r===4)return `<row r="4" ht="20" customHeight="1">${cell('A',4,'Saved decisions exported '+new Date(data.generated_at).toLocaleString('en-US',{timeZone:'America/New_York'})+' Eastern',4)}</row>`;return templates.get(r)||'';}).join('');
+ let rows=[1,2,3,4,5,6].map(r=>{if(r===2)return `<row r="2" ht="24" customHeight="1">${cell('A',2,data.cycle.toUpperCase()+': Meetings Roll-up',2)}</row>`;if(r===4)return `<row r="4" ht="20" customHeight="1">${cell('A',4,'Saved decisions exported '+new Date(data.generated_at).toLocaleString('en-US',{timeZone:'America/New_York'})+' Eastern',4)}</row>`;return templates.get(r)||'';}).join('');
  const subtotals=[],detailStart=new Map();let r=7;
  for(const row of model.rows){
   if(row.kind==='request'&&!detailStart.has(row.unit_key))detailStart.set(row.unit_key,r);

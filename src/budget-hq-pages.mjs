@@ -31,9 +31,9 @@ export function createBudgetHqPageHandler(authorize=access.authorize){return asy
    +(result.admin?card('Budget Explorer (legacy)','The original budget explorer.','/soe-hq/budget-explorer-legacy'):'');
  }else if(!unit){
   title=fy+' budget cycle';back='/soe-hq/budget';backLabel='Budget';
-  body=`${result.budgetRestricted?'':'<p><a class="desktop" href="/soe-hq/budget/'+c.cycle+'/meeting">Final budget meeting · all requests and Excel →</a></p>'}<div class="bv bh" id="bh" data-view="cycle" data-cycle="${c.cycle}"><p id="bh-loading" class="bv-status">Loading ${fy} requests and decisions…</p><div id="bh-content" hidden></div></div>`;
+  body=`${result.budgetRestricted?'':'<p><a class="desktop" href="/soe-hq/budget/'+c.cycle+'/meeting">Meetings Roll-up · all requests and Excel →</a></p>'}<div class="bv bh" id="bh" data-view="cycle" data-cycle="${c.cycle}"><p id="bh-loading" class="bv-status">Loading ${fy} requests and decisions…</p><div id="bh-content" hidden></div></div>`;
  }else if(unit==='meeting'){
-  title=fy+' final budget meeting';back='/soe-hq/budget/'+c.cycle;backLabel=fy+' budget cycle';
+  title=fy+' Meetings Roll-up';back='/soe-hq/budget/'+c.cycle;backLabel=fy+' budget cycle';
   body=`<div id="budget-meeting" data-cycle="${c.cycle}"><p role="status" id="meeting-status">Loading requests and saved HQ decisions…</p><button id="meeting-retry" type="button" hidden>Retry</button><div id="meeting-content" hidden></div></div>`;
  }else{
   const u=units.ALL_UNITS[unit];title=(u?u.name:'Unit')+' · '+fy;back='/soe-hq/budget/'+c.cycle;backLabel=fy+' budget cycle';

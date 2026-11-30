@@ -1,3 +1,4 @@
+import {createBudgetAskSourceStore,validateSourceAsk} from './budget-ask-source.mjs';
 import {budgetMeetingSnapshot} from './budget-meeting.mjs';
 import {requestRevision,compareRequestPriority} from '../public/budget-priority.mjs';
 import {reserveMetrics} from '../public/reserve-metrics.mjs';
@@ -109,7 +110,7 @@ export const MAX_NOTE_TEXT=10000;
 export function validFolderUrl(v){if(v==='')return true;try{const u=new URL(v);return u.protocol==='https:'&&u.hostname==='drive.google.com'&&/^\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]{10,}\/?$/.test(u.pathname)&&!u.username&&!u.password&&v.length<=300;}catch{return false;}}
 
 // ---------- handlers ----------
-export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadAskRows,store=createBudgetHqStore(),reserves=loadReserves,now=()=>new Date(),appOrigin=process.env.APP_ORIGIN}={}){return async event=>{
+export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadAskRows,store=createBudgetHqStore(),sourceStore=createBudgetAskSourceStore(),reserves=loadReserves,now=()=>new Date(),appOrigin=process.env.APP_ORIGIN}={}){return async event=>{
  const base={...access.noStore,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
  const reply=(status,data,headers={})=>({statusCode:status,headers:{...base,'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
  const q=event.queryStringParameters||{},method=event.httpMethod,writing=method!=='GET';
@@ -122,9 +123,10 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
   try{body=JSON.parse(event.body);}catch{return reply(400,{error:'Invalid JSON.'});}
  }
  const c=parseCycle(writing?body.cycle:q.cycle);if(!c)return reply(400,{error:'Unknown budget cycle.'});
- const auth=await authorizeBudget(event,{authorize,writing,unit:writing?body.unit:q.unit});if(auth.statusCode)return auth;
+ const auth=await authorizeBudget(event,{authorize,writing:writing||q.view==='source-ask',unit:writing?body.unit:q.unit});if(auth.statusCode)return auth;
  if(q.view==='meeting'&&auth.budgetRestricted)return reply(403,{error:'The consolidated budget meeting is restricted to school-wide budget readers.'});
  if(q.view==='meeting'&&q.unit)return reply(400,{error:'Use the consolidated view without a department filter.'});
+ if((q.view==='source-ask'||body.action==='source-ask')&&c.cycle!=='fy28')return reply(400,{error:'Source editing is available for the FY28 working requests only.'});
  const ready=store.configured(),canEdit=!auth.budgetRestricted&&ready&&(policy.CAPABILITIES[auth.role]||0)>=policy.CAPABILITIES.write;
  if(auth.budgetRestricted&&!q.unit){if(q.format)return reply(403,{error:'Choose an authorized department before downloading.'});return reply(200,{cycle:c.cycle,year:c.year,restricted:true,can_edit:false,units:auth.budgetUnits.map(key=>({...unitInfo(key,[budgetScopes.BUDGET_UNITS[key]]),has_wallet:false}))});}
  let all,rows;try{all=(await asks()).filter(r=>!isFacultyHireSlot(r));rows=all.filter(a=>a.year===c.year);}catch(e){console.error('Budget HQ asks:',e.message);return reply(503,{error:'Budget requests are temporarily unavailable from QuickBase.'});}
@@ -136,6 +138,16 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
   if(!ready)return reply(503,{error:'The QuickBase tables for HQ decisions are not set up yet.'});
   const unit=String(body.unit||''),action=body.action||'decision',version=body.version||null;
   if(!knownUnit(unit))return reply(404,{error:'Unknown unit.'});
+  if(action==='source-ask'){
+   if(body.confirm_source_update!==true)return reply(400,{error:'Confirm that you want to change the original QuickBase budget request.'});
+   const ask=(byUnit.get(unit)||[]).find(a=>a.record_id===String(body.record_id||''));
+   if(!ask)return reply(404,{error:'That request line is not in this unit and cycle.'});
+   const v=validateSourceAsk(body.values);if(v.error)return reply(400,{error:v.error});
+   if(typeof body.source_version!=='string'||!/^[A-Za-z0-9_.-]{1,100}$/.test(body.source_version))return reply(400,{error:'Reload the source ask before saving.'});
+   const r=await sourceStore.save(ask.record_id,{year:c.year,department:ask.unit},v.value,body.source_version);if(r.conflict)return conflict('source ask');
+   if(!r.unchanged)await store.logSourceChange(c.cycle,unit,ask.record_id,r.changes,auth.kerberos);
+   return reply(200,{saved:true,unchanged:Boolean(r.unchanged)});
+  }
   if(action==='decision'){
    const ask=(byUnit.get(unit)||[]).find(a=>a.record_id===String(body.record_id||''));
    if(!ask||!/^\d{1,12}$/.test(ask.record_id))return reply(404,{error:'That request line is not in this unit and cycle.'});
@@ -159,6 +171,12 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
    return reply(200,{link:r.link});
   }
   return reply(400,{error:'Unsupported action.'});
+ }
+ if(q.view==='source-ask'){
+  if(!canEdit)return reply(403,{error:'School-wide budget write access is required to edit source asks.'});
+  const ask=(byUnit.get(q.unit)||[]).find(a=>a.record_id===String(q.record_id||''));if(!ask)return reply(404,{error:'Request not found in this unit and cycle.'});
+  const record=await sourceStore.read(ask.record_id,{year:c.year,department:ask.unit});if(record.conflict)return conflict('source ask');
+  return reply(200,{record_id:ask.record_id,unit:q.unit,...record});
  }
  if(q.unit){
   const key=String(q.unit),list=byUnit.get(key)||[];
