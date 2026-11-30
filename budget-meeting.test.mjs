@@ -21,3 +21,10 @@ test('Dollar awards use the exact same SoE and Provost amounts in meeting totals
  const model=meetingModel(data);assert.equal(model.totals.soe,801);assert.equal(model.totals.provost,1450);
  const sheet=strFromU8(unzipSync(exportBudgetMeeting(data))['xl/worksheets/sheet1.xml']);assert.match(sheet,/>501<\/v>/);assert.match(sheet,/>1250<\/v>/);
 });
+
+
+test('Planned SCC is distinct from SCC requested and included in the meeting totals and Excel column',async()=>{
+ const {store}=setup();store.cycleDecisions=async()=>({eecs:{'1':{decision:'support',decision_mode:'amounts',supported_amount:900,soe_amount:300,provost_amount:400,scc_amount:200,support_pct:90,soe_pct:100/3,scc_pct:200/9,version:'1'}}});
+ const handler=createBudgetHqDataHandler({authorize:async()=>auth,asks:async()=>asks.map(a=>({...a,unit_key:a.unit_key==='meche'?'eecs':a.unit_key,unit:a.unit_key==='meche'?'EECS':a.unit})),store,now});
+ const data=JSON.parse((await get(handler)).body);assert.equal(data.totals.scc,200);assert.equal(data.totals.scc_requested,300);const xml=strFromU8(unzipSync(exportBudgetMeeting(data))['xl/worksheets/sheet1.xml']);assert.match(xml,/Planned SCC/);assert.match(xml,/SCC requested/);assert.match(xml,/r="F7"/);assert.match(xml,/r="I6"/);
+});

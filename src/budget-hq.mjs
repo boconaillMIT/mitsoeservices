@@ -1,3 +1,4 @@
+import {sccEligible} from '../public/budget-decision-amounts.mjs';
 import {createBudgetAskSourceStore,validateSourceAsk} from './budget-ask-source.mjs';
 import {budgetMeetingSnapshot} from './budget-meeting.mjs';
 import {requestRevision,compareRequestPriority} from '../public/budget-priority.mjs';
@@ -40,7 +41,7 @@ export async function loadAskRows(load=loadBudgetRecords){
    recurring:numberOrNull(row['Recurring (base) - DLC']),onetime:numberOrNull(row['Non-recurring (non-base) - DLC']),unit_key:unitKeyFor(m.unit)};}).filter(r=>!r.facultyHireSlot);
 }
 
-export function validateDecision(input,requested){
+export function validateDecision(input,requested,unit=null){
  const d=input?.decision;if(!DECISIONS.includes(d))return {error:'Choose pending, decline or support.'};
  const note=input.note===undefined||input.note===null?'':String(input.note);if(note.length>MAX_NOTE)return {error:'Note is too long (1,000 characters).'};
  if(d!=='support')return {value:{decision:d,support_pct:null,soe_pct:null,note}};
@@ -48,16 +49,19 @@ export function validateDecision(input,requested){
  if(input.decision_mode==='amounts'){
   const fields=['supported_amount','soe_amount','provost_amount'],values=fields.map(k=>input[k]);
   if(values.some(v=>!(typeof v==='number'||typeof v==='string')||String(v).trim()===''||!Number.isSafeInteger(Number(v))||Number(v)<0))return {error:'Enter non-negative whole dollar amounts for the award, SoE and Provost.'};
-  const [award,soe,provost]=values.map(Number);
+  const [award,soe,provost]=values.map(Number),scc=input.scc_amount===undefined?0:input.scc_amount;
+  if(!Number.isSafeInteger(scc)||scc<0||scc>0&&!sccEligible(unit))return {error:'A planned SCC share is available only for EECS and IDSS requests.'};
   if(!Number.isFinite(requested)||award<=0||award>requested)return {error:'The supported amount must be greater than zero and no more than the request.'};
-  if(soe+provost!==award)return {error:'SoE and Provost amounts must add up to the supported amount.'};
-  return {value:{decision:d,decision_mode:'amounts',supported_amount:award,soe_amount:soe,provost_amount:provost,support_pct:award/requested*100,soe_pct:soe/award*100,note}};
+  if(soe+provost+scc!==award)return {error:'SoE, Provost and SCC amounts must add up to the supported amount.'};
+  return {value:{decision:d,decision_mode:'amounts',supported_amount:award,soe_amount:soe,provost_amount:provost,support_pct:award/requested*100,soe_pct:soe/award*100,note,...(input.scc_amount!==undefined?{scc_amount:scc,scc_pct:scc/award*100}:{})}};
  }
  const num=(v,name)=>{const n=typeof v==='number'?v:Number(v);return Number.isFinite(n)&&n>=0&&n<=100&&Math.round(n*10)===n*10?n:Error(name);};
- const sp=num(input.support_pct,'support'),soe=num(input.soe_pct,'soe');
+ const sp=num(input.support_pct,'support'),soe=num(input.soe_pct,'soe'),scc=input.scc_pct===undefined?0:num(input.scc_pct,'scc');
  if(sp instanceof Error||sp===0)return {error:'Support level must be between 0.1% and 100%.'};
+ if(scc instanceof Error||scc>0&&!sccEligible(unit))return {error:'A valid SCC share is available only for EECS and IDSS requests.'};
+ if(!(soe instanceof Error)&&Math.round((soe+scc)*10)>1000)return {error:'SoE and SCC shares together cannot exceed 100% of the supported amount.'};
  if(soe instanceof Error)return {error:'SoE share must be between 0% and 100%.'};
- return {value:{decision:d,support_pct:sp,soe_pct:soe,note,...(input.decision_mode==='percent'?{decision_mode:'percent'}:{})}};
+ return {value:{decision:d,support_pct:sp,soe_pct:soe,note,...(input.decision_mode==='percent'?{decision_mode:'percent'}:{}),...(input.scc_pct!==undefined?{scc_pct:scc}:{})}};
 }
 const r0=v=>v===null||!Number.isFinite(v)?null:Math.round(v);
 export function recentBudgetOutcomes(all,key,year){
@@ -79,16 +83,19 @@ export function recentBudgetOutcomes(all,key,year){
 }
 export function applyDecision(ask,dec){
  const requested=ask.requested,d=dec||{decision:'pending'};
- if(d.decision!=='support')return {decision:d.decision,support_pct:d.decision==='decline'?0:null,soe_pct:null,provost_pct:null,supported:d.decision==='decline'?0:null,soe:d.decision==='decline'?0:null,provost:d.decision==='decline'?0:null,supported_recurring:null,supported_onetime:null,note:d.note||'',updated_by:d.updated_by||null,updated_at:d.updated_at||null};
+ if(d.decision!=='support')return {decision:d.decision,support_pct:d.decision==='decline'?0:null,soe_pct:null,provost_pct:null,supported:d.decision==='decline'?0:null,soe:d.decision==='decline'?0:null,provost:d.decision==='decline'?0:null,scc:d.decision==='decline'?0:null,scc_pct:null,supported_recurring:null,supported_onetime:null,note:d.note||'',updated_by:d.updated_by||null,updated_at:d.updated_at||null};
  const amounts=d.decision_mode==='amounts';
- if(amounts&&(![d.supported_amount,d.soe_amount,d.provost_amount].every(v=>Number.isSafeInteger(v)&&v>=0)||d.supported_amount<=0||d.soe_amount+d.provost_amount!==d.supported_amount))throw Error('Saved dollar decision is invalid.');
- const supported=amounts?d.supported_amount:requested===null?null:requested*d.support_pct/100,f=requested>0&&amounts?supported/requested:d.support_pct/100,soe=amounts?d.soe_amount:supported===null?null:supported*d.soe_pct/100;
- return {decision:'support',decision_mode:amounts?'amounts':'percent',supported_amount:amounts?supported:null,soe_amount:amounts?soe:null,provost_amount:amounts?d.provost_amount:null,support_pct:d.support_pct,soe_pct:d.soe_pct,provost_pct:Math.round((100-d.soe_pct)*10)/10,supported:r0(supported),soe:r0(soe),provost:supported===null?null:r0(supported-soe),
+ if(amounts&&(![d.supported_amount,d.soe_amount,d.provost_amount].every(v=>Number.isSafeInteger(v)&&v>=0)||d.supported_amount<=0||d.soe_amount+d.provost_amount+(d.scc_amount??0)!==d.supported_amount||!Number.isSafeInteger(d.scc_amount??0)||(d.scc_amount??0)<0))throw Error('Saved dollar decision is invalid.');
+ const raw=amounts?d.supported_amount:requested===null?null:requested*d.support_pct/100,supported=r0(raw),f=requested>0&&amounts?supported/requested:d.support_pct/100;
+ const shares=[d.soe_pct,d.scc_pct??0,100-d.soe_pct-(d.scc_pct??0)],parts=supported===null?[null,null,null]:shares.map(p=>Math.floor(supported*p/100));
+ if(!amounts&&supported!==null){const order=shares.map((p,i)=>({i,remainder:supported*p/100-parts[i]})).sort((a,b)=>b.remainder-a.remainder||a.i-b.i);for(let n=supported-parts.reduce((a,b)=>a+b,0),i=0;n>0;n--,i++)parts[order[i%3].i]++;}
+ const soe=amounts?d.soe_amount:parts[0],scc=amounts?d.scc_amount??0:parts[1],provost=amounts?d.provost_amount:parts[2];
+ return {decision:'support',decision_mode:amounts?'amounts':'percent',supported_amount:amounts?supported:null,soe_amount:amounts?soe:null,provost_amount:amounts?provost:null,scc_amount:amounts?scc:null,support_pct:d.support_pct,soe_pct:d.soe_pct,scc_pct:d.scc_pct??0,provost_pct:Math.round((100-d.soe_pct-(d.scc_pct??0))*10)/10,supported,soe,provost,scc,
   supported_recurring:ask.recurring===null?null:r0(ask.recurring*f),supported_onetime:ask.onetime===null?null:r0(ask.onetime*f),note:d.note||'',updated_by:d.updated_by||null,updated_at:d.updated_at||null};
 }
 export function rollUp(lines){
  const sum=k=>lines.reduce((s,l)=>s+(l[k]??0),0),count=d=>lines.filter(l=>l.decision===d).length;
- return {lines:lines.length,request_funding:sumRequestFunding(lines),unpriced:lines.filter(l=>l.requested===null).length,source_workbooks:[...new Set(lines.flatMap(l=>l.source?.sources?.map(s=>s.workbook)||[]))],source_documents:[...new Set(lines.flatMap(l=>l.source?.submissions?.map(s=>s.document)||[]))],requested:lines.length&&lines.every(l=>l.requested===null)?null:r0(sum('requested')),recurring:r0(sum('recurring')),onetime:r0(sum('onetime')),supported:r0(sum('supported')),soe:r0(sum('soe')),provost:r0(sum('provost')),
+ return {lines:lines.length,request_funding:sumRequestFunding(lines),unpriced:lines.filter(l=>l.requested===null).length,source_workbooks:[...new Set(lines.flatMap(l=>l.source?.sources?.map(s=>s.workbook)||[]))],source_documents:[...new Set(lines.flatMap(l=>l.source?.submissions?.map(s=>s.document)||[]))],requested:lines.length&&lines.every(l=>l.requested===null)?null:r0(sum('requested')),recurring:r0(sum('recurring')),onetime:r0(sum('onetime')),supported:r0(sum('supported')),soe:r0(sum('soe')),provost:r0(sum('provost')),scc:r0(sum('scc')),
   declined_requested:r0(lines.filter(l=>l.decision==='decline').reduce((s,l)=>s+(l.requested??0),0)),pending:count('pending'),supported_count:count('support'),declined_count:count('decline')};
 }
 const lineOf=(a,decisions)=>({record_id:a.record_id,description:a.revised||a.original||a.request,original:a.original,revised:a.revised,category:a.category,source:a.source,priority:requestRevision(a,a.unit_key,a.year)?.priority??null,request_funding:a.requestFunding,recurring:a.recurring,onetime:a.onetime,requested:a.requested,qb_status:a.decision,...applyDecision(a,decisions?.[a.record_id]),version:decisions?.[a.record_id]?.version||null});
@@ -152,7 +159,7 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
    const ask=(byUnit.get(unit)||[]).find(a=>a.record_id===String(body.record_id||''));
    if(!ask||!/^\d{1,12}$/.test(ask.record_id))return reply(404,{error:'That request line is not in this unit and cycle.'});
    if(body.decision==='support'&&ask.requested===null)return reply(400,{error:'This request has no verified amount. Record its amount in QuickBase before setting a support percentage.'});
-   const v=validateDecision(body,ask.requested);if(v.error)return reply(400,{error:v.error});
+   const v=validateDecision(body,ask.requested,unit);if(v.error)return reply(400,{error:v.error});
    const r=await store.saveDecision(c.cycle,unit,ask.record_id,v.value,version,auth.kerberos,(ask.revised||ask.original||ask.request||'Line '+ask.record_id).slice(0,120));
    if(r.conflict)return conflict('line');console.log('Budget HQ decision:',auth.kerberos,c.cycle,unit,ask.record_id,v.value.decision);
    return reply(200,{line:lineOf(ask,{[ask.record_id]:r.decision})});
@@ -189,8 +196,8 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
   let snapshot=null;if(info.has_wallet&&auth.features?.wallets!==false){try{snapshot=await reserveSnapshot(key,{reserves});}catch(e){console.error('Budget HQ reserves:',e.message);}}
   if(q.format==='csv'){
    const cell=v=>v===null||v===undefined?'':'"'+String(typeof v==='string'&&/^\s*[=+@-]/.test(v)?"'"+v:v).replace(/"/g,'""')+'"';
-   const columns=['Unit','Record ID','Description','Requested','Asked of Dean / SoE','Asked of Provost','Asked of SCC','Unassigned request','Decision','Supported','SoE amount','Provost amount','Note'];
-   const csv=[columns,...lines.map(l=>[info.label,l.record_id,l.description,l.requested,l.request_funding?.dean,l.request_funding?.provost,l.request_funding?.scc,l.request_funding?.unassigned,l.decision,l.supported,l.soe,l.provost,l.note])].map(row=>row.map(cell).join(',')).join('\r\n');
+   const columns=['Unit','Record ID','Description','Requested','Asked of Dean / SoE','Asked of Provost','Asked of SCC','Unassigned request','Decision','Supported','SoE amount','Provost amount','SCC amount','Note'];
+   const csv=[columns,...lines.map(l=>[info.label,l.record_id,l.description,l.requested,l.request_funding?.dean,l.request_funding?.provost,l.request_funding?.scc,l.request_funding?.unassigned,l.decision,l.supported,l.soe,l.provost,l.scc,l.note])].map(row=>row.map(cell).join(',')).join('\r\n');
    return {statusCode:200,headers:{...base,'Content-Type':'text/csv; charset=utf-8','Content-Disposition':`attachment; filename="${c.cycle.toUpperCase()}-${key}-budget.csv"`},body:csv};
   }
   return reply(200,{cycle:c.cycle,year:c.year,restricted:Boolean(auth.budgetRestricted),unit:info,lines,totals:rollUp(lines),history,recent_budget_outcomes:recentBudgetOutcomes(all,key,c.year),reserves:snapshot,storage_ready:ready,can_edit:canEdit,
@@ -213,9 +220,9 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
   return reply(200,meeting);
  }
  if(q.format==='csv'){
-  const cols=['Unit','Record ID','Description','Category','Recurring requested','One-time requested','Requested','Asked of Dean / SoE','Asked of Provost','Asked of SCC','Unassigned request','Decision','Support %','Supported','SoE %','SoE amount','Provost %','Provost amount','Note','Updated by','Updated at'];
+  const cols=['Unit','Record ID','Description','Category','Recurring requested','One-time requested','Requested','Asked of Dean / SoE','Asked of Provost','Asked of SCC','Unassigned request','Decision','Support %','Supported','SoE %','SoE amount','Provost %','Provost amount','SCC amount','Note','Updated by','Updated at'];
   const cell=v=>{if(v===null||v===undefined)return '';if(typeof v==='number')return String(v);let s=String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)||s.startsWith("'")?'"'+s.replace(/"/g,'""')+'"':s;};
-  const out=[cols.join(',')];for(const k of keys)for(const a of byUnit.get(k)||[]){const l=lineOf(a,decided[k]);out.push([unitInfo(k).label,l.record_id,l.description,l.category,l.recurring,l.onetime,l.requested,l.request_funding?.dean,l.request_funding?.provost,l.request_funding?.scc,l.request_funding?.unassigned,l.decision,l.support_pct,l.supported,l.soe_pct,l.soe,l.provost_pct,l.provost,l.note,l.updated_by,l.updated_at].map(cell).join(','));}
+  const out=[cols.join(',')];for(const k of keys)for(const a of byUnit.get(k)||[]){const l=lineOf(a,decided[k]);out.push([unitInfo(k).label,l.record_id,l.description,l.category,l.recurring,l.onetime,l.requested,l.request_funding?.dean,l.request_funding?.provost,l.request_funding?.scc,l.request_funding?.unassigned,l.decision,l.support_pct,l.supported,l.soe_pct,l.soe,l.provost_pct,l.provost,l.scc,l.note,l.updated_by,l.updated_at].map(cell).join(','));}
   return {statusCode:200,headers:{...base,'Content-Type':'text/csv; charset=utf-8','Content-Disposition':`attachment; filename="SoE-${c.cycle.toUpperCase()}-budget-decisions.csv"`},body:out.join('\r\n')};
  }
  return reply(200,{cycle:c.cycle,year:c.year,units:list,totals:rollUp(keys.flatMap(k=>(byUnit.get(k)||[]).map(a=>lineOf(a,decided[k])))),storage_ready:ready,can_edit:canEdit,generated_at:now().toISOString()});

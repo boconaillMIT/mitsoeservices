@@ -8,7 +8,7 @@
 import tables from './budget-hq-tables.json' with {type:'json'};
 
 export const FIELDS=Object.freeze({
- decisions:['Key','Cycle','Unit','Request Record ID','Decision','Support %','SoE %','Note','Updated By','Updated At','Decision Mode','Supported Amount','SoE Amount','Provost Amount'],
+ decisions:['Key','Cycle','Unit','Request Record ID','Decision','Support %','SoE %','Note','Updated By','Updated At','Decision Mode','Supported Amount','SoE Amount','Provost Amount','SCC %','SCC Amount'],
  briefing:['Key','Cycle','Unit','Section','Text','Updated By','Updated At'],
  units:['Key','Cycle','Unit','Documents Folder URL'],
  log:['Cycle','Unit','Kind','Item','Change','Changed By','Changed At']
@@ -76,8 +76,8 @@ export function createBudgetHqStore({transport=createQbTransport(),config=tables
   }
   const saved=(await query(kind,ff=>eq(ff.Key,key)))[0];return {row:saved,previous:existing||null};
  }
- const decisionOf=r=>({decision:DECISION_KEY[r.Decision]||'pending',decision_mode:r['Decision Mode']==='amounts'?'amounts':'percent',supported_amount:r['Supported Amount']===''||r['Supported Amount']==null?null:Number(r['Supported Amount']),soe_amount:r['SoE Amount']===''||r['SoE Amount']==null?null:Number(r['SoE Amount']),provost_amount:r['Provost Amount']===''||r['Provost Amount']==null?null:Number(r['Provost Amount']),support_pct:r['Support %']??null,soe_pct:r['SoE %']??null,note:r.Note||'',updated_by:r['Updated By']||null,updated_at:r['Updated At']||null,version:r.version});
- const describe=d=>d.decision==='support'?(d.decision_mode==='amounts'?`Support $${d.supported_amount} (SoE $${d.soe_amount}; Provost $${d.provost_amount})`:`Support ${d.support_pct}% (SoE ${d.soe_pct}%)`):DECISION_LABEL[d.decision]||'Pending';
+ const decisionOf=r=>({decision:DECISION_KEY[r.Decision]||'pending',decision_mode:r['Decision Mode']==='amounts'?'amounts':'percent',supported_amount:r['Supported Amount']===''||r['Supported Amount']==null?null:Number(r['Supported Amount']),soe_amount:r['SoE Amount']===''||r['SoE Amount']==null?null:Number(r['SoE Amount']),provost_amount:r['Provost Amount']===''||r['Provost Amount']==null?null:Number(r['Provost Amount']),scc_pct:Number(r['SCC %']??0),scc_amount:r['SCC Amount']===''||r['SCC Amount']==null?0:Number(r['SCC Amount']),support_pct:r['Support %']??null,soe_pct:r['SoE %']??null,note:r.Note||'',updated_by:r['Updated By']||null,updated_at:r['Updated At']||null,version:r.version});
+ const describe=d=>d.decision==='support'?(d.decision_mode==='amounts'?`Support $${d.supported_amount} (SoE $${d.soe_amount}; Provost $${d.provost_amount}${d.scc_amount?'; SCC $'+d.scc_amount:''})`:`Support ${d.support_pct}% (SoE ${d.soe_pct}%${d.scc_pct?'; SCC '+d.scc_pct+'%':''})`):DECISION_LABEL[d.decision]||'Pending';
  return {
   configured:()=>configured(config),
   async logSourceChange(cycle,unit,id,changes,actor){await log(cycle,unit,'source ask',id,changes.map(c=>`${c.label}: ${c.before??'(blank)'} → ${c.after??'(blank)'}`).join(' · '),actor);},
@@ -95,8 +95,9 @@ export function createBudgetHqStore({transport=createQbTransport(),config=tables
    const before=(await query('decisions',f=>eq(f.Key,`${CY(cycle)}|${unit}|${recordId}`)))[0];
    // An old percentage-only tab must reload before replacing an exact dollar award.
    if(before?.['Decision Mode']==='amounts'&&value.decision==='support'&&!value.decision_mode)return {conflict:true};
+   if(value.decision==='support'&&((before?.['SCC %']??0)>0||(before?.['SCC Amount']??0)>0)&&value.scc_pct===undefined)return {conflict:true};
    const amounts=value.decision==='support'&&value.decision_mode==='amounts';
-   const r=await upsert('decisions',`${CY(cycle)}|${unit}|${recordId}`,version,{Cycle:CY(cycle),Unit:unit,'Request Record ID':recordId,Decision:DECISION_LABEL[value.decision],'Support %':value.support_pct??'','SoE %':value.soe_pct??'','Decision Mode':amounts?'amounts':'percent','Supported Amount':amounts?value.supported_amount:'','SoE Amount':amounts?value.soe_amount:'','Provost Amount':amounts?value.provost_amount:'',Note:value.note,'Updated By':actor,'Updated At':now().getTime()});
+   const r=await upsert('decisions',`${CY(cycle)}|${unit}|${recordId}`,version,{Cycle:CY(cycle),Unit:unit,'Request Record ID':recordId,Decision:DECISION_LABEL[value.decision],'Support %':value.support_pct??'','SoE %':value.soe_pct??'','Decision Mode':amounts?'amounts':'percent','Supported Amount':amounts?value.supported_amount:'','SoE Amount':amounts?value.soe_amount:'','Provost Amount':amounts?value.provost_amount:'','SCC %':value.decision==='support'?value.scc_pct??0:'','SCC Amount':amounts?value.scc_amount??0:'',Note:value.note,'Updated By':actor,'Updated At':now().getTime()});
    if(r.conflict)return r;const prev=before?decisionOf(before):{decision:'pending'},next=decisionOf(r.row);
    await log(cycle,unit,KIND.decisions,itemLabel,`${describe(prev)} → ${describe(next)}${(prev.note||'')!==next.note?' · note updated':''}`,actor);return {decision:next};
   },

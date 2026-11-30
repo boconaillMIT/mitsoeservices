@@ -5,7 +5,7 @@ function mainNavigation({manage=false,schoolAdmin=false,schoolAccess=schoolAdmin
  if(aeroastroWorkspace){links.push(['aeroastro','/units/aeroastro/full','AeroAstro'],['aeroastro-accounts','/units/aeroastro/finance/accounts','Accounts','hq'],['aeroastro-dhc','/units/aeroastro/finance/dhc','DHC HQ GIB','hq'],['aeroastro-funds','/units/aeroastro/finance/fund-dashboard','Fund dashboard','hq'],['aeroastro-people','/units/aeroastro/finance/people','People & appointments','hq']);if(!active)active=visibility.aeroastroView==='home'?'aeroastro':visibility.aeroastroView==='people'?'aeroastro-people':visibility.aeroastroView==='dhc'?'aeroastro-dhc':visibility.aeroastroView==='fund-dashboard'?'aeroastro-funds':'aeroastro-accounts';}
  if(!visibility.compactUnits&&(visibility.academic??schoolAccess))links.push(['academic','/academic-units','Academic units']);
  if(!visibility.compactUnits&&(visibility.other??schoolAccess))links.push(['other','/other-units','Other units']);
- if(schoolAccess)links.push(['hq','/soe-hq','SoE HQ'],['budget','/soe-hq/budget','Budget','hq'],['budget-fy28','/soe-hq/budget/fy28','FY28 budget cycle','hq-2'] );
+ if(schoolAccess)links.push(['hq','/soe-hq','SoE HQ'],['budget','/soe-hq/budget','Budget','hq'],['budget-fy28','/soe-hq/budget/fy28','FY28 budget cycle','hq-2'],['budget-meeting','/soe-hq/budget/fy28/meeting','Meetings Roll-up','hq-2'] );
  else if(visibility.budget)links.push(['budget','/soe-hq/budget','My department budgets'],['budget-fy28','/soe-hq/budget/fy28','FY28 budget cycle','hq']);
  if(visibility.rct??schoolAdmin)links.push(['rct-review','/soe-hq/rct-review','RCT review',schoolAccess?'hq':false]);
  if(!aeroastroWorkspace)links.push(['donation-requests','/donation-requests','Donation Requests',schoolAccess?'hq':false]);

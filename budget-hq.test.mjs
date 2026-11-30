@@ -113,7 +113,7 @@ function fakeQB(){
    const data=rows[t].filter(r=>conds.every(([,id,v])=>String(r[id])===v)).map(r=>({'2':{value:new Date(r[2]).toISOString().replace(/\.\d{3}Z$/,'Z')},'3':{value:r[3]},...Object.fromEntries(Object.values(fids[t]).map(id=>[String(id),{value:r[id]??null}]))}));
    return {data,metadata:{totalRecords:data.length}};},
   async native(t,action,inner){calls.push(action);const f=Object.fromEntries([...inner.matchAll(/<field fid="(\d+)">([\s\S]*?)<\/field>/g)].map(m=>[m[1],m[2].replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&')]));
-   const num=(k,v)=>['Request Record ID','Support %','SoE %','Supported Amount','SoE Amount','Provost Amount'].some(l=>fids[t][l]==k)&&v!==''?Number(v):v;
+   const num=(k,v)=>['Request Record ID','Support %','SoE %','Supported Amount','SoE Amount','Provost Amount','SCC %','SCC Amount'].some(l=>fids[t][l]==k)&&v!==''?Number(v):v;
    if(action==='API_AddRecord'){const keyId=fids[t].Key;if(keyId&&rows[t].some(r=>r[keyId]===f[keyId]))throw Object.assign(Error('dup'),{qbCode:'21'});clock+=1500;const r={3:++rid,2:clock,u:1};for(const [k,v]of Object.entries(f))r[k]=num(k,v);rows[t].push(r);return '<errcode>0</errcode>';}
    const id=Number(/<rid>(\d+)<\/rid>/.exec(inner)[1]),r=rows[t].find(x=>x[3]===id);
    if(action==='API_GetRecordInfo')return `<errcode>0</errcode><update_id>${r.u}</update_id><field><fid>2</fid><name>Date Modified</name><value>${r[2]}</value></field>`;
@@ -194,4 +194,28 @@ test('QuickBase persists exact dollar fields and audit text; old tabs cannot sil
  assert.deepEqual(await store.saveDecision('fy28','eecs','99',{decision:'support',support_pct:87.5,soe_pct:35.3,note:'old tab'},reload.version,'example','Example request'),{conflict:true});
  const percent=await store.saveDecision('fy28','eecs','99',{decision:'support',decision_mode:'percent',support_pct:50,soe_pct:50,note:''},reload.version,'example','Example request');
  assert.equal(percent.decision.decision_mode,'percent');assert.equal(percent.decision.supported_amount,null);assert.equal(percent.decision.soe_amount,null);
+});
+
+
+test('EECS and IDSS can split a supported award among SoE, Provost and SCC; other units cannot',()=>{
+ const dollars={decision:'support',decision_mode:'amounts',supported_amount:350000,soe_amount:100000,provost_amount:150000,scc_amount:100000};
+ for(const unit of ['eecs','idss']){const v=validateDecision(dollars,400000,unit);assert(!v.error);const d=applyDecision({requested:400000,recurring:0,onetime:400000},v.value);assert.deepEqual([d.supported,d.soe,d.provost,d.scc],[350000,100000,150000,100000]);}
+ assert.ok(validateDecision(dollars,400000,'meche').error);assert.ok(validateDecision({...dollars,provost_amount:100000},400000,'eecs').error);
+ const p=validateDecision({decision:'support',decision_mode:'percent',support_pct:75,soe_pct:40,scc_pct:20},400000,'eecs');assert(!p.error);assert.deepEqual([applyDecision({requested:400000},p.value).soe,applyDecision({requested:400000},p.value).provost,applyDecision({requested:400000},p.value).scc],[120000,120000,60000]);
+ assert.ok(validateDecision({decision:'support',support_pct:100,soe_pct:80,scc_pct:30},400000,'idss').error);
+ for(let award=1;award<30;award++){const d=applyDecision({requested:award},{decision:'support',support_pct:100,soe_pct:33.3,scc_pct:33.3});assert.equal(d.soe+d.provost+d.scc,award);assert(d.soe>=0&&d.provost>=0&&d.scc>=0);}
+});
+
+test('QuickBase persists SCC shares, audits them, blocks older tabs from erasing them, and clears them on decline',async()=>{
+ const q=fakeQB(),store=createBudgetHqStore({transport:q.transport,config:q.cfg});const value=validateDecision({decision:'support',decision_mode:'amounts',supported_amount:350000,soe_amount:100000,provost_amount:150000,scc_amount:100000},400000,'eecs').value;
+ const s=await store.saveDecision('fy28','eecs','20',value,null,'example','Example');assert.equal(s.decision.scc_amount,100000);assert.equal((await store.unit('fy28','eecs')).decisions['20'].scc_amount,100000);assert.match(q.rows[q.tables.log][0][q.fids[q.tables.log].Change],/SCC \$100000/);
+ assert.deepEqual(await store.saveDecision('fy28','eecs','20',{decision:'support',decision_mode:'amounts',supported_amount:350000,soe_amount:100000,provost_amount:250000,support_pct:87.5,soe_pct:100000/350000*100,note:''},s.decision.version,'example','Example'),{conflict:true});
+ const d=await store.saveDecision('fy28','eecs','20',{decision:'decline',note:''},s.decision.version,'example','Example');assert.equal(d.decision.scc_amount,0);assert.equal(d.decision.scc_pct,0);
+});
+
+
+test('SCC API writes enforce the request unit and roll into shared decisions',async()=>{
+ const store=memoryStore(),h=handler('school_writer',store),value={decision:'support',decision_mode:'amounts',supported_amount:100000,soe_amount:40000,provost_amount:40000,scc_amount:20000,note:''};
+ assert.equal((await put(h,{...value,unit:'aeroastro',record_id:'1'})).statusCode,400);
+ const saved=await put(h,{...value,unit:'eecs',record_id:'3'});assert.equal(saved.statusCode,200);assert.equal(saved.json.line.scc,20000);assert.equal((await get(h,{unit:'eecs'})).json.totals.scc,20000);
 });
