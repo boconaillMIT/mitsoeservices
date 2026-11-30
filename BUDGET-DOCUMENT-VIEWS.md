@@ -2,7 +2,7 @@
 
 Address: `/soe-hq/budget/fy28/documents`, linked from the Budget menu and FY28 cycle.
 
-The thirteen views correspond to the QuickBase dashboard's report IDs 31, 34, 35, 27, 28, 29, 54, 22, 23, 56, 55, 26 and 58. Definitions were inspected on November 30, 2026. The source comparison preserves each report's selected fields, grouping, category and funding-presence filters, and report-specific formulas. Faculty hire slots remain excluded from the site's budget views.
+The thirteen budget-document views correspond to the QuickBase dashboard's report IDs 31, 34, 35, 27, 28, 29, 54, 22, 23, 56, 55, 26 and 58. Definitions were inspected on November 30, 2026. The source comparison preserves each report's selected fields, grouping, category and funding-presence filters, and report-specific formulas. Faculty hire slots remain excluded from the site's budget views.
 
 ## Figures and decisions
 
@@ -33,3 +33,14 @@ Tests: `budget-document-reports.test.mjs`; browser QA uses fictional requests an
 Published the thirteen views and editable Provost percentage field in production release `6b0d9f5e5bb1cf2dcd1aac94`, from protected draft `6b0d9e3a340ef1dae41aac01`. Follow-up display release `6b0da0b880fb562f28c076a2`, from protected draft `6b0da05076f6e310325ca3c8`, labels undecided chart rows Pending rather than zero.
 
 All 602 tests passed. Browser checks with actual staged assets and fictional data preserved the top wallet charts and full-submission links for all ten academic units, history switching, a decision save, retry, and restricted department grants. Authenticated live checks confirmed thirteen selectors, latest decisions as default, populated teaching groups, and the editable Provost percentage fields. The final live chart shows Pending for undecided units. Unauthenticated page redirects and data API protections passed; all 53 functions were retained. No live budget requests, HQ decisions, grants or source classifications were changed by release testing.
+
+
+## QuickBase dashboard preparation and Budget Office reports
+
+The selector follows the exact dashboard sequence: **Budget Preparation** (review decisions, then the Provost rank shortcut); **For the SoE Budget Document** (the existing thirteen reports, unchanged order); **Nimbus submission - Budget Office** (report 61). There are sixteen shortcuts covering fifteen unique QuickBase reports. Both rank shortcuts point to report 54 and use the same calculation, filters and rankings; their labels match their dashboard context. Printing follows this same order.
+
+Report 14 uses the original request, request type, requested base/non-base, source endorsements and initial declines in source-comparison mode, sorted by department, funding source and funding type. Its default view shows current request descriptions, current HQ decisions, planned SoE/Provost/SCC funding and declined asks. It is the first selection on page load.
+
+Report 61 groups by department and, in source-comparison mode, sums Dean TBA SWEB (55), Provost approved base (42), Provost approved non-base (43), and SoE approved non-base (44). Its default uses current HQ recommendations and pending counts. Historical approval fields and Dean TBA SWEB never replace current meeting decisions or acquire invented current amounts. The source chart uses the same approved fields as its table, with Dean TBA SWEB shown separately.
+
+Additional field IDs 9, 11 and 55 are included in the protected server snapshot for these reports. No source review notes, permissions or financial records are changed. Preparation/Office regression tests verify source ordering, matching rank shortcuts, pending decisions, exact source columns and the distinction between recommendations and approved funds.

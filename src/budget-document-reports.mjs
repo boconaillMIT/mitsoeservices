@@ -1,8 +1,8 @@
 import {isFacultyHireSlot} from '../public/budget-model.mjs';
 import {requestRevision} from '../public/budget-priority.mjs';
 import {createQbTransport} from './budget-hq-qb.mjs';
-// Only the fields needed by the thirteen budget-document reports. Never return source JSON or review notes.
-export const DOCUMENT_FIELDS=[3,6,7,8,10,16,21,28,29,30,31,32,33,34,35,38,39,40,41,42,43,44,46,49,50,53,65];
+// Only the fields needed by the budget preparation, budget-document and Budget Office reports. Never return source JSON or source review notes.
+export const DOCUMENT_FIELDS=[3,6,7,8,9,10,11,16,21,28,29,30,31,32,33,34,35,38,39,40,41,42,43,44,46,49,50,53,55,65];
 export async function loadBudgetDocumentRecords(year,{transport=createQbTransport()}={}){
  if(!Number.isInteger(year)||year<2000||year>2099)throw Error('Invalid fiscal year.');
  const metadata=await transport.rest('fields?tableId=br8dehttq',{method:'GET'}),fields=Array.isArray(metadata)?metadata:metadata.fields;
