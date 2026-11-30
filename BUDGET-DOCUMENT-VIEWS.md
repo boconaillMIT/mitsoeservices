@@ -27,3 +27,9 @@ Unit, decision and search filters precede all totals and grouping. Columns sort 
 Both the page and the `budget-hq-data?cycle=fy28&view=document-reports` endpoint require school-wide budget read access. Department-only grants cannot access this all-school report even by adding an authorized department parameter. Responses are no-store. Source JSON, source notes and credentials are not returned. Request pagination fails closed on partial, changed or duplicate records; unavailable HQ decisions fail the report rather than substituting source funding.
 
 Tests: `budget-document-reports.test.mjs`; browser QA uses fictional requests and saved decisions only. Follow the budget wallet and submission release invariants in AGENTS.md before release.
+
+## Verified release — November 30, 2026
+
+Published the thirteen views and editable Provost percentage field in production release `6b0d9f5e5bb1cf2dcd1aac94`, from protected draft `6b0d9e3a340ef1dae41aac01`. Follow-up display release `6b0da0b880fb562f28c076a2`, from protected draft `6b0da05076f6e310325ca3c8`, labels undecided chart rows Pending rather than zero.
+
+All 602 tests passed. Browser checks with actual staged assets and fictional data preserved the top wallet charts and full-submission links for all ten academic units, history switching, a decision save, retry, and restricted department grants. Authenticated live checks confirmed thirteen selectors, latest decisions as default, populated teaching groups, and the editable Provost percentage fields. The final live chart shows Pending for undecided units. Unauthenticated page redirects and data API protections passed; all 53 functions were retained. No live budget requests, HQ decisions, grants or source classifications were changed by release testing.
