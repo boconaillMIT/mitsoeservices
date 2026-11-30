@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {REPORTS,documentReportModel,sortedReportRows,documentReportCsv} from './public/budget-document-model.mjs';
-import {loadBudgetDocumentRecords,budgetDocumentSnapshot,DOCUMENT_FIELDS} from './src/budget-document-reports.mjs';
+import {loadBudgetDocumentRecords,budgetDocumentSnapshot,historicalReportPatterns,DOCUMENT_FIELDS} from './src/budget-document-reports.mjs';
 import {createBudgetHqDataHandler,loadAskRows,applyDecision,unitInfo} from './src/budget-hq.mjs';
 import {createBudgetHqPageHandler} from './src/budget-hq-pages.mjs';
 const metadata=DOCUMENT_FIELDS.map(id=>({id,label:({3:'Record ID#',6:'Department',7:'Original Request Description',8:'Request Nimbus category',10:'Request Amount',16:'Budget Fiscal Year',28:'Recurring (base) - DLC',29:'Non-recurring (non-base) - DLC',31:'Provost Recurring (base) - SoE',32:'Provost Non-recurring (non-base) - SoE',33:'SoE Non-recurring (non-base) - SoE',41:'Revised Request Description',46:'SCC Non-recurring (non-base) - SoE request',65:'Workbook Source JSON'})[id]||'Field '+id}));
@@ -43,4 +43,12 @@ test('department grants cannot open or fetch all-school reports, including guess
  assert.equal((await handler(event())).statusCode,403);assert.equal((await handler(event({unit:'meche'}))).statusCode,403);assert.equal(reads,0);
  const pages=createBudgetHqPageHandler(authorize);assert.equal((await pages({httpMethod:'GET',path:'/soe-hq/budget/fy28/documents'})).statusCode,403);
  const page=await createBudgetHqPageHandler(async()=>auth)({httpMethod:'GET',path:'/soe-hq/budget/fy28/documents'});assert.equal(page.statusCode,200);assert.match(page.body,/budget-document-reports.js/);assert.doesNotMatch(page.body,/src="\/budget-hq.js"/);
+});
+
+test('prior-year patterns fill only blank current categories, preserve explicit overrides and keep source comparison exact',async()=>{
+ const history=[raw('11','MechE',100,'Teaching Support','TAs',{53:'Other units'}),raw('12','EECS',100,'Staffing','Staff',{53:'EECS'}),raw('13','BE',100,'Teaching Support','M&S/Equipment'),raw('14','BE',100,'Other Financial Support','M&S/Equipment')];
+ const patterns=historicalReportPatterns(history);assert.equal(patterns.categories.TAs,'Teaching Support');assert.equal(patterns.categories['M&S/Equipment'],undefined);assert.equal(patterns.groups.EECS,'EECS');
+ const r={...records,history,raw:[raw('1','MechE',100,'','TAs'),raw('2','EECS',100,'Other Financial Support','Staff')]},asks=await loadAskRows(async()=>r),d=budgetDocumentSnapshot({cycle:'fy28',year:2028,records:r,asks,decisions:{},applyDecision,unitInfo,unitKeyFor:u=>u.toLowerCase()});
+ assert.equal(d.lines[0].document_category,'Teaching Support');assert.equal(d.lines[0].category_inherited,true);assert.equal(d.lines[1].document_category,'Other Financial Support');assert.equal(d.lines[1].category_inherited,false);assert.equal(d.lines[1].rank_group,'EECS');assert.equal(d.lines[1].rank,null);
+ assert.equal(documentReportModel(d,'27').rows.length,1);assert.equal(documentReportModel(d,'27',{basis:'source'}).rows.length,0);assert.equal(documentReportModel(d,'27',{basis:'source'}).uncategorized.length,1);
 });

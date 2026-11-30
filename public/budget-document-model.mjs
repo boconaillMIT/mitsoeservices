@@ -35,8 +35,8 @@ function groupRows(lines,keys,fields){
 export function documentReportModel(data,reportId='31',{basis='latest',unit='',search='',decision=''}={}){
  const report=REPORTS.find(r=>r.id===String(reportId));if(!report)throw Error('Unknown budget document report.');if(!['latest','source'].includes(basis))throw Error('Invalid report basis.');
  const term=search.trim().toLowerCase(),lines=data.lines.filter(l=>(!unit||l.unit_key===unit)&&(!decision||l.decision===decision)&&(!term||[l.description,l.unit_label,l.category,l.document_category].join(' ').toLowerCase().includes(term)));
- let matching=lines.filter(l=>(!report.category||l.document_category===report.category));
- const uncategorized=report.category?lines.filter(l=>!['Teaching Support','Staffing','Other Financial Support'].includes(l.document_category)):[];
+ let matching=lines.filter(l=>(!report.category||(basis==='source'?String(l.source[38]||''):l.document_category)===report.category));
+ const uncategorized=report.category?lines.filter(l=>!['Teaching Support','Staffing','Other Financial Support'].includes(basis==='source'?String(l.source[38]||''):l.document_category)):[];
  if(basis==='source'){
   matching=matching.filter(l=>(!report.nonzero||value(l,-1,report)!==0)&&(!report.provost||has(l.source[31])||has(l.source[32]))&&(!report.soe||has(l.source[33]))&&(report.id!=='54'||String(l.source[50])!=='N/A'));
   const ids=[...report.groups,...report.fields.filter(f=>!report.groups.includes(f))],columns=ids.map(id=>({key:String(id),label:id<0?(id===-100?'Total endorsed':report.id==='31'?'Total requested':'Total'):SOURCE_LABELS[id]||String(id),numeric:!TEXT.has(id)}));
@@ -52,8 +52,8 @@ export function documentReportModel(data,reportId='31',{basis='latest',unit='',s
  if(report.id==='34'){
   columns=[col('unit_label','Unit'),col('description','Request'),col('recurring','Requested base',true),col('onetime','Requested non-base',true),col('requested','Total requested',true)];rows=prepared;
  }else if(report.kind==='table'){
-  columns=[...(report.id==='54'?[col('rank','School rank',true),col('department_rank','Department rank')]:[]),col('unit_label','Unit'),col('description','Request'),col('requested','Requested',true),...funds,col('status','HQ decision')];
-  rows=prepared.sort((a,b)=>report.id==='54'?(a.rank??Infinity)-(b.rank??Infinity)||a.unit_label.localeCompare(b.unit_label):a.unit_label.localeCompare(b.unit_label));
+  columns=[...(report.id==='54'?[col('rank_group','Ranking group'),col('rank','School rank',true),col('department_rank','Department rank')]:[]),col('unit_label','Unit'),col('description','Request'),col('requested','Requested',true),...funds,col('status','HQ decision')];
+  rows=prepared.sort((a,b)=>report.id==='54'?String(a.rank_group||'').localeCompare(String(b.rank_group||''))||(a.rank??Infinity)-(b.rank??Infinity)||a.unit_label.localeCompare(b.unit_label):a.unit_label.localeCompare(b.unit_label));
  }else{
   const keys=report.id==='31'?['fiscal_year']:report.id==='28'?['staff']:report.id==='29'?['other']:report.id==='26'||report.id==='58'?['unit_label']:report.id==='22'||report.id==='56'?['unit_label','type']:['type'];
   const aggregate=prepared.map(l=>({...l,fiscal_year:data.cycle.toUpperCase()}));

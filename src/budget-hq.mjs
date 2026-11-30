@@ -141,7 +141,7 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
   if(!store.configured())return reply(503,{error:'Saved HQ decisions are unavailable. Please try again.'});
   try{
    const records=await reportData(c.year),reportAsks=await loadAskRows(async()=>records),decisions=await store.cycleDecisions(c.cycle);
-   return reply(200,budgetDocumentSnapshot({cycle:c.cycle,year:c.year,records,asks:reportAsks,decisions,applyDecision,unitInfo,generated_at:now().toISOString()}));
+   return reply(200,budgetDocumentSnapshot({cycle:c.cycle,year:c.year,records,asks:reportAsks,decisions,applyDecision,unitInfo,unitKeyFor,generated_at:now().toISOString()}));
   }catch(e){console.error('Budget document reports:',e.message);return reply(503,{error:'Budget document reports are temporarily unavailable from QuickBase. Please try again.'});}
  }
  if((q.view==='source-ask'||body.action==='source-ask')&&c.cycle!=='fy28')return reply(400,{error:'Source editing is available for the FY28 working requests only.'});

@@ -16,9 +16,9 @@ No report view writes to QuickBase. Individual asks link to Meetings Roll-up for
 
 ## Classification and ranking
 
-Teaching, staffing and other-support views use only `SoE Budget doc categories`. No category is guessed from a description or Nimbus type. An uncategorized queue shows all asks omitted by category-specific tables, their requested totals and links. All asks remain in the overall summary, Table 1, Table 2 and D2 totals.
+Teaching, staffing and other-support views use only `SoE Budget doc categories`. An explicit current category takes precedence. When it is blank, the latest-decision view can use the preceding year's category for the same Nimbus request type, but only if all categorized records of that type agreed. This is labelled as a prior-year grouping and does not write to QuickBase. Ambiguous patterns remain uncategorized. Original source comparison always uses the actual source category. An uncategorized queue shows all asks omitted by category-specific tables, their requested totals and links. All asks remain in the overall summary, Table 1, Table 2 and D2 totals.
 
-School priority comes from `SoE Priority Rank`; department priority is separate. Positive Provost recommendations without a School rank remain in Table 4 below ranked lines, with an explicit count. Ranks are never inferred from funding or department ordering.
+Ranking groups retain the current source grouping, or the preceding year’s unambiguous grouping for that unit when blank. School priority comes from `SoE Priority Rank`; department priority is separate. Positive Provost recommendations without a School rank remain in Table 4 below ranked lines, with an explicit count. Ranks are never inferred from funding or department ordering.
 
 ## Interaction and security
 
