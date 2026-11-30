@@ -1,0 +1,354 @@
+[
+  {
+    "id": "14",
+    "kind": "table",
+    "fields": [
+      6,
+      8,
+      7,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+    ],
+    "labels": [
+      "Department",
+      "Request Nimbus category",
+      "Original Request Description",
+      "Recurring (base) - DLC",
+      "Non-recurring (non-base) - DLC",
+      "Total GIB $ Request - DLC formula",
+      "Provost Recurring (base) - SoE",
+      "Provost Non-recurring (non-base) - SoE",
+      "SoE Non-recurring (non-base) - SoE",
+      "Total GIB $ Request - SoE",
+      "Declined"
+    ],
+    "groups": [
+      6
+    ]
+  },
+  {
+    "id": "31",
+    "kind": "summary",
+    "fields": [
+      16,
+      28,
+      29,
+      -1,
+      31,
+      32,
+      33,
+      46,
+      35,
+      -100
+    ],
+    "labels": [
+      "Budget Fiscal Year",
+      "Recurring (base) - DLC",
+      "Non-recurring (non-base) - DLC",
+      "Total Request",
+      "Provost Recurring (base) - SoE",
+      "Provost Non-recurring (non-base) - SoE",
+      "SoE Non-recurring (non-base) - SoE",
+      "SCC Non-recurring (non-base) - SoE request",
+      "Declined",
+      "Total Endorsed"
+    ],
+    "groups": [
+      16
+    ]
+  },
+  {
+    "id": "34",
+    "kind": "table",
+    "fields": [
+      6,
+      41,
+      28,
+      29,
+      30
+    ],
+    "labels": [
+      "Department",
+      "Revised Request Description",
+      "Recurring (base) - DLC",
+      "Non-recurring (non-base) - DLC",
+      "Total GIB $ Request - DLC formula"
+    ],
+    "groups": [
+      6
+    ]
+  },
+  {
+    "id": "35",
+    "kind": "table",
+    "fields": [
+      6,
+      41,
+      31,
+      32,
+      33,
+      35
+    ],
+    "labels": [
+      "Department",
+      "Revised Request Description",
+      "Provost Recurring (base) - SoE",
+      "Provost Non-recurring (non-base) - SoE",
+      "SoE Non-recurring (non-base) - SoE",
+      "Declined"
+    ],
+    "groups": [
+      6
+    ]
+  },
+  {
+    "id": "27",
+    "kind": "summary",
+    "fields": [
+      8,
+      33,
+      31,
+      32,
+      -1
+    ],
+    "labels": [
+      "Request Nimbus category",
+      "SoE Non-recurring (non-base) - SoE",
+      "Provost Recurring (base) - SoE",
+      "Provost Non-recurring (non-base) - SoE",
+      "Total"
+    ],
+    "groups": [
+      8
+    ]
+  },
+  {
+    "id": "28",
+    "kind": "summary",
+    "fields": [
+      -100,
+      33,
+      31,
+      32,
+      -1
+    ],
+    "labels": [
+      "concatenate",
+      "SoE Non-recurring (non-base) - SoE",
+      "Provost Recurring (base) - SoE",
+      "Provost Non-recurring (non-base) - SoE",
+      "Total"
+    ],
+    "groups": [
+      -100
+    ]
+  },
+  {
+    "id": "29",
+    "kind": "summary",
+    "fields": [
+      -100,
+      33,
+      31,
+      32,
+      -1
+    ],
+    "labels": [
+      "concatenate",
+      "SoE Non-recurring (non-base) - SoE",
+      "Provost Recurring (base) - SoE",
+      "Provost Non-recurring (non-base) - SoE",
+      "Total"
+    ],
+    "groups": [
+      -100
+    ]
+  },
+  {
+    "id": "54",
+    "kind": "table",
+    "fields": [
+      16,
+      50,
+      49,
+      6,
+      8,
+      41,
+      31,
+      32,
+      33,
+      34,
+      35,
+      28,
+      29,
+      30
+    ],
+    "labels": [
+      "Budget Fiscal Year",
+      "SoE Priority Rank",
+      "DLC Priority Rank",
+      "Department",
+      "Request Nimbus category",
+      "Revised Request Description",
+      "Provost Recurring (base) - SoE",
+      "Provost Non-recurring (non-base) - SoE",
+      "SoE Non-recurring (non-base) - SoE",
+      "Total GIB $ Request - SoE",
+      "Declined",
+      "Recurring (base) - DLC",
+      "Non-recurring (non-base) - DLC",
+      "Total GIB $ Request - DLC formula"
+    ],
+    "groups": [
+      21,
+      53
+    ]
+  },
+  {
+    "id": "22",
+    "kind": "summary",
+    "fields": [
+      6,
+      8,
+      31,
+      32,
+      -1
+    ],
+    "labels": [
+      "Department",
+      "Request Nimbus category",
+      "Provost Recurring (base) - SoE",
+      "Provost Non-recurring (non-base) - SoE",
+      "Total"
+    ],
+    "groups": [
+      6,
+      8
+    ]
+  },
+  {
+    "id": "23",
+    "kind": "summary",
+    "fields": [
+      8,
+      31,
+      32
+    ],
+    "labels": [
+      "Request Nimbus category",
+      "Provost Recurring (base) - SoE",
+      "Provost Non-recurring (non-base) - SoE"
+    ],
+    "groups": [
+      8
+    ]
+  },
+  {
+    "id": "56",
+    "kind": "summary",
+    "fields": [
+      6,
+      8,
+      33
+    ],
+    "labels": [
+      "Department",
+      "Request Nimbus category",
+      "SoE Non-recurring (non-base) - SoE"
+    ],
+    "groups": [
+      6,
+      8
+    ]
+  },
+  {
+    "id": "55",
+    "kind": "summary",
+    "fields": [
+      8,
+      33
+    ],
+    "labels": [
+      "Request Nimbus category",
+      "SoE Non-recurring (non-base) - SoE"
+    ],
+    "groups": [
+      8
+    ]
+  },
+  {
+    "id": "26",
+    "kind": "summary",
+    "fields": [
+      6,
+      28,
+      29,
+      31,
+      32,
+      35,
+      33
+    ],
+    "labels": [
+      "Department",
+      "Recurring (base) - DLC",
+      "Non-recurring (non-base) - DLC",
+      "Provost Recurring (base) - SoE",
+      "Provost Non-recurring (non-base) - SoE",
+      "Declined",
+      "SoE Non-recurring (non-base) - SoE"
+    ],
+    "groups": [
+      6
+    ]
+  },
+  {
+    "id": "58",
+    "kind": "summary",
+    "fields": [
+      6,
+      28,
+      29,
+      42,
+      43,
+      44
+    ],
+    "labels": [
+      "Department",
+      "Recurring (base) - DLC",
+      "Non-recurring (non-base) - DLC",
+      "Provost Recurring (base) - Approved",
+      "Provost Non-recurring (non-base) - Approved",
+      "SoE Non-recurring (non-base) - SoE_Approved"
+    ],
+    "groups": [
+      6
+    ]
+  },
+  {
+    "id": "61",
+    "kind": "summary",
+    "fields": [
+      6,
+      55,
+      42,
+      43,
+      44
+    ],
+    "labels": [
+      "Department",
+      "SoE Dean TBA SWEB",
+      "Provost Recurring (base) - Approved",
+      "Provost Non-recurring (non-base) - Approved",
+      "SoE Non-recurring (non-base) - SoE_Approved"
+    ],
+    "groups": [
+      6
+    ]
+  }
+]

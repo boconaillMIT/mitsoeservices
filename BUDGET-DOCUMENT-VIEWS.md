@@ -2,47 +2,36 @@
 
 Address: `/soe-hq/budget/fy28/documents`, linked from the Budget menu and FY28 cycle.
 
-The thirteen budget-document views correspond to the QuickBase dashboard's report IDs 31, 34, 35, 27, 28, 29, 54, 22, 23, 56, 55, 26 and 58. Definitions were inspected on November 30, 2026. The source comparison preserves each report's selected fields, grouping, category and funding-presence filters, and report-specific formulas. Faculty hire slots remain excluded from the site's budget views.
+## QuickBase format contract
 
-## Figures and decisions
+The selector follows the QuickBase dashboard: Budget Preparation (14 and a shortcut to 54), For the SoE Budget Document (31, 34, 35, 27, 28, 29, 54, 22, 23, 56, 55, 26, 58), then Nimbus submission - Budget Office (61). Sixteen shortcuts cover fifteen distinct reports. Both rank shortcuts use the same report calculation.
 
-The default is **Latest meeting decisions**. The server reads the current requests once and joins HQ Budget Decisions by cycle, department and request ID, using the same `applyDecision` calculation as Meetings Roll-up. Source endorsements and historical approvals never become current recommendations. Pending amounts remain blank; a saved decline is zero funding. A partial award is the recommended amount, not a full award or a final decline of the balance.
+Every table preserves the original QuickBase field IDs, full field labels, column order and grouping in BOTH figure modes. Table reports display their group headers outside the column set; summary reports retain grouping fields as columns. Table 1 has exactly Department, Revised Request Description, Recurring (base) - DLC, Non-recurring (non-base) - DLC, and Total GIB $ Request - DLC formula. The rank table retains all fourteen original fields, with status and grouping as row groups rather than extra columns.
 
-Latest-decision views include SCC. Provost funding stays a single total: HQ decisions do not provide an authoritative Provost base/non-base split. Requested base and non-base amounts remain visible separately. D2 requests and decisions shows current recommendations, not historical awards.
+`fixtures/budget-report-columns.json` is the independently captured, non-sensitive format contract from the QuickBase report/field metadata audited November 30, 2026. It contains schema only, never financial records. Tests compare all sixteen shortcuts against it in both modes. Do not replace these formats with a shared shortened column set. Source comparison retains report-specific category/funding-presence filters, formulas and ordering (including review-report funding source/type). Department grouping, subtotals and overall totals use the same presentation model in HTML, print and CSV; totals are calculated from request rows once, never by adding subtotal rows again.
 
-**Original QuickBase report comparison** reads the original endorsement or approval fields. These are clearly distinguished from the latest recommendations; source reports that did not include SCC retain their original columns. Top summary cards always show current HQ decisions for the selected filters and say so.
+## Figure modes
 
-No report view writes to QuickBase. Individual asks link to Meetings Roll-up for source and decision edits through its existing confirmation, permissions, audit and concurrency controls.
+The default remains Latest meeting decisions. Requests are read once and joined to HQ Budget Decisions by cycle, unit and request ID through the same `applyDecision` calculation as Meetings Roll-up. Current recommendations populate the legacy funding columns. Each such header has an HQ recommendation qualifier, and captions explicitly distinguish recommendations from final funding approvals, including columns whose historical QuickBase names contain Approved. Initial historical status is used only in source comparison; current rank groups show the current HQ decision. Pending recommendations stay blank; a saved decline is zero funding. Partial support is not silently turned into a final decline of the balance.
 
-## Classification and ranking
+Provost base/non-base funding follows the request's known funding type for a base-only or non-base-only ask. A mixed or unclassified ask does not acquire an invented split. Its affected funding cells and subtotals stay blank, with a visible split-needed notice; the full Provost recommendation remains in the summary cards and applicable total columns. The source endorsement split is never substituted for a current HQ split.
 
-Teaching, staffing and other-support views use only `SoE Budget doc categories`. An explicit current category takes precedence. When it is blank, the latest-decision view can use the preceding year's category for the same Nimbus request type, but only if all categorized records of that type agreed. This is labelled as a prior-year grouping and does not write to QuickBase. Ambiguous patterns remain uncategorized. Original source comparison always uses the actual source category. An uncategorized queue shows all asks omitted by category-specific tables, their requested totals and links. All asks remain in the overall summary, Table 1, Table 2 and D2 totals.
+SCC has a column only where the original report provided one, or contributes to a total only where the original formula includes it. For example, the original cost-sharing Total is SoE plus Provost and excludes SCC; Total Endorsed includes SCC. Omitted SCC plans are acknowledged outside the table and remain in the summary cards. Charts use the funders represented by their table, so an omitted funder is not added to a differently defined table total.
 
-Ranking groups retain the current source grouping, or the preceding year’s unambiguous grouping for that unit when blank. School priority comes from `SoE Priority Rank`; department priority is separate. Positive Provost recommendations without a School rank remain in Table 4 below ranked lines, with an explicit count. Ranks are never inferred from funding or department ordering.
+Original QuickBase report comparison uses source endorsements/recorded approvals without overlaying HQ recommendations. Dean TBA SWEB remains a separate QuickBase reference field in report 61 in both modes; it is never invented from HQ decisions or added to the chart's approval total. Faculty hire-slot request rows remain excluded under the existing site budget policy.
+
+## Categories, priorities and descriptions
+
+Explicit current document categories take precedence. If blank, latest-decision mode can use the preceding year's category for the same Nimbus type only when all categorized records of that type agreed. This is labelled and does not write to QuickBase. Ambiguous classifications remain in the uncategorized queue; they stay in overall requests and D2 totals. Source comparison always uses actual source classifications.
+
+Current ranking groups use the source grouping or the preceding year's unambiguous unit grouping. School ranks are never fabricated from department priorities or amounts. Unranked positive Provost recommendations remain in their group with a visible count. The original request column remains original; revised-description columns use the current description in latest mode, with a small marker when the original description is the fallback.
 
 ## Interaction and security
 
-Unit, decision and search filters precede all totals and grouping. Columns sort ascending/descending; missing values sort last. CSV reflects the selected view, basis and sort, with spreadsheet formula-injection protection. Print-current and print-all retain filter/basis labels. SoE is red, Provost blue and SCC purple throughout.
+Filters precede grouping and totals. Columns sort, missing values stay last, and every column remains accessible in the horizontally scrollable table rather than expanding the entire page. The table precedes its chart. CSV is formula-injection safe and contains the selected basis, original headers and reconciled grouping/subtotals. Print retains headers and qualifications. SoE remains red, Provost blue and SCC purple.
 
-Both the page and the `budget-hq-data?cycle=fy28&view=document-reports` endpoint require school-wide budget read access. Department-only grants cannot access this all-school report even by adding an authorized department parameter. Responses are no-store. Source JSON, source notes and credentials are not returned. Request pagination fails closed on partial, changed or duplicate records; unavailable HQ decisions fail the report rather than substituting source funding.
+Both page and `budget-hq-data?cycle=fy28&view=document-reports` require school-wide budget read access. Department-only grants cannot access these all-school reports, even through guessed department parameters. Responses are no-store; no source JSON or source review notes are returned. Partial, duplicate or changing source pagination fails closed; unavailable HQ decisions never fall back to source funding. These reports perform no QuickBase writes. Request links lead to Meetings Roll-up's existing confirmation, audit and concurrency controls.
 
-Tests: `budget-document-reports.test.mjs`; browser QA uses fictional requests and saved decisions only. Follow the budget wallet and submission release invariants in AGENTS.md before release.
+## Release records
 
-## Verified release — November 30, 2026
-
-Published the thirteen views and editable Provost percentage field in production release `6b0d9f5e5bb1cf2dcd1aac94`, from protected draft `6b0d9e3a340ef1dae41aac01`. Follow-up display release `6b0da0b880fb562f28c076a2`, from protected draft `6b0da05076f6e310325ca3c8`, labels undecided chart rows Pending rather than zero.
-
-All 602 tests passed. Browser checks with actual staged assets and fictional data preserved the top wallet charts and full-submission links for all ten academic units, history switching, a decision save, retry, and restricted department grants. Authenticated live checks confirmed thirteen selectors, latest decisions as default, populated teaching groups, and the editable Provost percentage fields. The final live chart shows Pending for undecided units. Unauthenticated page redirects and data API protections passed; all 53 functions were retained. No live budget requests, HQ decisions, grants or source classifications were changed by release testing.
-
-
-## QuickBase dashboard preparation and Budget Office reports
-
-The selector follows the exact dashboard sequence: **Budget Preparation** (review decisions, then the Provost rank shortcut); **For the SoE Budget Document** (the existing thirteen reports, unchanged order); **Nimbus submission - Budget Office** (report 61). There are sixteen shortcuts covering fifteen unique QuickBase reports. Both rank shortcuts point to report 54 and use the same calculation, filters and rankings; their labels match their dashboard context. Printing follows this same order.
-
-Report 14 uses the original request, request type, requested base/non-base, source endorsements and initial declines in source-comparison mode, sorted by department, funding source and funding type. Its default view shows current request descriptions, current HQ decisions, planned SoE/Provost/SCC funding and declined asks. It is the first selection on page load.
-
-Report 61 groups by department and, in source-comparison mode, sums Dean TBA SWEB (55), Provost approved base (42), Provost approved non-base (43), and SoE approved non-base (44). Its default uses current HQ recommendations and pending counts. Historical approval fields and Dean TBA SWEB never replace current meeting decisions or acquire invented current amounts. The source chart uses the same approved fields as its table, with Dean TBA SWEB listed separately in the table rather than added to approved funding.
-
-Additional field IDs 9, 11 and 55 are included in the protected server snapshot for these reports. No source review notes, permissions or financial records are changed. Preparation/Office regression tests verify source ordering, matching rank shortcuts, pending decisions, exact source columns and the distinction between recommendations and approved funds.
-
-Published November 30, 2026: production `6b0dba3085debbf2abc25f30`, verified draft `6b0db31c1de06a026e5c4570`, previous production `6b0da0b880fb562f28c076a2`. All 605 tests passed. All 53 functions and 93 unrelated public files were preserved. Authenticated live browser checks confirmed the three dashboard sections, sixteen shortcuts in QuickBase order, default Review Decisions view, latest-decision basis, ten Budget Office unit rows, and no page-level horizontal overflow. Unauthenticated data protections and sign-in redirects passed. No budget requests, decisions or permissions were changed by testing.
+Initial reports: production `6b0d9f5e5bb1cf2dcd1aac94`; pending-label correction `6b0da0b880fb562f28c076a2`. Preparation/Office additions: production `6b0dba3085debbf2abc25f30`, draft `6b0db31c1de06a026e5c4570`. Those releases preserved all 53 functions and passed the budget wallet/submission invariants. Format-parity corrections must follow the same guarded draft and approval process.
