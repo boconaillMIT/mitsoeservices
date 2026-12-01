@@ -15,3 +15,6 @@ Release verified November 30, 2026: production 6b0e0faf36caee368ce77875, protect
 Release verified December 1, 2026: production 6b0efe52c11a8165fecacdaf, protected draft 6b0efd6fbee71bec693d5b9e, previous production 6b0ec06e3255e703e0f3ae32, source 399c51d. All 639 tests passed. All 53 functions and 96 unrelated public files preserved. Browser checks covered desktop and phone pinned amounts, 17 displayed columns, readable dates, comma-separated searches and exclusions, per-field amount filters and ascending sort across pagination. Authenticated live checks confirmed actual multi-phrase results and all 100 displayed values sorted and at least the chosen minimum. Sign-in and access protection checks passed. No live data or permissions were changed. Private verification logs and rollback receipts remain under ignored .runtime/.
 
 
+
+Correction verified December 1, 2026: production 6b0f02937c4e858283d973a4, draft 6b0f0220015f8a28582ddc12, previous production 6b0efe52c11a8165fecacdaf, source 8163afb. All 641 tests passed. ALL terms (AND) is the default in the page and omitted API parameters; ANY term (OR) is opt-in. Browser checks confirmed synthetic 52 AND versus 105 OR rows and real authenticated AND results requiring both terms. All 53 functions and all 99 public assets preserved; protection checks passed. No live data or permissions changed.
+
