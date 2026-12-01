@@ -24,3 +24,6 @@ Fiscal years accept a four-digit year, comma-separated years, inclusive ranges w
 
 Nimbus results use a bounded vertical scroll area (65vh), with column headings and their filters fixed at the top of that area; pinned amount headings stay above both scroll directions. Default order is Approved date descending, newest first. Clearing column filters/sort restores this default. Undated rows follow dated rows in descending order. Keep these defaults consistent in the browser and server, before pagination.
 
+
+Release verified December 1, 2026: production 6b0f0c65e24088c99a60abbd, protected draft 6b0f0bba40850b784ec552f5, previous production 6b0f02937c4e858283d973a4, source 80bdf68. All 645 tests passed; 53 functions and 96 unrelated public files preserved. Authenticated live browser checks confirmed identical totals for 2026, 2027 and 2026–2027, inline year guidance, default newest approved dates first, and vertical table scrolling with header offset zero while the outer page position remained unchanged. AND remains default. No data or permissions changed; private receipts remain under .runtime/.
+
