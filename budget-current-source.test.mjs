@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {unzipSync,strFromU8} from 'fflate';import {budgetReportReview} from './public/budget-report-review.mjs';import {documentReportModel} from './public/budget-document-model.mjs';import {reportWorkbookModel,validateReportExportOptions} from './src/budget-document-workbook.mjs';import {exportBudgetDocuments} from './src/budget-document-export.mjs';
+const data=()=>({cycle:'fy28',year:2028,classification_year:2027,generated_at:'2026-11-30T17:00:00Z',lines:[{record_id:'1',unit_key:'meche',unit_label:'Example unit',description:'Example updated request',category:'TAs',document_category:'Teaching Support',rank:null,recurring:0,onetime:1200,requested:1200,has_hq_decision:true,decision:'support',soe:200,provost:300,scc:0,supported:500,source:{3:1,6:'Example unit',7:'Example original',41:'Example updated request',8:'TAs',16:'2028',10:900,21:'Pre-approved',28:0,29:1200,30:1200,31:null,32:400,33:800,34:1200,35:100,38:'Teaching Support',42:10,43:20,44:30,46:null}}]});
+test('source cards, table and default Excel use current QuickBase figures rather than saved HQ recommendations',()=>{
+ const d=data(),source=documentReportModel(d,'31',{basis:'source'}),hq=documentReportModel(d,'31',{basis:'latest'});assert.equal(source.summary.soe,800);assert.equal(source.summary.provost,400);assert.equal(source.summary.requested,1200);assert.equal(source.summary.declined_amount,100);assert.equal(source.totals['33'],800);assert.equal(hq.summary.soe,200);assert.equal(hq.totals['33'],200);
+ const sheets=reportWorkbookModel(d);assert.equal(sheets[2].totals['33'],800);assert.match(sheets[2].basis,/Current QuickBase/);assert.equal(validateReportExportOptions(d).value.basis,'source');
+ const approved=documentReportModel(d,'61',{basis:'source'});assert.equal(approved.totals['44'],30);assert.equal(approved.totals['43'],20);
+});
+test('review flags preserve conflicting amount fields, simultaneous proposed and declined funding, and separate HQ plans',()=>{
+ const d=data(),before=structuredClone(d),issues=budgetReportReview(d.lines);assert.deepEqual(issues.map(i=>i.kind),['request-amount','funding-and-decline','hq-comparison']);assert.match(issues[0].message,/900/);assert.match(issues[0].message,/1,200/);assert.deepEqual(d,before);d.lines[0].has_hq_decision=false;assert(!budgetReportReview(d.lines).some(i=>i.kind==='hq-comparison'));d.lines[0].source[10]=1200;d.lines[0].source[35]=null;assert.equal(budgetReportReview(d.lines).length,0);
+});
+test('Excel retains the exact current source figures and includes read-only review flags without changing totals',()=>{
+ const d=data(),archive=unzipSync(exportBudgetDocuments(d)),xml=strFromU8(archive['xl/worksheets/sheet3.xml']);assert.match(xml,/<v>800<\/v>/);assert.match(xml,/<v>400<\/v>/);assert.match(xml,/Review flags/);assert.match(xml,/Request Amount is/);assert.match(xml,/saved HQ/);assert.equal(reportWorkbookModel(d)[2].totals['33'],800);
+});
+test('reports retain a blank when no current source amount exists instead of substituting an HQ amount',()=>{
+ const d=data();d.lines[0].source[33]=null;assert.equal(documentReportModel(d,'35',{basis:'source'}).totals['33'],null);assert.equal(documentReportModel(d,'35',{basis:'source'}).summary.soe,null);assert.equal(documentReportModel(d,'35',{basis:'latest'}).totals['33'],200);
+});

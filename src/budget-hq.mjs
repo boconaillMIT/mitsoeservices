@@ -137,11 +137,18 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
  if(q.view==='document-reports'){
   if(writing)return reply(405,{error:'Budget document reports are read-only.'});
   if(auth.budgetRestricted)return reply(403,{error:'Budget document reports require school-wide budget access.'});
-  if(q.unit||q.format)return reply(400,{error:'Use the report page filters and download controls.'});
+  if(q.unit||q.format&&q.format!=='xlsx')return reply(400,{error:'Use the report page filters and Excel download control.'});
   if(!store.configured())return reply(503,{error:'Saved HQ decisions are unavailable. Please try again.'});
   try{
    const records=await reportData(c.year),reportAsks=await loadAskRows(async()=>records),decisions=await store.cycleDecisions(c.cycle);
-   return reply(200,budgetDocumentSnapshot({cycle:c.cycle,year:c.year,records,asks:reportAsks,decisions,applyDecision,unitInfo,unitKeyFor,generated_at:now().toISOString()}));
+   const snapshot=budgetDocumentSnapshot({cycle:c.cycle,year:c.year,records,asks:reportAsks,decisions,applyDecision,unitInfo,unitKeyFor,generated_at:now().toISOString()});
+   if(q.format==='xlsx'){
+    if(!/^[a-f0-9]{64}$/.test(q.revision||'')||q.revision!==snapshot.revision)return reply(409,{error:'The report figures have changed since this page loaded. Refresh figures before downloading Excel.'});
+    const {validateReportExportOptions}=await import('./budget-document-workbook.mjs');const valid=validateReportExportOptions(snapshot,q);if(valid.error)return reply(400,{error:valid.error});
+    const {exportBudgetDocuments}=await import('./budget-document-export.mjs');const bytes=exportBudgetDocuments(snapshot,valid.value);
+    return {statusCode:200,headers:{...base,'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':`attachment; filename="SoE-${c.cycle.toUpperCase()}-budget-reports-${valid.value.basis}.xlsx"`,'Content-Length':String(bytes.length)},body:bytes};
+   }
+   return reply(200,snapshot);
   }catch(e){console.error('Budget document reports:',e.message);return reply(503,{error:'Budget document reports are temporarily unavailable from QuickBase. Please try again.'});}
  }
  if((q.view==='source-ask'||body.action==='source-ask')&&c.cycle!=='fy28')return reply(400,{error:'Source editing is available for the FY28 working requests only.'});

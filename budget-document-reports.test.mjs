@@ -24,7 +24,7 @@ test('ranked Provost requests sort by School priority with unranked requests ret
 });
 test('unit, search and decision filters apply before grouping and totals; CSV escapes formulas and includes the selected basis',async()=>{
  const data=await fixture();for(const options of [{unit:'meche'},{search:'Revised fictional'},{decision:'support',unit:'meche'}])assert.equal(documentReportModel(data,'26',options).totals['29'],1000);
- const m=documentReportModel(data,'35');m.rows[0]['41']='=HYPERLINK("https://example.test")';const csv=documentReportCsv(m);assert.match(csv,/Latest HQ meeting recommendations/);assert.match(csv,/'=HYPERLINK/);assert.match(documentReportCsv(documentReportModel(data,'35',{basis:'source'})),/Original QuickBase report fields/);assert.equal(data.lines.length,4);assert.throws(()=>documentReportModel(data,'999'));
+ const m=documentReportModel(data,'35');m.rows[0]['41']='=HYPERLINK("https://example.test")';const csv=documentReportCsv(m);assert.match(csv,/Latest HQ meeting recommendations/);assert.match(csv,/'=HYPERLINK/);assert.match(documentReportCsv(documentReportModel(data,'35',{basis:'source'})),/Current QuickBase report fields/);assert.equal(data.lines.length,4);assert.throws(()=>documentReportModel(data,'999'));
 });
 test('metadata loader validates every page and refuses partial, duplicated or changing results',async()=>{
  const calls=[];const transport={rest:async(path,opt)=>{calls.push({path,opt});return path.startsWith('fields')?metadata:{data:records.raw,metadata:{totalRecords:4}};}};assert.equal((await loadBudgetDocumentRecords(2028,{transport})).raw.length,4);assert.equal(calls[1].opt.body.where,"{16.EX.'2028'}");assert.equal(calls[1].opt.body.options.top,500);

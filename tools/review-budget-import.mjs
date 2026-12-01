@@ -1,0 +1,5 @@
+// Offline, read-only: node tools/review-budget-import.mjs snapshot.json proposals.json output-prefix
+import fs from 'node:fs';import path from 'node:path';import {reviewBudgetImport,budgetImportReviewHtml} from '../src/budget-import-review.mjs';
+const [snapshotPath,proposalPath,prefix]=process.argv.slice(2);if(!snapshotPath||!proposalPath||!prefix)throw Error('Supply snapshot JSON, proposed-row JSON and an output prefix under .runtime.');
+const output=path.resolve(prefix),privateRoot=path.resolve('.runtime')+path.sep;if(!output.startsWith(privateRoot))throw Error('Review reports contain financial data and must stay under .runtime.');
+const review=reviewBudgetImport(JSON.parse(fs.readFileSync(snapshotPath,'utf8')),JSON.parse(fs.readFileSync(proposalPath,'utf8')));fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output+'.json',JSON.stringify(review,null,2),{flag:'wx'});fs.writeFileSync(output+'.html',budgetImportReviewHtml(review),{flag:'wx'});console.log(JSON.stringify({counts:review.counts,can_apply:review.can_apply,message:'Differences flagged; no QuickBase records changed.'}));

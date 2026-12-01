@@ -17,3 +17,12 @@ Relevant files: src/budget-explorer.mjs, src/budget-hq.mjs, public/budget-model.
 Follow the guarded release process in AGENTS.md. Preserve current public assets and the function set, verify a draft, and publish a fresh production deploy with authentication checks and rollback. Do not deploy concurrent RCT edits from another checkout.
 
 The FY28 cycle and unit pages emphasize the request-side Dean/SoE amount, with separate Provost and SCC asks. These use the canonical SoE request allocation columns, never the Approved fields or HQ decision shares. The difference between the all-funder request total and these allocations is shown as unassigned, including amounts in the source workbook Reject column. It is not assigned to the Dean. Per-unit totals, line detail and CSV use the same calculation, and the cycle sorts by the Dean’s ask.
+
+
+## Review differences before importing
+
+Existing QuickBase values take precedence until a person reviews and explicitly approves a proposed change. Never automatically restore a workbook value over a colleague edit or fill an existing blank. The last editor is recorded for context only; it does not prove field authorship. This rule applies to all actors, not only Julie.
+
+`readBudgetImportSnapshot(transport)` in `src/budget-import-review.mjs` loads a complete read-only snapshot. `reviewBudgetImport(snapshot, proposals)` accepts proposed rows matched by `record_id` and/or `source_key`, with `values` keyed by exact QuickBase field labels. It returns current/proposed differences, record-level last editor/time, protected-field warnings, blocked identity conflicts, new-row reviews and unchanged rows. `can_apply` is always false and `automatic_updates` is always empty. There is no write operation.
+
+`node tools/review-budget-import.mjs snapshot.json proposals.json .runtime/review-name` creates private JSON and expandable HTML for review; the command refuses output outside `.runtime/` and never contacts QuickBase. A subsequent explicitly authorized edit must re-read the record and use update_id; the review is a snapshot, not permission to apply stale values. Never reuse the historical one-off import scripts as an update mechanism. The initial import receipt is add-only; this protection also covers later revisions.

@@ -111,6 +111,12 @@ caused a 503 once. Long uploads need generous timeouts (scripts allow 20 minutes
   `jose` package installed, and `resource-codepage.test.mjs` needing an external path). Compare
   against that baseline; do not “fix” them by deleting tests.
 
+## Budget imports: preserve colleague edits (November 30, 2026)
+
+User instruction: flag differences for review instead of overwriting existing entries in `br8dehttq`. This applies to every existing value, including blanks, source notes and records last modified by Brian or a service identity; Last Modified By is record metadata, not field authorship. Do not replay old import/revision scripts to restore workbook values over current QuickBase entries. Do not infer approval from the original import or an earlier memo update.
+
+Before any future budget import, read a fresh complete snapshot with modification metadata, match by record ID or unique Workbook Source Key, and use `src/budget-import-review.mjs` / `tools/review-budget-import.mjs` to produce a private field-by-field review. All differences remain proposed only; the utility has no apply operation. New and ambiguous matches require review too. Keep reports and snapshots under ignored `.runtime/`. Obtain explicit approval of the concrete differences before a separate write, then re-read and reject intervening edits using QuickBase update_id. Keep original and proposed values plus author/time evidence. Historical Approved fields and HQ Budget Decisions must remain separate. Existing deliberate website source edits retain their explicit confirmation and concurrency checks.
+
 ## 7. Open items
 
 - **Meetings Roll-up**: `/soe-hq/budget/fy28/meeting` provides all current asks, shared editable HQ decisions, unit and overall totals, and matching Excel. See `BUDGET-MEETING.md`.
