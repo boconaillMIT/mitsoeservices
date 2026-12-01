@@ -23,5 +23,6 @@ export function parseFieldFilters(raw='{}'){
 export function matchesField(row,f){const v=row[f.index];if(f.op==='contains')return String(v??'').toLowerCase().includes(f.value.toLowerCase());if(v===''||v===null||v===undefined)return false;const n=f.op==='date'?dateSerial(v):Number(v);if(n===null||!Number.isFinite(n))return false;return f.op==='date'?Math.floor(n)===Math.floor(f.value):f.op==='>='?n>=f.value:f.op==='<='?n<=f.value:f.op==='>'?n>f.value:f.op==='<'?n<f.value:n===f.value;}
 export function compareRows(a,b,index,direction='asc'){
  const value=r=>r[index]===''||r[index]===null||r[index]===undefined?null:index===4?dateSerial(r[index]):numericFields.has(index)?Number(r[index]):String(r[index]).toLowerCase();
- const x=value(a),y=value(b);const c=x===null?(y===null?0:1):y===null?-1:typeof x==='number'?x-y:x<y?-1:x>y?1:0;return direction==='desc'?-c:c;
+ const x=value(a),y=value(b);const c=x===null?(y===null?0:-1):y===null?1:typeof x==='number'?x-y:x<y?-1:x>y?1:0;return direction==='desc'?-c:c;
 }
+

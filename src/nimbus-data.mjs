@@ -16,7 +16,7 @@ export function fiscalYears(value=''){
  for(const part of text.split(',')){const m=/^\s*([1-9]\d{3})(?:\s*[-–—]\s*([1-9]\d{3}))?\s*$/.exec(part);if(!m)throw error();const first=Number(m[1]),last=Number(m[2]||m[1]);if(last<first||last-first>=100)throw error();for(let y=first;y<=last;y++){years.add(String(y));if(years.size>100)throw error();}}
  return [...years].sort();
 }
-function filters(params){const q=String(params.q||'').trim().slice(0,400),exclude=String(params.exclude||'').trim().slice(0,400),years=fiscalYears(params.year);const tokens=q.split(/[,;\r\n]+/).map(v=>v.trim()).filter(Boolean),omissions=exclude.split(/[,;\r\n]+/).map(v=>v.trim()).filter(Boolean);if(tokens.length+omissions.length>9)throw Error('Use up to nine search and exclusion terms.');const page=Number(params.page||1);if(!Number.isSafeInteger(page)||page<1||page>100000)throw Error('Invalid page.');const sort=params.sort===undefined||params.sort===''?null:Number(params.sort),direction=params.direction||'asc';if(sort!==null&&!columns.includes(sort)||!['asc','desc'].includes(direction))throw Error('Invalid sort field.');const match=params.match||'all';if(!['all','any'].includes(match))throw Error('Choose All terms or Any term.');return {q,tokens,omissions,years,page,sort,direction,match,fields:parseFieldFilters(params.fields)};}
+function filters(params){const q=String(params.q||'').trim().slice(0,400),exclude=String(params.exclude||'').trim().slice(0,400),years=fiscalYears(params.year);const tokens=q.split(/[,;\r\n]+/).map(v=>v.trim()).filter(Boolean),omissions=exclude.split(/[,;\r\n]+/).map(v=>v.trim()).filter(Boolean);if(tokens.length+omissions.length>9)throw Error('Use up to nine search and exclusion terms.');const page=Number(params.page||1);if(!Number.isSafeInteger(page)||page<1||page>100000)throw Error('Invalid page.');const explicitSort=params.sort!==undefined&&params.sort!=='',sort=explicitSort?Number(params.sort):4,direction=params.direction||(explicitSort?'asc':'desc');if(sort!==null&&!columns.includes(sort)||!['asc','desc'].includes(direction))throw Error('Invalid sort field.');const match=params.match||'all';if(!['all','any'].includes(match))throw Error('Choose All terms or Any term.');return {q,tokens,omissions,years,page,sort,direction,match,fields:parseFieldFilters(params.fields)};}
 export function validRows(rows,accounts,maxRows=500){
  if(!Array.isArray(rows)||!rows.length||rows.length>maxRows)throw Error('Invalid Nimbus batch size.');
  const allowed=accounts?new Set(accounts):null;
@@ -118,5 +118,6 @@ export function createNimbusDataHandler({authorize=access.authorize,store=pointe
  }catch{return reply(503,{error:'Saved Nimbus data could not be verified or searched. No other unit or SoE-wide dataset has been substituted.'});}
 };}
 export const handler=createNimbusDataHandler();
+
 
 

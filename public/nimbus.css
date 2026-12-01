@@ -22,6 +22,9 @@ body[data-nimbus-unit] .card{min-width:0;max-width:100%}
 .nimbus-table-scroll [data-field="18"]{right:0}
 .nimbus-table-scroll [data-field="17"]{right:125px;box-shadow:-3px 0 4px #0002}
 .nimbus-table-scroll th[data-field="17"],.nimbus-table-scroll th[data-field="18"]{z-index:3}
+.nimbus-table-scroll{max-height:65vh;overflow:auto}
+.nimbus-table-scroll thead th{position:sticky;top:0;z-index:4;background:#f0f3f6;border-bottom:2px solid #8997a5}
+.nimbus-table-scroll thead th[data-field="17"],.nimbus-table-scroll thead th[data-field="18"]{z-index:6}
 .nimbus-table-scroll th input{display:block;width:100%;min-width:0;box-sizing:border-box;padding:6px;margin-top:6px;font:inherit;font-weight:400}
 .nimbus-sort{background:transparent;color:inherit;border:0;padding:0;margin:0;text-align:inherit;font:inherit;font-weight:700;cursor:pointer}
 .nimbus-table-scroll [aria-sort="ascending"] .nimbus-sort::after{content:' ↑'}

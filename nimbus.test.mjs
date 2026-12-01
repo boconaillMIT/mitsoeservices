@@ -108,3 +108,7 @@ test('legacy year ranges query only intersecting partitions with OR within years
  const {default:config}=await import('./src/nimbus-legacy-config.cjs'),calls=[];const query=async(p,b)=>{if(b.from===config.imports.id)return {data:[{[config.imports.fields['Import Status']]:{value:'Verified'}}]};calls.push(b);return {data:[],metadata:{totalRecords:0}};};const h=createNimbusDataHandler({authorize:async()=>({user:{},admin:true}),store:async()=>({get:async()=>null}),query});assert.equal((await h(get('school',{year:'1999-2000, 2027',q:'alpha, beta'}))).statusCode,200);assert.deepEqual(calls.map(c=>c.from),[config.partitions[0].id,config.partitions[1].id,config.partitions[3].id]);for(const [i,y]of [[0,'1999'],[1,'2000'],[2,'2027']])assert(calls[i].where.startsWith("({8.EX.'"+y+"'})AND"));calls.length=0;await h(get('school',{year:'2025,2027'}));assert(calls[0].where.includes("({8.EX.'2025'}OR{8.EX.'2027'})"));
 });
 
+test('default search order is newest approved date first, with undated rows last',async()=>{
+ const f=fixture(),older=row('1234567','older'),newer=row('1234567','newer'),undated=row('1234567','undated');older[4]='46000.5';newer[4]='46234.5';const u=await upload(f,'writer','be',[older,undated,newer]);await u.finish();const result=decode(await f.handler('reader')(get('be')));assert.deepEqual(result.rows.map(r=>r[0]),['newer','older','undated']);
+});
+

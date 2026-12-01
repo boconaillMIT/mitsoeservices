@@ -21,3 +21,6 @@ Correction verified December 1, 2026: production 6b0f02937c4e858283d973a4, draft
 
 Fiscal years accept a four-digit year, comma-separated years, inclusive ranges with hyphen/en dash/em dash, and mixtures (2023, 2025-2027). Blank searches all available years. Duplicates are removed; reversed or malformed ranges are rejected with examples. Up to 100 distinct years are supported. The page explains accepted inputs beneath the field; its text input allows commas and dashes. Both saved snapshots and legacy partition queries apply selected years before totals, sorting and pagination. Multiple selected years are alternatives (OR) within the year filter; the filter still combines with the other controls using AND.
 
+
+Nimbus results use a bounded vertical scroll area (65vh), with column headings and their filters fixed at the top of that area; pinned amount headings stay above both scroll directions. Default order is Approved date descending, newest first. Clearing column filters/sort restores this default. Undated rows follow dated rows in descending order. Keep these defaults consistent in the browser and server, before pagination.
+
