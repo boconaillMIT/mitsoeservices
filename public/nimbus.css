@@ -17,7 +17,6 @@ body[data-nimbus-unit] .card{min-width:0;max-width:100%}
 .nimbus-table-scroll{min-width:0;width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
 .nimbus-table-scroll table{width:max-content;min-width:100%;table-layout:fixed}
 .nimbus-table-scroll th,.nimbus-table-scroll td{min-width:145px;max-width:340px;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
-.nimbus-table-scroll th:nth-child(12),.nimbus-table-scroll td:nth-child(12),.nimbus-table-scroll th:nth-child(13),.nimbus-table-scroll td:nth-child(13){min-width:300px}
 .nimbus-table-scroll th:nth-last-child(-n+2),.nimbus-table-scroll td:nth-last-child(-n+2){text-align:right;white-space:nowrap}
 .nimbus-table-scroll:focus,.nimbus-top-scroll:focus{outline:2px solid #27658a;outline-offset:2px}
 .nimbus-table-scroll table{border-collapse:separate;border-spacing:0}
@@ -35,4 +34,5 @@ body[data-nimbus-unit] .card{min-width:0;max-width:100%}
 .nimbus-table-scroll [data-field="11"],.nimbus-table-scroll [data-field="12"]{min-width:300px}
 @media(max-width:600px){.nimbus-table-scroll th[data-field="17"],.nimbus-table-scroll td[data-field="17"],.nimbus-table-scroll th[data-field="18"],.nimbus-table-scroll td[data-field="18"]{min-width:100px;width:100px;max-width:100px;font-size:13px;padding:6px}.nimbus-table-scroll [data-field="17"]{right:100px}}
 @media(max-width:600px){body[data-nimbus-unit] main{padding:16px}.nimbus-column-tools button{flex:1}.nimbus-column-tools span{flex-basis:100%}}
+
 

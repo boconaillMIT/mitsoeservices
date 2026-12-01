@@ -33,3 +33,6 @@ Search layout: keep Match search terms directly below the Search terms input ins
 
 Layout clarification published December 1, 2026: production 6b0f0f4c44ec74089ba8407d, draft 6b0f0ede875b2bdd912b204b, previous production 6b0f0c65e24088c99a60abbd, source bc4c62c. All 645 tests passed. Desktop screenshot and phone geometry checks confirmed matching controls directly below inclusion terms, separate exclusion help, and no overflow. Live verification confirmed the grouping and default All terms (AND). All 53 functions and 98 unrelated public files preserved; protection checks passed. Search logic, data and permissions unchanged.
 
+
+Column order: GL Account ID, Approved date and Document Type Code are the final three scrolling columns, immediately before the fixed Base Amount and Non Base Amount columns. Table and CSV share the same display order; immutable source indices and the import schema remain unchanged. Use field-based width rules so moving a column does not inherit an unrelated text-column width.
+

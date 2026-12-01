@@ -1,5 +1,5 @@
 // Display fields retain their immutable source indices; imports still have nineteen columns.
-export const columns=[0,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18];
+export const columns=[0,2,5,7,8,10,11,12,13,14,15,16,9,4,6,17,18];
 export const numericFields=new Set([17,18]);
 export function dateSerial(value){
  if(value===null||value===undefined||value==='')return null;
