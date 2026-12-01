@@ -36,3 +36,6 @@ Layout clarification published December 1, 2026: production 6b0f0f4c44ec74089ba8
 
 Column order: GL Account ID, Approved date and Document Type Code are the final three scrolling columns, immediately before the fixed Base Amount and Non Base Amount columns. Table and CSV share the same display order; immutable source indices and the import schema remain unchanged. Use field-based width rules so moving a column does not inherit an unrelated text-column width.
 
+
+Column reorder published December 1, 2026: production 6b0f1484aeca03d960d995eb, draft 6b0f14068dc904d5aef6b97c, previous production 6b0f0f4c44ec74089ba8407d, source 57cfb95. All 645 tests passed. Live table headers and row cells confirmed the final five fields are GL Account ID, Approved date, Document Type Code, Base Amount and Non Base Amount; amounts remain pinned. All 53 functions and 97 unrelated public files preserved; protection checks passed. No data or permissions changed.
+
