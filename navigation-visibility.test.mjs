@@ -13,5 +13,6 @@ test('AeroAstro-only roles never get Other units or SoE HQ links or directory ac
 });
 test('explicit Other-unit grants show their directory while HQ requires school-full access',async()=>{
  const other=await auth([['aeroastro','admin'],['ctl','read']])({},{scope:'any',audience:'limited'});const nav=mainNavigation({manage:other.canManage,schoolAccess:other.schoolAccess,visibility:other.navigation});assert.ok(!nav.includes('href="/other-units"'));assert.ok(!nav.includes('href="/soe-hq"'));
- for(const role of ['limited_read','limited_write','read','write','admin']){const r=await auth([['school',role]])({},{scope:'any',audience:'limited'});const html=mainNavigation({manage:r.canManage,schoolAdmin:r.admin,schoolAccess:r.schoolAccess,visibility:r.navigation});assert.equal(html.includes('href="/soe-hq"'),!role.startsWith('limited_'));if(role==='admin')assert.ok(html.includes('Nimbus Search (under construction)'));}
+ for(const role of ['limited_read','limited_write','read','write','admin']){const r=await auth([['school',role]])({},{scope:'any',audience:'limited'});const html=mainNavigation({manage:r.canManage,schoolAdmin:r.admin,schoolAccess:r.schoolAccess,visibility:r.navigation});assert.equal(html.includes('href="/soe-hq"'),!role.startsWith('limited_'));if(role==='admin')assert.ok(html.includes('Nimbus Search'));}
 });
+
