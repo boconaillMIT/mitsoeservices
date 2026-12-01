@@ -9,7 +9,14 @@ const digest=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 // Document type/code must participate in both inclusion and exclusion searches.
 const searchIndices=[0,3,5,6,7,8,9,10,11,12,13,14,15];
 const quote=v=>String(v).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-function filters(params){const q=String(params.q||'').trim().slice(0,400),exclude=String(params.exclude||'').trim().slice(0,400),year=String(params.year||'');if(year&&!/^\d{4}$/.test(year))throw Error('Choose a valid fiscal year.');const tokens=q.split(/[,;\r\n]+/).map(v=>v.trim()).filter(Boolean),omissions=exclude.split(/[,;\r\n]+/).map(v=>v.trim()).filter(Boolean);if(tokens.length+omissions.length>9)throw Error('Use up to nine search and exclusion terms.');const page=Number(params.page||1);if(!Number.isSafeInteger(page)||page<1||page>100000)throw Error('Invalid page.');const sort=params.sort===undefined||params.sort===''?null:Number(params.sort),direction=params.direction||'asc';if(sort!==null&&!columns.includes(sort)||!['asc','desc'].includes(direction))throw Error('Invalid sort field.');const match=params.match||'all';if(!['all','any'].includes(match))throw Error('Choose All terms or Any term.');return {q,tokens,omissions,year,page,sort,direction,match,fields:parseFieldFilters(params.fields)};}
+export function fiscalYears(value=''){
+ const text=String(value).trim();if(!text)return [];
+ const error=()=>Error('Use a four-digit year, comma-separated years (2026, 2027), or a range (2025-2027). Ranges include both endpoints. Choose up to 100 years.');
+ if(text.length>400)throw error();const years=new Set();
+ for(const part of text.split(',')){const m=/^\s*([1-9]\d{3})(?:\s*[-–—]\s*([1-9]\d{3}))?\s*$/.exec(part);if(!m)throw error();const first=Number(m[1]),last=Number(m[2]||m[1]);if(last<first||last-first>=100)throw error();for(let y=first;y<=last;y++){years.add(String(y));if(years.size>100)throw error();}}
+ return [...years].sort();
+}
+function filters(params){const q=String(params.q||'').trim().slice(0,400),exclude=String(params.exclude||'').trim().slice(0,400),years=fiscalYears(params.year);const tokens=q.split(/[,;\r\n]+/).map(v=>v.trim()).filter(Boolean),omissions=exclude.split(/[,;\r\n]+/).map(v=>v.trim()).filter(Boolean);if(tokens.length+omissions.length>9)throw Error('Use up to nine search and exclusion terms.');const page=Number(params.page||1);if(!Number.isSafeInteger(page)||page<1||page>100000)throw Error('Invalid page.');const sort=params.sort===undefined||params.sort===''?null:Number(params.sort),direction=params.direction||'asc';if(sort!==null&&!columns.includes(sort)||!['asc','desc'].includes(direction))throw Error('Invalid sort field.');const match=params.match||'all';if(!['all','any'].includes(match))throw Error('Choose All terms or Any term.');return {q,tokens,omissions,years,page,sort,direction,match,fields:parseFieldFilters(params.fields)};}
 export function validRows(rows,accounts,maxRows=500){
  if(!Array.isArray(rows)||!rows.length||rows.length>maxRows)throw Error('Invalid Nimbus batch size.');
  const allowed=accounts?new Set(accounts):null;
@@ -26,10 +33,10 @@ async function legacySearch(f,query){
  const pf=legacy.imports.fields;
  const imported=await query('records/query',{from:legacy.imports.id,select:[pf['Import Status']],where:`{${pf['Source SHA256']}.EX.'${legacy.sha256}'}`,options:{top:2}});
  if(imported.data?.length!==1||imported.data[0][pf['Import Status']]?.value!=='Verified')throw Error('The original SoE import could not be verified.');
- const tables=legacy.partitions.filter(t=>!f.year||Number(f.year)>=Number(t.years[0])&&Number(f.year)<=Number(t.years[1]));
+ const tables=legacy.partitions.filter(t=>!f.years.length||f.years.some(y=>Number(y)>=Number(t.years[0])&&Number(y)<=Number(t.years[1])));
  const wheres=tables.map(t=>{
   const fields=t.fields,terms=[];
-  if(f.year)terms.push(`{${fields['Fiscal Year']}.EX.'${f.year}'}`);
+  if(f.years.length)terms.push('('+f.years.filter(y=>Number(y)>=Number(t.years[0])&&Number(y)<=Number(t.years[1])).map(y=>`{${fields['Fiscal Year']}.EX.'${y}'}`).join('OR')+')');
   if(f.tokens.length){const groups=f.tokens.map(token=>'('+searchIndices.map(i=>`{${fields[LABELS[i]]}.CT.'${quote(token)}'}`).join('OR')+')');terms.push('('+groups.join(f.match==='any'?'OR':'AND')+')');}
   for(const token of f.omissions)for(const i of searchIndices)terms.push(`{${fields[LABELS[i]]}.XCT.'${quote(token)}'}`);
   for(const filter of f.fields){const id=fields[LABELS[filter.index]],v=quote(filter.value);if(filter.op==='date')terms.push(`{${id}.GTE.'${Math.floor(filter.value)}'}AND{${id}.LT.'${Math.floor(filter.value)+1}'}`);else terms.push(`{${id}.${({contains:'CT','=':'EX','>':'GT','<':'LT','>=':'GTE','<=':'LTE'})[filter.op]}.'${v}'}`);}
@@ -104,11 +111,12 @@ export function createNimbusDataHandler({authorize=access.authorize,store=pointe
   if(!head){if(scope==='school')return reply(200,await legacySearch(f,query));return reply(200,{source:'saved',total:0,pages:1,page:1,rows:[],labels:LABELS,excluded_terms:f.omissions,note:'No Nimbus export has been published for this unit yet.'});}
   if(head.scope!==scope)throw Error('Invalid saved scope.');
   const saved=await loadSnapshot(scope,head,repository()),matches=saved.rows.filter(row=>{
-   if(f.year&&row[1]!==f.year)return false;const values=searchIndices.map(i=>String(row[i]||'').toLowerCase());return (!f.tokens.length||f.tokens[f.match==='any'?'some':'every'](t=>values.some(v=>v.includes(t.toLowerCase()))))&&!f.omissions.some(t=>values.some(v=>v.includes(t.toLowerCase())))&&f.fields.every(filter=>matchesField(row,filter));
+   if(f.years.length&&!f.years.includes(String(row[1])))return false;const values=searchIndices.map(i=>String(row[i]||'').toLowerCase());return (!f.tokens.length||f.tokens[f.match==='any'?'some':'every'](t=>values.some(v=>v.includes(t.toLowerCase()))))&&!f.omissions.some(t=>values.some(v=>v.includes(t.toLowerCase())))&&f.fields.every(filter=>matchesField(row,filter));
   }),total=matches.length,pages=Math.max(1,Math.ceil(total/100)),page=Math.min(f.page,pages);
   if(f.sort!==null)matches.sort((a,b)=>compareRows(a,b,f.sort,f.direction));
   return reply(200,{source:'saved',total,pages,page,rows:matches.slice((page-1)*100,page*100),labels:LABELS,search_terms:f.tokens,excluded_terms:f.omissions,refreshed_at:head.refreshed_at,refreshed_by:head.refreshed_by});
  }catch{return reply(503,{error:'Saved Nimbus data could not be verified or searched. No other unit or SoE-wide dataset has been substituted.'});}
 };}
 export const handler=createNimbusDataHandler();
+
 

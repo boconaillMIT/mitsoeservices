@@ -18,3 +18,6 @@ Release verified December 1, 2026: production 6b0efe52c11a8165fecacdaf, protecte
 
 Correction verified December 1, 2026: production 6b0f02937c4e858283d973a4, draft 6b0f0220015f8a28582ddc12, previous production 6b0efe52c11a8165fecacdaf, source 8163afb. All 641 tests passed. ALL terms (AND) is the default in the page and omitted API parameters; ANY term (OR) is opt-in. Browser checks confirmed synthetic 52 AND versus 105 OR rows and real authenticated AND results requiring both terms. All 53 functions and all 99 public assets preserved; protection checks passed. No live data or permissions changed.
 
+
+Fiscal years accept a four-digit year, comma-separated years, inclusive ranges with hyphen/en dash/em dash, and mixtures (2023, 2025-2027). Blank searches all available years. Duplicates are removed; reversed or malformed ranges are rejected with examples. Up to 100 distinct years are supported. The page explains accepted inputs beneath the field; its text input allows commas and dashes. Both saved snapshots and legacy partition queries apply selected years before totals, sorting and pagination. Multiple selected years are alternatives (OR) within the year filter; the filter still combines with the other controls using AND.
+

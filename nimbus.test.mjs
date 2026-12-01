@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import policy from './src/policy.cjs';
 import access from './src/access.cjs';
-import {createNimbusDataHandler} from './src/nimbus-data.mjs';
+import {createNimbusDataHandler,fiscalYears} from './src/nimbus-data.mjs';
 import {createNimbusPageHandler} from './src/nimbus-page.mjs';
 import {seal,unseal} from './src/nimbus-store.mjs';
 import {displayValue,columns} from './public/nimbus-table-model.mjs';
@@ -93,5 +93,18 @@ test('search defaults to AND across phrases and fields, with explicit OR availab
 test('legacy AND groups each phrase across fields before combining; OR is opt-in',async()=>{
  const {default:config}=await import('./src/nimbus-legacy-config.cjs'),queries=[];const query=async(p,b)=>{if(b.from===config.imports.id)return {data:[{[config.imports.fields['Import Status']]:{value:'Verified'}}]};queries.push(b.where);return {data:[],metadata:{totalRecords:0}};};const h=createNimbusDataHandler({authorize:async()=>({user:{},admin:true}),store:async()=>({get:async()=>null}),query});
  for(const match of [undefined,'all','any']){queries.length=0;const r=await h(get('school',{year:'2027',q:'alpha, beta',...(match?{match}:{})}));assert.equal(r.statusCode,200);assert(queries[0].includes(match==='any'?"alpha'})OR({":"alpha'})AND({"));}
+});
+
+test('fiscal years accept lists, inclusive ranges and mixtures without duplicate years',()=>{
+ for(const dash of ['-','–','—'])assert.deepEqual(fiscalYears('2023, 2025'+dash+'2027, 2026'),['2023','2025','2026','2027']);assert.deepEqual(fiscalYears(''),[]);assert.deepEqual(fiscalYears(' 2027 '),['2027']);assert.deepEqual(fiscalYears('2027-2027'),['2027']);
+ for(const value of ['2027-2025','27','2026,','2025/2027','202x','0000','1900-2027',"2027'}OR{3.GT.0}"])assert.throws(()=>fiscalYears(value));
+});
+
+test('saved year filters apply before totals and pagination alongside AND search and field filters',async()=>{
+ const f=fixture(),rs=['2024','2025','2026','2027','2028'].map(y=>{const r=row('1234567','year-'+y);r[1]=y;return r;});const u=await upload(f,'writer','be',rs);await u.finish();const h=f.handler('reader');for(const [year,expected]of [['2025, 2027',['2025','2027']],['2025–2027',['2025','2026','2027']],['2024,2026-2027',['2024','2026','2027']]]){const result=decode(await h(get('be',{year,q:'Routine, staff',fields:'{"17":">=100"}'})));assert.equal(result.total,expected.length);assert.deepEqual(result.rows.map(r=>r[1]),expected);}assert.equal((await h(get('be',{year:'2027-2025'}))).statusCode,400);
+});
+
+test('legacy year ranges query only intersecting partitions with OR within years and AND with search',async()=>{
+ const {default:config}=await import('./src/nimbus-legacy-config.cjs'),calls=[];const query=async(p,b)=>{if(b.from===config.imports.id)return {data:[{[config.imports.fields['Import Status']]:{value:'Verified'}}]};calls.push(b);return {data:[],metadata:{totalRecords:0}};};const h=createNimbusDataHandler({authorize:async()=>({user:{},admin:true}),store:async()=>({get:async()=>null}),query});assert.equal((await h(get('school',{year:'1999-2000, 2027',q:'alpha, beta'}))).statusCode,200);assert.deepEqual(calls.map(c=>c.from),[config.partitions[0].id,config.partitions[1].id,config.partitions[3].id]);for(const [i,y]of [[0,'1999'],[1,'2000'],[2,'2027']])assert(calls[i].where.startsWith("({8.EX.'"+y+"'})AND"));calls.length=0;await h(get('school',{year:'2025,2027'}));assert(calls[0].where.includes("({8.EX.'2025'}OR{8.EX.'2027'})"));
 });
 
