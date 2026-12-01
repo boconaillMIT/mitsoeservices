@@ -26,6 +26,25 @@ An approval records a decision, not payment. No messages or notifications are se
 
 ## Intake and history
 
+December 1 refinements add an optional contact phone, activity classification
+(first-time, annual, one-time, ongoing or other), a separate decision deadline,
+other timing requirements, and an independent prior-award question. The original
+`deadline` remains the funds-needed date; it is never repurposed or copied into
+the decision deadline. Existing free-text history and other-funding notes remain.
+Membership labels explicitly ask for headcounts and retain the calculated SoE share.
+
+Other MIT funding is captured as named unit entries with requested amount,
+received amount and status. Blank amounts remain unknown and zero remains zero;
+these entries never replace or add to the specific SoE requested amount.
+An affirmative answer requires at least one named unit on submission.
+
+The optional SoE recognition section asks whether acknowledgment is proposed.
+Choosing Yes shows the recognition description, needed logos/collateral/materials,
+and materials deadline; a description is required only for an affirmative answer.
+Choosing No marks the section not applicable. New questions default to unknown
+or blank for older records, without rewriting stored submissions or approvals.
+Draft saves merge additive fields so an older client cannot erase newer answers.
+
 Drafts may be incomplete. Submission requires identity, department, team affiliation,
 purpose, dates/deadline, membership counts, requested amount and basic expense budget.
 Requests **strictly over $1,000** also require an itemized budget attachment.
