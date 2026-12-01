@@ -30,3 +30,6 @@ Release verified December 1, 2026: production 6b0f0c65e24088c99a60abbd, protecte
 
 Search layout: keep Match search terms directly below the Search terms input inside the same visual group, with a note that it applies only to those terms. Keep Exclude phrases separate, with explicit nearby text that any matching excluded phrase always removes a record. The selector must never look like a connector between inclusion and exclusion inputs.
 
+
+Layout clarification published December 1, 2026: production 6b0f0f4c44ec74089ba8407d, draft 6b0f0ede875b2bdd912b204b, previous production 6b0f0c65e24088c99a60abbd, source bc4c62c. All 645 tests passed. Desktop screenshot and phone geometry checks confirmed matching controls directly below inclusion terms, separate exclusion help, and no overflow. Live verification confirmed the grouping and default All terms (AND). All 53 functions and 98 unrelated public files preserved; protection checks passed. Search logic, data and permissions unchanged.
+
