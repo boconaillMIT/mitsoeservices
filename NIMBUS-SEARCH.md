@@ -39,3 +39,6 @@ Column order: GL Account ID, Approved date and Document Type Code are the final 
 
 Column reorder published December 1, 2026: production 6b0f1484aeca03d960d995eb, draft 6b0f14068dc904d5aef6b97c, previous production 6b0f0f4c44ec74089ba8407d, source 57cfb95. All 645 tests passed. Live table headers and row cells confirmed the final five fields are GL Account ID, Approved date, Document Type Code, Base Amount and Non Base Amount; amounts remain pinned. All 53 functions and 97 unrelated public files preserved; protection checks passed. No data or permissions changed.
 
+
+Nimbus label cleanup published December 1, 2026: production 6b0f1a5d45f95b63b25cd007, verified draft 6b0f19b795c25bec12337c93, previous production 6b0f1484aeca03d960d995eb, source c912755. Menu links, dashboard/unit hub cards, page heading and browser title now say Nimbus Search without under construction. All 645 tests passed after updating the existing label expectation. Authenticated live checks confirmed the menu, heading and title; all 53 functions and all 99 public assets preserved. Search behavior, data and permissions unchanged.
+
