@@ -1,7 +1,10 @@
 /* Keep wide Nimbus results inside the available page width, with explicit horizontal navigation. */
 body[data-nimbus-unit] main{min-width:0;flex:1;width:0;max-width:none}
 body[data-nimbus-unit] .card{min-width:0;max-width:100%}
-#nimbus-search{display:flex;flex-wrap:wrap;align-items:end;gap:14px}
+#nimbus-search{display:flex;flex-wrap:wrap;align-items:start;gap:14px}
+#nimbus-search .nimbus-include-controls{display:flex;flex-direction:column;gap:10px;min-width:240px;flex:2}
+#nimbus-search .nimbus-include-controls label{flex:none}
+#nimbus-search small{font-weight:400;line-height:1.45;color:#526171}
 #nimbus-search label{display:flex;flex-direction:column;gap:6px;min-width:160px;flex:1}
 #nimbus-search input,#nimbus-search select{font:inherit;min-width:0;width:100%;padding:9px;border:1px solid #8997a5;border-radius:5px}
 #nimbus-search button{margin:0}
