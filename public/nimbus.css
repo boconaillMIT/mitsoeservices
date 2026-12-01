@@ -17,4 +17,15 @@ body[data-nimbus-unit] .card{min-width:0;max-width:100%}
 .nimbus-table-scroll th:nth-child(12),.nimbus-table-scroll td:nth-child(12),.nimbus-table-scroll th:nth-child(13),.nimbus-table-scroll td:nth-child(13){min-width:300px}
 .nimbus-table-scroll th:nth-last-child(-n+2),.nimbus-table-scroll td:nth-last-child(-n+2){text-align:right;white-space:nowrap}
 .nimbus-table-scroll:focus,.nimbus-top-scroll:focus{outline:2px solid #27658a;outline-offset:2px}
+.nimbus-table-scroll table{border-collapse:separate;border-spacing:0}
+.nimbus-table-scroll th[data-field="17"],.nimbus-table-scroll td[data-field="17"],.nimbus-table-scroll th[data-field="18"],.nimbus-table-scroll td[data-field="18"]{position:sticky;z-index:2;min-width:125px;width:125px;max-width:125px;box-sizing:border-box;background:#fff6f7;white-space:nowrap;overflow-wrap:normal}
+.nimbus-table-scroll [data-field="18"]{right:0}
+.nimbus-table-scroll [data-field="17"]{right:125px;box-shadow:-3px 0 4px #0002}
+.nimbus-table-scroll th[data-field="17"],.nimbus-table-scroll th[data-field="18"]{z-index:3}
+.nimbus-table-scroll th input{display:block;width:100%;min-width:0;box-sizing:border-box;padding:6px;margin-top:6px;font:inherit;font-weight:400}
+.nimbus-sort{background:transparent;color:inherit;border:0;padding:0;margin:0;text-align:inherit;font:inherit;font-weight:700;cursor:pointer}
+.nimbus-table-scroll [aria-sort="ascending"] .nimbus-sort::after{content:' ↑'}
+.nimbus-table-scroll [aria-sort="descending"] .nimbus-sort::after{content:' ↓'}
+.nimbus-table-scroll [data-field="11"],.nimbus-table-scroll [data-field="12"]{min-width:300px}
+@media(max-width:600px){.nimbus-table-scroll th[data-field="17"],.nimbus-table-scroll td[data-field="17"],.nimbus-table-scroll th[data-field="18"],.nimbus-table-scroll td[data-field="18"]{min-width:100px;width:100px;max-width:100px;font-size:13px;padding:6px}.nimbus-table-scroll [data-field="17"]{right:100px}}
 @media(max-width:600px){body[data-nimbus-unit] main{padding:16px}.nimbus-column-tools button{flex:1}.nimbus-column-tools span{flex-basis:100%}}

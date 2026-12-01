@@ -6,6 +6,7 @@ import access from './src/access.cjs';
 import {createNimbusDataHandler} from './src/nimbus-data.mjs';
 import {createNimbusPageHandler} from './src/nimbus-page.mjs';
 import {seal,unseal} from './src/nimbus-store.mjs';
+import {displayValue,columns} from './public/nimbus-table-model.mjs';
 const clone=x=>x===undefined?undefined:structuredClone(x);
 function fixture(){const data=policy.initialPolicy();for(const [username,scope,role] of [['unitadmin','be','admin'],['writer','be','write'],['reader','be','read'],['limited','be','limited_write'],['other','aeroastro','admin'],['schoolwriter','school','write']])data.grants.push({username,scope,role});const values=new Map(),records=new Map();let tick=0,reads=0;const store={async get(k){return clone(values.get(k)?.data)||null;},async getWithMetadata(k){return clone(values.get(k))||null;},async setJSON(k,value,options={}){const previous=values.get(k);if(options.onlyIfNew&&previous||options.onlyIfMatch&&previous?.etag!==options.onlyIfMatch)return {modified:false};values.set(k,{data:clone(value),etag:String(++tick)});return {modified:true};}};const repository={async put(scope,id,value){records.set(scope+':'+id,clone(value));},async get(scope,id){reads++;if(!records.has(scope+':'+id))throw Error('missing');return clone(records.get(scope+':'+id));}};const authorize=user=>(event,options)=>access.authorize(event,{...options,loadFeatures:async()=>({data:{features:{}}}),reader:async()=>user?{kerberos:user}:null,load:async()=>({data,etag:'p'})});const handler=user=>createNimbusDataHandler({authorize:authorize(user),store:async()=>store,repository:()=>repository,accounts:async scope=>scope==='school'?null:['1234567'],query:async()=>{throw Error('Legacy path called');}});return {data,values,records,handler,authorize,reads:()=>reads};}
 const row=(account='1234567',key='tx1')=>[key,'2027','202704','','','','',account,'BE Test','','','Routine spend','','staff','','1','1','100.25','-25.00'];
@@ -64,4 +65,21 @@ test('legacy searches exclude every phrase in document type/code as well as the 
 
 test('Nimbus page exposes a contained keyboard-scrollable table, both scroll controls and all result columns',async()=>{
  const page=await createNimbusPageHandler(async()=>({user:{},admin:true,schoolAccess:true,navigation:{}}))({httpMethod:'GET',path:'/nimbus'});assert.equal(page.statusCode,200);assert.match(page.body,/nimbus.css/);assert.match(page.body,/id="nimbus-table-scroll"[^>]*tabindex="0"/);assert.match(page.body,/id="nimbus-scroll-right"/);assert.match(page.body,/id="nimbus-top-scroll"/);
+});
+
+test('calendar dates hide spreadsheet serials; displayed fields omit fiscal year and supervisor',()=>{
+ assert.equal(displayValue('46234.56947916',4),'2026-07-31');assert.equal(displayValue('',4),'');assert.equal(displayValue('not a date',4),'');assert.equal(displayValue('2026-07-31T13:40:00Z',4),'2026-07-31');assert.equal(columns.length,17);assert(!columns.includes(1));assert(!columns.includes(3));
+});
+
+test('comma searches match either phrase; column filters and numeric sorting run before pagination',async()=>{
+ const f=fixture(),rs=Array.from({length:105},(_,i)=>{const r=row('1234567','item-'+i);r[11]=i%2?'Faculty salary':'Teaching assistant';r[17]=String(105-i);r[4]='46234.56947916';return r;});const u=await upload(f,'writer','be',rs);assert.equal((await u.finish()).statusCode,200);
+ const h=f.handler('reader');const all=decode(await h(get('be',{q:'Faculty salary, Teaching assistant',sort:'17',direction:'asc'})));assert.equal(all.total,105);assert.equal(all.rows[0][17],'1');assert.equal(all.rows.at(-1)[17],'100');const second=decode(await h(get('be',{q:'Faculty salary, Teaching assistant',sort:'17',direction:'asc',page:'2'})));assert.equal(second.rows[0][17],'101');
+ const filtered=decode(await h(get('be',{fields:JSON.stringify({11:'Teaching',17:'>=100',4:'2026-07-31'}),sort:'17',direction:'desc'})));assert.equal(filtered.total,3);assert.deepEqual(filtered.rows.map(r=>r[17]),['105','103','101']);assert.equal((await h(get('be',{fields:'{"999":"x"}'}))).statusCode,400);assert.equal((await h(get('be',{sort:'17 OR true'}))).statusCode,400);
+});
+
+test('legacy global sort merges partitions before pagination and uses exact server field filters',async()=>{
+ const {default:config}=await import('./src/nimbus-legacy-config.cjs'),{LABELS}=await import('./src/nimbus-data.mjs'),calls=[];
+ const perTable=config.partitions.map((t,j)=>Array.from({length:55},(_,i)=>{const r=row('1234567',j+'-'+i);r[17]=String(j+i*4);return r;}));
+ const query=async(p,b)=>{calls.push(b);if(b.from===config.imports.id)return {data:[{[config.imports.fields['Import Status']]:{value:'Verified'}}]};const i=config.partitions.findIndex(t=>t.id===b.from),t=config.partitions[i],rs=perTable[i];return {metadata:{totalRecords:rs.length},data:b.select.length===1?[{}]:rs.slice(b.options.skip,b.options.skip+b.options.top).map(r=>Object.fromEntries(LABELS.map((l,k)=>[t.fields[l],{value:r[k]}])))};};
+ const h=createNimbusDataHandler({authorize:async()=>({user:{},kerberos:'example',admin:true}),store:async()=>({get:async()=>null}),query});const result=decode(await h(get('school',{q:'Faculty salary, Teaching assistant',sort:'17',page:'2',fields:'{"18":">=0"}'})));assert.equal(result.total,220);assert.deepEqual(result.rows.map(r=>Number(r[17])),Array.from({length:100},(_,i)=>i+100));assert(calls.find(c=>c.from===config.partitions[0].id).where.includes(".GTE.'0'"));assert(calls.some(c=>c.where?.includes(".CT.'Faculty salary'}OR")));assert(calls.filter(c=>c.sortBy).every(c=>c.sortBy[0].fieldId===24));
 });
