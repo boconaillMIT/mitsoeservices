@@ -33,7 +33,7 @@ export function createJobDispatcher({settings=settingsStore,now=()=>new Date(),u
  const owner=device.owner,activeKey='active:'+owner;
  const settingsStorage=await settings(),catalogue=await settingsStorage.get('catalogue',{type:'json'}),preferences=await settingsStorage.get('preferences:'+owner,{type:'json'});
  if(catalogue?.schema!==1||!Array.isArray(catalogue.reports))return reply(409,{error:'Open Automatic reports once to initialize the catalogue.'});
- const reports=catalogue.reports.filter(r=>r.scheduled_transport!=='nimbus-local-v1'&&r.enabled!==false&&r.retired!==true&&(!r.owners||Array.isArray(r.owners)&&r.owners.includes(owner))),base=defaults(reports);
+ const reports=catalogue.reports.filter(r=>!['nimbus-local-v1','accounts-local-v1'].includes(r.scheduled_transport)&&r.enabled!==false&&r.retired!==true&&(!r.owners||Array.isArray(r.owners)&&r.owners.includes(owner))),base=defaults(reports);
  const prefs=preferences?validatePreferences({...preferences.preferences,reports:Object.fromEntries(reports.map(r=>[r.id,preferences.preferences.reports?.[r.id]||base.reports[r.id]]))},reports):base;
  if(preferences&&preferences.owner!==owner)throw Error('Preference owner mismatch.');
  const currentDevice=await s.getWithMetadata('device:'+device.id,{type:'json'});

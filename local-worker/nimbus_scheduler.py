@@ -15,29 +15,32 @@ AUD='mitsoeservices-nimbus-scheduler-v1'
 def encoded(data):return base64.urlsafe_b64encode(data).decode().rstrip('=')
 def decoded(text):return base64.urlsafe_b64decode(text+'='*((4-len(text)%4)%4))
 
-def configure():
-    if KEY_FILE.exists():config=json.loads(worker_tools.protect(KEY_FILE.read_bytes(),decrypt=True))
+def configure(key_file=KEY_FILE,registration_file=None):
+    if key_file.exists():config=json.loads(worker_tools.protect(key_file.read_bytes(),decrypt=True))
     else:
         key=Ed25519PrivateKey.generate()
         config={'schema':1,'device':'wkp_'+secrets.token_hex(12),'owner':'oconaill','private_key':encoded(key.private_bytes(Encoding.DER,PrivateFormat.PKCS8,NoEncryption()))}
-        KEY_FILE.parent.mkdir(exist_ok=True)
-        KEY_FILE.write_bytes(worker_tools.protect(json.dumps(config).encode()))
+        key_file.parent.mkdir(exist_ok=True)
+        key_file.write_bytes(worker_tools.protect(json.dumps(config).encode()))
     key=load_der_private_key(decoded(config['private_key']),None)
     public={'device':config['device'],'owner':config['owner'],'public_key':encoded(key.public_key().public_bytes(Encoding.DER,PublicFormat.SubjectPublicKeyInfo))}
     (ROOT/'.runtime').mkdir(exist_ok=True)
-    (ROOT/'.runtime/nimbus-scheduler-registration.json').write_text(json.dumps(public),encoding='utf-8')
+    (registration_file or ROOT/'.runtime/nimbus-scheduler-registration.json').write_text(json.dumps(public),encoding='utf-8')
     return public
 
 class Controller:
-    def __init__(self,config):
-        self.config=config;self.key=load_der_private_key(decoded(config['private_key']),None);self.previous=0
-    def call(self,action,source_available=None):
+    def __init__(self,config,api=API,aud=AUD):
+        self.config=config;self.api=api;self.aud=aud;self.key=load_der_private_key(decoded(config['private_key']),None);self.previous=0
+    def call(self,action,source_available=None,**fields):
         issued=max(int(time.time()*1000),self.previous+1);self.previous=issued
-        message={'aud':AUD,'action':action,'owner':'oconaill','scope':'school','device':self.config['device'],'nonce':secrets.token_hex(32),'issued_at':issued}
+        message={'aud':self.aud,'action':action,'owner':'oconaill','scope':'school','device':self.config['device'],'nonce':secrets.token_hex(32),'issued_at':issued}
         if source_available is not None:message['source_available']=source_available
-        envelope=encoded(json.dumps(message,separators=(',',':')).encode())
+        if set(fields)-{'ticket','result'}:raise ValueError('Unexpected worker message field.')
+        message.update(fields)
+        envelope=encoded(json.dumps(message,separators=(',',':'),default=str).encode())
         body=json.dumps({'envelope':envelope,'signature':encoded(self.key.sign(envelope.encode()))}).encode()
-        request=urllib.request.Request(API,data=body,headers={'Content-Type':'application/json'},method='POST')
+        if len(body)>4500000:raise ValueError('Report exceeds the safe upload size.')
+        request=urllib.request.Request(self.api,data=body,headers={'Content-Type':'application/json'},method='POST')
         try:
             with urllib.request.urlopen(request,timeout=75) as response:result=json.load(response)
         except urllib.error.HTTPError as error:

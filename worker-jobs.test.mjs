@@ -13,6 +13,11 @@ test('the legacy worker cannot claim Nimbus when its dedicated local scheduler o
  const response=await f.check();assert.equal(response.data.job,null);assert.equal(await f.store.get('active:oconaill'),null);
 });
 
+test('the legacy worker cannot keep running daily balances after the monthly local worker takes over',async()=>{
+ const f=await fixture(),catalogue=await f.settings.get('catalogue');catalogue.reports[0].scheduled_transport='accounts-local-v1';await f.settings.setJSON('catalogue',catalogue);
+ const response=await f.check();assert.equal(response.data.job,null);assert.equal(await f.store.get('active:oconaill'),null);
+});
+
 test('an owner-bound queued manual request runs once without enabling a schedule',async()=>{
  const report={id:'account-inventory',name:'Inventory',minimumRole:'admin',owners:['oconaill'],runner:'oracle-tabular-v1',definition:{sql:'SELECT COST_COLLECTOR_ID FROM WAREUSER.COST_COLLECTORS_ACCESSIBLE',bindings:{},max_rows:20000}};
  const f=await fixture([report]);const p=await f.settings.get('preferences:oconaill');p.preferences.paused=true;for(const r of Object.values(p.preferences.reports))r.enabled=false;await f.settings.setJSON('preferences:oconaill',p);
