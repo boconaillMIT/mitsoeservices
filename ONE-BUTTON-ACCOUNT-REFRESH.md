@@ -1,6 +1,6 @@
 # One-button account refresh
 
-The published account page installs **Refresh balances and commitments** for school administrators. It refreshes and publishes in one operation, preserving the existing published estimate for every account. The previous manual connection/publish workflow remains under **Advanced refresh options**. Nimbus is separate and still uses Cognos export/upload.
+The published account page installs **Refresh balances and commitments** for school administrators. It refreshes and publishes in one operation, preserving the existing published estimate for every account. The previous manual connection/publish workflow remains under **Advanced refresh options**. Nimbus has its own background refresh button; see `NIMBUS-LOCAL-REFRESH.md`.
 
 ## Security and data flow
 

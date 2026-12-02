@@ -18,6 +18,6 @@ export function accountDateSummary(data){
  const r=data.result||{};return `Balance period: ${balancePeriod(r.period)} · Last report refresh: ${displayDate(r.retrieved)} · Published to site: ${displayDate(data.published_at)}`+(r.proration?` · Spending estimate as of: ${displayDate(r.proration.as_of)}`:'')+'. A month in progress may contain incomplete postings.';
 }
 export function nimbusDateSummary(status){
- if(status.saved)return `Saved dataset published: ${displayDate(status.saved.refreshed_at)} · Source report run date: not recorded · ${Number(status.saved.rows).toLocaleString()} rows · Published by ${status.saved.refreshed_by}. Publishing an export does not run Cognos.`;
+ if(status.saved)return `Saved dataset published: ${displayDate(status.saved.refreshed_at)} · Source report run date: ${status.saved.source_completed_at?displayDate(status.saved.source_completed_at):'not recorded'} · ${Number(status.saved.rows).toLocaleString()} rows · Published by ${status.saved.refreshed_by}.`+(status.saved.source_completed_at?'':' Publishing an export does not run Cognos.');
  return status.legacyAvailable?'Original SoE-wide history · Source report run date and publication date: not recorded.':'No saved Nimbus export for this unit yet. A user with write or administrator access can publish one.';
 }
