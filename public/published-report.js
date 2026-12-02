@@ -3,6 +3,14 @@ import {accountDateSummary} from './report-dates.mjs';
 const $=id=>document.getElementById(id);
 const money=v=>v===null?'Unavailable':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(v));
 function el(tag,value){const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n;}
+export function ensureComparisonLayout(doc=document){
+ // Other site releases may still serve the original seven-column template.
+ // Keep the comparison script compatible without replacing their backend changes.
+ if(!doc.getElementById('published-comparison')){const note=doc.createElement('p');note.id='published-comparison';note.setAttribute('role','status');doc.getElementById('published-count').after(note);}
+ const heading=doc.getElementById('published-rows').closest('table').tHead.rows[0];
+ if(heading.cells.length===7){const before=heading.cells[3];for(const title of ['Prior-year balance','Balance delta']){const cell=doc.createElement('th');cell.textContent=title;heading.insertBefore(cell,before);}}
+}
+ensureComparisonLayout();
 let result,matching=[],page=1;
 function render(){
  const view=$('published-view').value,q=$('published-search').value.trim().toLowerCase(),selection=$('published-selection').value.split(/\n/).map(s=>s.trim().toLowerCase()).filter(Boolean);
