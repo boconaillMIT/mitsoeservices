@@ -1,4 +1,5 @@
 import {comparisonAmount,balanceDelta,comparisonSummary,comparisonTotals} from './report-comparison.mjs';
+import {installQuickRefresh} from './account-quick-refresh.mjs';
 import {accountDateSummary} from './report-dates.mjs';
 const $=id=>document.getElementById(id);
 const money=v=>v===null?'Unavailable':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(Number(v));
@@ -11,6 +12,7 @@ export function ensureComparisonLayout(doc=document){
  if(heading.cells.length===7){const before=heading.cells[3];for(const title of ['Prior-year balance','Balance delta']){const cell=doc.createElement('th');cell.textContent=title;heading.insertBefore(cell,before);}}
 }
 ensureComparisonLayout();
+installQuickRefresh();
 let result,matching=[],page=1;
 function render(){
  const view=$('published-view').value,q=$('published-search').value.trim().toLowerCase(),selection=$('published-selection').value.split(/\n/).map(s=>s.trim().toLowerCase()).filter(Boolean);
