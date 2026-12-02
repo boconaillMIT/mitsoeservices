@@ -12,3 +12,8 @@ test('decline summary preserves current entries and exposes excessive or unprice
 test('cycle endpoint carries source declines from canonical requests even when the separate HQ decision is pending',async()=>{
  const fields={3:'Record ID#',6:'Department',7:'Original Request Description',10:'Request Amount',16:'Budget Fiscal Year',28:'Recurring (base) - DLC',29:'Non-recurring (non-base) - DLC',33:'SoE Non-recurring (non-base) - SoE',35:'Declined'},records={selected:Object.entries(fields).map(([id,label])=>({id:Number(id),label})),raw:[Object.fromEntries(Object.entries({3:1,6:'IDSS / TPP',7:'Fictional fellowship',10:200,16:'2028',28:0,29:200,33:200,35:200}).map(([id,value])=>[id,{value}]))]},asks=await loadAskRows(async()=>records),handler=createBudgetHqDataHandler({authorize:async()=>({user:{},role:'read',schoolAccess:true,features:{wallets:false}}),asks:async()=>asks,store:{configured:()=>true,cycleDecisions:async()=>({})}});const r=await handler({httpMethod:'GET',headers:{},queryStringParameters:{cycle:'fy28'}});assert.equal(r.statusCode,200);const d=JSON.parse(r.body);assert.equal(d.totals.declines.amount,200);assert.equal(d.totals.declines.net_requested,0);assert.equal(d.units.find(u=>u.key==='idss').declines.amount,200);
 });
+
+test('partial dollar and percentage support count as declines, pending gaps do not and source declines are deduplicated',()=>{
+ const dollar=line(1500,1400,100,{decision:'support',supported:1400,qb_declined:100}),percent=line(1000,500,500,{decision:'support',support_pct:75}),pending=line(500,500,0,{supported:0});
+ const result=cycleDeclineSummary([dollar,percent,pending]);assert.equal(result.amount,350);assert.equal(result.net_requested,2650);assert.equal(rollUp([dollar]).declines.amount,100);
+});
