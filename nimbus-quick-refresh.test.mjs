@@ -6,6 +6,7 @@ import {NIMBUS_COLUMNS} from './src/nimbus-worker.mjs';
 import {chunkMetadata,bloom,mightMatch,saveManifest,searchSnapshot,STORAGE,manifestKey} from './src/nimbus-refresh-index.mjs';
 import policy from './src/policy.cjs';
 import access from './src/access.cjs';
+import {createSnapshotRepository,sealCompressed} from './src/nimbus-store.mjs';
 const origin='https://mitsoeservices.netlify.app';process.env.APP_ORIGIN=origin;
 const row=(n,year='2027')=>['tx'+String(n).padStart(6,'0'),year,'202705','','','','','1234567','Fictional unit','','','Test award '+n,'','','','','','100.25','-25.00'];
 const decode=r=>JSON.parse(r.body),clone=structuredClone;
@@ -62,4 +63,11 @@ test('refreshed searches sort the entire match set and retain OR, year and colum
  const filters={q:'Draft change,absent',tokens:['Draft change','absent'],match:'any',omissions:[],years:['2027'],fields:[{index:17,op:'>=',value:100}],sort:4,direction:'desc',page:1};
  let cursor,result;do{result=await searchSnapshot({head,store:f.store,repository:f.repository,key:f.key,filters,params:{cursor},scanLimit:1});cursor=result.next_cursor;}while(!result.ready);
  assert.equal(result.total,70);assert.equal(result.rows[0][17],'239');assert.equal(result.rows.at(-1)[17],'101');assert.equal(result.next_cursor,null);
+});
+test('bulk reads bind every encrypted batch to its requested school scope and identity',async()=>{
+ const key=randomBytes(32),ids=['school:chunk:1','school:chunk:2'];let calls=0;
+ const data=ids.map((id,i)=>({'6':{value:id},'7':{value:'school'},'8':{value:sealCompressed([row(i)],key,'school:'+id)}}));
+ const repository=createSnapshotRepository({table:'btest',key:()=>key,query:async(path,body)=>{calls++;assert.equal(path,'records/query');assert.match(body.where,/AND\{7.EX.'school'\}$/);assert.equal(body.options.top,2);return {data,metadata:{totalRecords:2}};}});
+ assert.deepEqual((await repository.getMany('school',ids)).map(rs=>rs[0][0]),['tx000000','tx000001']);assert.equal(calls,1);
+ await assert.rejects(repository.getMany('be',ids));assert.equal(calls,1);data[1]['7'].value='be';await assert.rejects(repository.getMany('school',ids));
 });

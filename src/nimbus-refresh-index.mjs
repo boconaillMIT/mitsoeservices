@@ -26,7 +26,8 @@ export async function searchSnapshot({head,store,repository,filters,params,label
  let checked=0;
  while(state.chunk<manifest.chunks.length&&checked<scanLimit){const candidates=[];
   while(state.chunk<manifest.chunks.length&&candidates.length<8&&checked<scanLimit){const chunk=manifest.chunks[state.chunk++];if(years.length&&!chunk.years.some(y=>years.includes(y)))continue;if(chunk.index_version===2&&filters.tokens.length&&!(match==='any'?filters.tokens.some(t=>mightMatch(chunk.bloom,[t])):mightMatch(chunk.bloom,filters.tokens)))continue;candidates.push(chunk);checked++;}
-  const groups=await Promise.all(candidates.map(async chunk=>{const rows=await repository.get('school',chunk.id);if(rows.length!==chunk.rows||digest(rows)!==chunk.hash)throw Error('Nimbus batch integrity check failed.');return rows;}));
+  let groups=[];if(candidates.length){for(let attempt=0;;attempt++){try{groups=repository.getMany?await repository.getMany('school',candidates.map(c=>c.id)):await Promise.all(candidates.map(c=>repository.get('school',c.id)));break;}catch(error){if(!/^QB_HTTP_(429|500|502|503|504)$/.test(error?.code||'')||attempt>=3)throw error;await new Promise(resolve=>setTimeout(resolve,1000*2**attempt));}}}
+  for(let i=0;i<groups.length;i++)if(groups[i].length!==candidates[i].rows||digest(groups[i])!==candidates[i].hash)throw Error('Nimbus batch integrity check failed.');
   for(const rows of groups){for(const row of rows)if(matches(row)){state.total++;if(!state.boundary||cmp(row,state.boundary)>0){state.eligible++;state.top.push(row);}}state.top.sort(cmp);state.top.length=Math.min(state.top.length,100);}
  }
  const ready=state.chunk===manifest.chunks.length,token=value=>encodeCursor({run:head.run,filterHash,expires:state.expires,...value},key);let next_cursor;

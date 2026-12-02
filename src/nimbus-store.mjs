@@ -19,6 +19,13 @@ export function unsealCompressed(value,key,aad){const parts=String(value).split(
 export function createSnapshotRepository({table=process.env.NIMBUS_SNAPSHOTS_TABLE,query=qbRequest,key=encryptionKey}={}){
  const checked=()=>{if(!/^b[a-z0-9]+$/.test(table||''))throw Error('Nimbus storage is not configured.');};
  return {
+  async getMany(scope,ids){
+   checked();if(!Array.isArray(ids)||!ids.length||ids.length>8||new Set(ids).size!==ids.length||ids.some(id=>!/^[a-z0-9:_-]+$/.test(id))||scope!=='school')throw Error('Invalid snapshot batch lookup.');
+   const r=await query('records/query',{from:table,select:[6,7,8],where:`(${ids.map(id=>`{6.EX.'${id}'}`).join('OR')})AND{7.EX.'${scope}'}`,options:{top:ids.length}});
+   if(r.data?.length!==ids.length||r.metadata?.totalRecords!==ids.length)throw Error('Snapshot batch is missing or ambiguous.');const values=new Map();
+   for(const row of r.data){const id=row['6']?.value,cipher=row['8']?.value;if(!ids.includes(id)||values.has(id)||row['7']?.value!==scope)throw Error('Snapshot batch scope mismatch.');values.set(id,String(cipher).startsWith('gz1.')?unsealCompressed(cipher,key(),scope+':'+id):unseal(cipher,key(),scope+':'+id));}
+   return ids.map(id=>values.get(id));
+  },
   async put(scope,id,value){checked();const cipher=seal(value,key(),scope+':'+id);const r=await query('records',{to:table,mergeFieldId:6,data:[{'6':{value:id},'7':{value:scope},'8':{value:cipher}}],fieldsToReturn:[3]});if(r.data?.length!==1)throw Error('Snapshot was not saved.');},
   async putCompressed(scope,id,value){checked();const cipher=sealCompressed(value,key(),scope+':'+id);const r=await query('records',{to:table,mergeFieldId:6,data:[{'6':{value:id},'7':{value:scope},'8':{value:cipher}}],fieldsToReturn:[3]});if(r.data?.length!==1)throw Error('Snapshot was not saved.');},
   async get(scope,id){checked();if(!/^[a-z0-9:_-]+$/.test(id))throw Error('Invalid snapshot ID');const r=await query('records/query',{from:table,select:[6,7,8],where:`{6.EX.'${id}'}AND{7.EX.'${scope}'}`,options:{top:2}});if(!Array.isArray(r.data)||r.data.length!==1||r.metadata?.totalRecords!==1)throw Error('Snapshot record is missing or ambiguous.');const row=r.data[0];if(row['6']?.value!==id||row['7']?.value!==scope)throw Error('Snapshot scope mismatch.');const value=row['8']?.value;return String(value).startsWith('gz1.')?unsealCompressed(value,key(),scope+':'+id):unseal(value,key(),scope+':'+id);}
