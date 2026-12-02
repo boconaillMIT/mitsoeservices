@@ -4,6 +4,20 @@ At `/nimbus`, Brian can choose **Refresh Nimbus using my saved credentials**. Th
 
 The PC must remain on and connected to MIT/VPN for extraction. The helper starts at Windows sign-in using the existing current-user worker task. Closing the browser does not stop the running extraction. Progress is available on reopening Nimbus. A different PC still needs its own configured worker. This pilot is enabled only for `oconaill`, publishing to the existing **school-administrator-only** school dataset. Unit datasets, grants, and scheduled jobs are unchanged.
 
+## Weekly updates without Codex
+
+The Windows task `MITSOEServices-Nimbus-Automatic` runs `nimbus_scheduler.py` with the installed worker's `pythonw.exe`. It checks at logon and every 15 minutes, independently of Codex, Node, browser cookies, and the loopback web service. It uses least privilege, saves no Windows password, prevents overlapping task instances, and catches up after the machine becomes available. Windows must be signed in; the screen can be locked. Sleeping, powered-off, signed-out or VPN-disconnected computers cannot extract Warehouse data.
+
+The actual report schedule remains in **Settings → Automatic reports**. Nimbus is enabled for Monday at 09:00 America/New_York with catch-up. Per-report off, global pause, and changes to time/frequency are honored at the next check. The initial next run is December 7, 2026. A successful manual refresh after a weekly due time also satisfies that week's refresh. Other report schedules are preserved. The previous Codex weekly automation is paused.
+
+This PC has an Ed25519 computer key in `.secrets/nimbus-scheduler.bin`, DPAPI-protected for its Windows owner. Only its public key is registered in the existing worker registry, with kind `nimbus-local-v1` and scope `school-nimbus-only`. Its authorization expires December 2, 2027, and can be revoked through the existing worker management API. Neither the Warehouse password nor the private computer key is uploaded. The computer key cannot log into the website, read financial data, change permissions, request other reports, or bypass current SoE administrator access.
+
+`nimbus-schedule` verifies the signed computer check-in, timestamp, replay protection, expiry, revocation, current school administrator role, Nimbus visibility and central preferences. Only a due, enabled, approved Nimbus query can receive the same short-lived refresh ticket used by the manual button. Scheduled tickets also bind the computer ID; its revocation is rechecked on every upload. Each weekly window has an hour between retries and at most three attempts. Local invalid/expired/locked Warehouse credentials pause further attempts until the saved credential file changes. Missing VPN does not consume a report attempt. The prior dataset remains published on any failure.
+
+The catalogue's `scheduled_transport: nimbus-local-v1` routes Nimbus away from the older generic pilot worker, preventing duplicate private-pilot runs. This new computer advertises only that transport. It appears as a compatible Nimbus scheduler in the existing settings screen. The independent task's latest safe status is `.runtime/nimbus-schedule-state.json`; no financial rows or secret values are logged there.
+
+Deployment uses `.runtime/package-nimbus-schedule.mjs` and `.runtime/nimbus-schedule-release.mjs`, adding only `nimbus-schedule` and updating the refresh, settings and old-worker handlers. The real Windows task completed a signed, authenticated **not-due** check with exit result 0 and the correct next Monday due time. No extra full extraction was run merely to test scheduling; the same extraction/publication pipeline was already verified by today's manual refresh.
+
 ## Trust and publication
 
 - Ticket issuance requires Brian's real, current SoE administrator session and a same-origin JSON request. A dedicated, expiring Ed25519 capability binds the operation, school scope, owner, job, nonce, approved query, and column definition. No passwords or Quickbase tokens are sent to the browser or Netlify by the worker.

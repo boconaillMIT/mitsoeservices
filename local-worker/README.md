@@ -7,3 +7,7 @@ In the existing desktop-only, CSRF-protected /hosted-report-api route, handle ac
 The pinned public key comes from the existing account-refresh installation. Do not copy the private signing key or credentials into this directory. Run the fictional test from the installed worker folder with its own Python environment. Restart the worker after installing an update; do not restart it while a report is running.
 
 See NIMBUS-LOCAL-REFRESH.md at the repository root for the full data flow and deployment details.
+
+For independent scheduling, install `nimbus_scheduler.py` in the worker root and `nimbus_refresh.py` in `sync_app`. Configure the machine key with the worker Python and `nimbus_scheduler.py --configure`; register only the resulting public key through the authorized deployment process. Put `Install-Nimbus-Schedule.ps1` in the worker's `.runtime` directory and run it as the Windows owner. It installs a hidden, current-user, least-privilege task. It does not contain or save a Windows password. The central Nimbus schedule and transport must also be configured; installing the task alone does not authorize a computer.
+
+The task can be disabled in Windows Task Scheduler; the report can be turned off in the site's Automatic reports settings; and the computer can be revoked through existing worker management. Never copy a DPAPI-protected key or credentials to a different Windows user or PC. The local scheduler tests use fictional controllers and data only.

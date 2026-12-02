@@ -71,3 +71,11 @@ test('bulk reads bind every encrypted batch to its requested school scope and id
  assert.deepEqual((await repository.getMany('school',ids)).map(rs=>rs[0][0]),['tx000000','tx000001']);assert.equal(calls,1);
  await assert.rejects(repository.getMany('be',ids));assert.equal(calls,1);data[1]['7'].value='be';await assert.rejects(repository.getMany('school',ids));
 });
+test('revoking a scheduled computer also blocks uploads from an already issued ticket',async()=>{
+ const claims={aud:'mitsoeservices-nimbus-refresh-v1',action:'refresh-nimbus',owner:'oconaill',scope:'school',job:'00000000-0000-4000-8000-000000000001',device:'wkp_'+'a'.repeat(24),expires_at:Date.now()+60000};
+ const envelope=Buffer.from(JSON.stringify(claims)).toString('base64url');
+ for(const device of [null,{owner:'oconaill',scope:'school-nimbus-only',kind:'nimbus-local-v1',revoked:true,expires_at:'2027-01-01'},{owner:'oconaill',scope:'school-nimbus-only',kind:'nimbus-local-v1',expires_at:'invalid'}]){
+  const handler=createNimbusRefreshHandler({verifyTicket:()=>true,loadPolicy:async()=>({data:policy.initialPolicy()}),getDevice:async()=>device,store:async()=>{throw Error('Storage must not be reached');}});
+  assert.equal((await handler({httpMethod:'POST',body:JSON.stringify({action:'progress',stage:'extracting',envelope,signature:'test'})})).statusCode,403);
+ }
+});

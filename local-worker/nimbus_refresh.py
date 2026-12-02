@@ -111,6 +111,7 @@ def execute(payload,claims):
             status['stage']='publishing';stop.set();heart.join(timeout=125);send(ticket,{'action':'progress',**status})
             reply=send(ticket,{'action':'finish','batches':len(files),'rows':status['rows_extracted'],'base_cents':str(int(base*100)),'nonbase_cents':str(int(nonbase*100)),'source_completed_at':completed})
             if not reply.get('saved'):raise RuntimeError('Nimbus dataset was not published.')
+            return {'succeeded':True,'rows':status['rows_extracted']}
     except Exception as error:
         stop.set()
         # Keep only an exception class and Oracle code; never SQL, rows, or credentials.
@@ -119,15 +120,23 @@ def execute(payload,claims):
         (core.ROOT/'.runtime/nimbus-last-error.json').write_text(json.dumps({'at':datetime.now(timezone.utc).isoformat(),'type':type(error).__name__,'oracle_code':oracle_code}),encoding='utf-8')
         try:send(ticket,{'action':'failed','stage':'failed',**{k:v for k,v in status.items() if k!='stage'}})
         except Exception:pass
+        return {'succeeded':False,'rows':status['rows_extracted'],'oracle_code':oracle_code}
     finally:stop.set();LOCK.release()
 
-def start(payload):
+def claim(payload):
     claims=authorize(payload)
     if not LOCK.acquire(blocking=False):raise ValueError('A Nimbus refresh is already running on this computer.')
     try:
         with core.db() as connection:
             connection.execute('CREATE TABLE IF NOT EXISTS signed_nimbus_refreshes (job TEXT PRIMARY KEY)')
             connection.execute('INSERT INTO signed_nimbus_refreshes VALUES (?)',(claims['job'],))
-        threading.Thread(target=execute,args=(payload,claims),daemon=True).start()
     except Exception:LOCK.release();raise ValueError('This Nimbus job was already started. Monitor its progress in the app.') from None
+    return claims
+
+def start(payload):
+    claims=claim(payload)
+    threading.Thread(target=execute,args=(payload,claims),daemon=True).start()
     return {'started':True,'job':claims['job']}
+
+def run_synchronously(payload):
+    return execute(payload,claim(payload))

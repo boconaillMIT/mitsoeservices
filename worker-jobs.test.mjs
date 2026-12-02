@@ -7,6 +7,12 @@ function memory(){const values=new Map();let v=0;return {values,async get(k,opti
 async function fixture(extra=[],options={}){const store=memory(),settings=memory(),pair=generateKeyPairSync('ed25519'),key=randomBytes(32),device={id:'wkp_'+'1'.repeat(24),owner:'oconaill',expires_at:'2027-01-01T00:00:00Z',revoked:false};await store.setJSON('device:'+device.id,device);const reports=[{id:'balances',name:'Balances',minimumRole:'admin',runner:'soe-account-outlook-v1'},...extra];await settings.setJSON('catalogue',{schema:1,reports});const preferences=defaults(reports);for(const r of Object.values(preferences.reports))r.enabled=true;await settings.setJSON('preferences:oconaill',{owner:'oconaill',preferences});const dispatch=createJobDispatcher({settings:async()=>settings,now:()=>new Date('2026-10-26T14:15:00Z'),key:()=>key,signJob:payload=>sign(null,Buffer.from(payload),pair.privateKey).toString('base64url'),...options});const call=body=>dispatch({body,device,store});const check=()=>call({action:'check-in',worker_version:'2.0.0',capabilities:['soe-account-outlook-v1','oracle-tabular-v1']});return {store,settings,device,pair,key,call,check};}
 const jobFrom=r=>JSON.parse(Buffer.from(r.data.job.envelope,'base64url').toString());
 
+test('the legacy worker cannot claim Nimbus when its dedicated local scheduler owns it',async()=>{
+ const f=await fixture([{id:'nimbus',name:'Nimbus',minimumRole:'admin',runner:'oracle-tabular-v1',scheduled_transport:'nimbus-local-v1',definition:{sql:'SELECT COST_COLLECTOR_ID FROM WAREUSER.COST_COLLECTORS_ACCESSIBLE'}}]);
+ const pref=await f.settings.get('preferences:oconaill');pref.preferences.reports.balances.enabled=false;await f.settings.setJSON('preferences:oconaill',pref);
+ const response=await f.check();assert.equal(response.data.job,null);assert.equal(await f.store.get('active:oconaill'),null);
+});
+
 test('an owner-bound queued manual request runs once without enabling a schedule',async()=>{
  const report={id:'account-inventory',name:'Inventory',minimumRole:'admin',owners:['oconaill'],runner:'oracle-tabular-v1',definition:{sql:'SELECT COST_COLLECTOR_ID FROM WAREUSER.COST_COLLECTORS_ACCESSIBLE',bindings:{},max_rows:20000}};
  const f=await fixture([report]);const p=await f.settings.get('preferences:oconaill');p.preferences.paused=true;for(const r of Object.values(p.preferences.reports))r.enabled=false;await f.settings.setJSON('preferences:oconaill',p);
