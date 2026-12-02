@@ -7,3 +7,5 @@ Column filters combine with the existing view, account search and optional accou
 The release retains the already published prior-year comparison and local quick-refresh controls. It changes presentation only; no financial records, stored reports or access grants are written.
 
 Validation: `node --test report-table.test.mjs reports.test.mjs`; fictional 205-row browser preview verifies combined filters, descending balance sort and fixed headers after scrolling.
+
+Account outlook defaults to Active + Pending commitments. The local worker defaults and refresh form checkbox also include Pending; the saved published report carries include_pending=true so one-click refreshes retain that selection. Financial allocations still require valid Outgoing parents and Projected FY27 payments.

@@ -1,8 +1,11 @@
+import {comparisonAmount,balanceDelta,comparisonSummary,comparisonTotals} from './report-comparison.mjs';
 'use strict';
 (() => {
   const localOrigin = 'http://127.0.0.1:8767';
   const protocol = 'soe-reports-v1';
   const $ = id => document.getElementById(id);
+  // Pending commitments are part of the normal account outlook.
+  $('pending').checked = true;
   let popup = null, nonce = null, connected = false, configs = [], snapshot = null, latestResult = null;
   let handshake = null, timeout = null;
   const pending = new Map();
@@ -34,7 +37,7 @@
   function element(tag, text) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; return el; }
   function option(select, value, text) { const el = element('option',text); el.value=value; select.append(el); }
   async function loadOptions() {
-    const data = await rpc({action:'options'}); configs = data.configurations;
+    const data = await rpc({action:'options'}); configs = data.configurations; if(!data.capabilities?.prior_year_comparison) throw Error('This worker needs the prior-year comparison update. Start the updated worker on this computer.');
     $('period').replaceChildren(); for (const p of data.periods) option($('period'),p.value,p.label);
     $('configurations').replaceChildren(); option($('configurations'),'','New selection');
     for (const c of configs) option($('configurations'),c.id,c.name);
@@ -43,7 +46,7 @@
     if (!popup || event.source !== popup || event.origin !== localOrigin) return;
     const data = event.data;
     if (!data || data.protocol !== protocol || data.nonce !== nonce) return;
-    if (data.type === 'waiting') status('Choose Connect in the local worker window, then return here.');
+    if (data.type === 'waiting') { clearTimeout(timeout); status('Choose Connect in the local worker window, then return here.'); }
     if (data.type === 'connected' && !connected) {
       clearInterval(handshake); clearTimeout(timeout); connected = true;
       $('connect').disabled=true; $('disconnect').disabled=false;
@@ -67,7 +70,7 @@
       if (popup.closed) { clearConnection(); status('The local window closed. Start the worker and reconnect.'); }
       else send({type:'hello'});
     },500);
-    timeout = setTimeout(() => { clearConnection(); status('Connection not established. Start the updated worker, allow the popup, and try again.'); },120000);
+    timeout = setTimeout(() => { clearConnection(); status('No response from the local worker. Start Open-Worker.cmd on THIS computer, then retry. If it asks for credentials, run Save-Credentials.cmd. MIT/VPN is required to refresh Warehouse data.'); },20000);
   });
   $('disconnect').addEventListener('click', () => { popup?.close(); popup=null; nonce=null; clearConnection(); status('Disconnected.'); });
   window.addEventListener('pagehide', () => { popup?.close(); clearConnection(); });
@@ -100,6 +103,7 @@
     snapshot=data.snapshot; latestResult=data.result; $('publish').disabled=data.result.view!=='all'; render(data.result); status('Report complete. Results are displayed in this browser and stored on your computer.');
   }));
   function render(result) {
+    $('report-comparison').textContent=comparisonSummary(result);
     $('report-title').textContent = result.view === 'all' ? 'All SoE-controlled accounts' : result.view === 'deans' ? 'Dean’s discretionary accounts' : 'Selected accounts';
     $('report-meta').textContent = `${result.rows.length} accounts · Balance period ${result.period} · Retrieved ${result.retrieved} · ${result.include_pending ? 'Active + Pending' : 'Active'} outgoing commitments`;
     if (result.proration) $('report-meta').textContent += ` · Remaining after ${result.proration.as_of}: ${result.proration.remaining_days}/${result.proration.fiscal_year_days} days (${result.proration.remaining_percent}% of annual estimate)`;
@@ -107,7 +111,7 @@
     for (const row of result.rows) {
       const tr=element('tr'); tr.append(element('td',row.key));
       const name=element('td',row.name); if (row.category) name.append(element('small',row.category)); tr.append(name);
-      for (const value of [row.balance,row.projected,row.estimate,row.after]) tr.append(element('td',money(value)));
+      for (const value of [row.balance,comparisonAmount(row),balanceDelta(row),row.projected,row.estimate,row.after]) tr.append(element('td',money(value)));
       const review=element('td');
       if (row.issues.length) review.append(element('p',row.issues.join('; ')));
       if (row.details.length) {
@@ -126,8 +130,9 @@
     const complete = result.total_after !== null;
     const footer=element('tr'); const label=element('th',complete ? `TOTAL · ${result.rows.length} accounts` : `SUBTOTAL · ${result.available_count} available accounts`);
     label.colSpan=2; footer.append(label);
-    for (const value of complete ? [result.total_balance,result.total_projected,result.total_estimate,result.total_after] : [result.available_balance,result.available_projected,result.available_estimate,result.available_after]) footer.append(element('td',money(value)));
+    const c=comparisonTotals(result.rows); const prefix=complete?'total_':'available_'; for (const value of [result[prefix+'balance'],c.prior,c.delta,...['projected','estimate','after'].map(k=>result[prefix+k])]) footer.append(element('td',money(value)));
     footer.append(element('td',complete ? '' : `Incomplete: excludes ${result.rows.length-result.available_count} accounts with unavailable amounts.`));
+    footer.lastChild.append(document.createTextNode(' Prior-year totals: '+c.count+' of '+c.total+' accounts with both balances.'));
     $('totals').replaceChildren(footer); $('flags').replaceChildren();
     $('flags-title').textContent=`${result.issues.length} source allocation flags — review before relying on projections`;
     for (const issue of result.issues) $('flags').append(element('li',issue));
@@ -146,3 +151,4 @@
     const link=element('a'); link.href=url; link.download='FY27-account-outlook.csv'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }));
 })();
+
