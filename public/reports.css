@@ -15,3 +15,7 @@
 .report-table-scroll:focus-visible,.report-column-sort:focus-visible{outline:2px solid #27658a;outline-offset:2px}
 .report-comparison-collapsed .report-comparison-cell{display:none}
 .report-comparison-collapsed table{min-width:1120px}
+.expected-income-edit{display:block;margin:6px 0 0;font-size:12px;padding:5px 10px}
+.expected-income-dialog{max-width:560px;width:calc(100% - 48px);border:1px solid #899780;border-radius:10px;padding:24px;box-sizing:border-box}
+.expected-income-dialog::backdrop{background:#0006}
+.expected-income-dialog input,.expected-income-dialog textarea{box-sizing:border-box}.expected-income-dialog button{margin-top:16px}

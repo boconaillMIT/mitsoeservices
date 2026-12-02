@@ -4,6 +4,7 @@ export const reportColumns=[
  {label:'Account name / Category',value:r=>[r.name,r.category].filter(Boolean).join(' · ')},
  {label:'Balance at refresh',numeric:true,value:r=>r.balance},
  {label:'FY27 income / funding (net)',numeric:true,value:r=>r.funding?.total??null},
+ {label:'Expected additional income',numeric:true,value:r=>r.expected_income??null},
  {label:'Prior-year balance',numeric:true,comparison:true,value:comparisonAmount},
  {label:'Balance delta',numeric:true,comparison:true,value:balanceDelta},
  {label:'FY27 commitments',numeric:true,value:r=>r.projected},

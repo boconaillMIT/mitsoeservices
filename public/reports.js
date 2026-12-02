@@ -1,3 +1,4 @@
+import {expectedIncomeCell,loadExpectedIncome,reportForPublication} from './report-expected-income.mjs';
 import {comparisonAmount,balanceDelta,comparisonSummary,comparisonTotals} from './report-comparison.mjs';
 import {reportRecordLink,reportFundingCell,publishReportFunding} from './report-links.mjs';
 'use strict';
@@ -10,7 +11,7 @@ import {reportRecordLink,reportFundingCell,publishReportFunding} from './report-
   let popup = null, nonce = null, connected = false, configs = [], snapshot = null, latestResult = null;
   let handshake = null, timeout = null;
   const pending = new Map();
-  const heading=$('rows').closest('table').tHead.rows[0];if(heading.cells.length===9){const th=document.createElement('th');th.textContent='FY27 income / funding (net)';heading.insertBefore(th,heading.cells[3]);}
+  const heading=$('rows').closest('table').tHead.rows[0];if(heading.cells.length===9){const th=document.createElement('th');th.textContent='FY27 income / funding (net)';heading.insertBefore(th,heading.cells[3]);}if(heading.cells.length===10){const th=document.createElement('th');th.textContent='Expected additional income';heading.insertBefore(th,heading.cells[4]);}
   const money = value => value === null || value === undefined ? 'Unavailable' :
     new Intl.NumberFormat('en-US', {style:'currency',currency:'USD'}).format(Number(value));
   const status = text => { $('status').textContent = text; };
@@ -102,7 +103,7 @@ import {reportRecordLink,reportFundingCell,publishReportFunding} from './report-
     $('report').hidden=true; status('Reading Warehouse balances and Quickbase allocations on your computer…');
     const data = await rpc({action:'run',accounts:$('view').value === 'custom' ? await accountText() : '',
       view:$('view').value,period:$('period').value,include_pending:$('pending').checked});
-    snapshot=data.snapshot; latestResult=data.result; $('publish').disabled=data.result.view!=='all'; render(data.result); status('Report complete. Results are displayed in this browser and stored on your computer.');
+    await loadExpectedIncome(data.result);snapshot=data.snapshot; latestResult=data.result; $('publish').disabled=data.result.view!=='all'; render(data.result); status('Report complete. Results are displayed in this browser and stored on your computer.');
   }));
   function render(result) {
     $('report-comparison').textContent=comparisonSummary(result);
@@ -113,7 +114,7 @@ import {reportRecordLink,reportFundingCell,publishReportFunding} from './report-
     for (const row of result.rows) {
       const tr=element('tr'),account=element('td'); account.append(reportRecordLink(document,'account',row.account_record_id,row.key));tr.append(account);
       const name=element('td',row.name); if (row.category) name.append(element('small',row.category)); tr.append(name);
-      tr.append(element('td',money(row.balance)),reportFundingCell(document,row,money));for (const value of [comparisonAmount(row),balanceDelta(row),row.projected,row.estimate,row.after]) tr.append(element('td',money(value)));
+      tr.append(element('td',money(row.balance)),reportFundingCell(document,row,money),expectedIncomeCell(document,row,money,{canEdit:result.can_edit_expected_income,fy:result.expected_income_fy,onSaved:()=>render(result)}));for (const value of [comparisonAmount(row),balanceDelta(row),row.projected,row.estimate,row.after]) tr.append(element('td',money(value)));
       const review=element('td');
       if (row.issues.length) review.append(element('p',row.issues.join('; ')));
       if (row.details.length) {
@@ -128,10 +129,10 @@ import {reportRecordLink,reportFundingCell,publishReportFunding} from './report-
       } else if (!row.issues.length) review.append(element('small','No allocated FY27 payments'));
       tr.append(review); $('rows').append(tr);
     }
-    const complete = result.total_after !== null;
+    const complete = result.rows.every(r=>r.after!==null);
     const footer=element('tr'); const label=element('th',complete ? `TOTAL · ${result.rows.length} accounts` : `SUBTOTAL · ${result.available_count} available accounts`);
     label.colSpan=2; footer.append(label);
-    const c=comparisonTotals(result.rows); const prefix=complete?'total_':'available_'; for (const value of [result[prefix+'balance'],result.rows.some(r=>r.funding)?result.rows.reduce((n,r)=>n+Number(r.funding?.total||0),0):null,c.prior,c.delta,...['projected','estimate','after'].map(k=>result[prefix+k])]) footer.append(element('td',money(value)));
+    const c=comparisonTotals(result.rows); const prefix=complete?'total_':'available_'; for (const value of [result[prefix+'balance'],result.rows.some(r=>r.funding)?result.rows.reduce((n,r)=>n+Number(r.funding?.total||0),0):null,result.rows.reduce((n,r)=>n+Number(r.expected_income||0),0),c.prior,c.delta,...['projected','estimate','after'].map(k=>k==='after'?result.rows.filter(r=>r.after!==null).reduce((n,r)=>n+Number(r.after),0):result[prefix+k])]) footer.append(element('td',money(value)));
     footer.append(element('td',complete ? '' : `Incomplete: excludes ${result.rows.length-result.available_count} accounts with unavailable amounts.`));
     footer.lastChild.append(document.createTextNode(' Prior-year totals: '+c.count+' of '+c.total+' accounts with both balances.'));
     $('totals').replaceChildren(footer); $('flags').replaceChildren();
@@ -142,12 +143,13 @@ import {reportRecordLink,reportFundingCell,publishReportFunding} from './report-
   $('publish').addEventListener('click',()=>operation($('publish'),async()=>{
     if(latestResult?.view!=='all')throw Error('Run All SoE-controlled accounts before publishing.');
     await accessCheck();
-    const response=await fetch('/.netlify/functions/published-report',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(latestResult)});
+    const response=await fetch('/.netlify/functions/published-report',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(reportForPublication(latestResult))});
     const result=await response.json();if(!response.ok)throw Error(result.error||'Publishing failed.');await publishReportFunding(latestResult);
     $('publish-status').textContent='Published '+result.accounts+' accounts at '+new Date(result.published_at).toLocaleString()+'. Colleagues can now view this report without a worker.';
   }));
   $('export').addEventListener('click', () => operation($('export'), async () => {
-    const {csv} = await rpc({action:'export',snapshot});
+    const quote=v=>'\"'+String(v??'').replaceAll('\"','\"\"')+'\"',safe=v=>/^[=+@-]/.test(String(v??''))?"'"+v:v;
+    const csv=[['Cost object','Account name','Balance','FY27 income / funding (net)','Expected additional income','Prior-year balance','Balance delta','FY27 commitments','FY27 estimate','After projections'],...latestResult.rows.map(r=>[r.key,safe(r.name),r.balance,r.funding?.total??null,r.expected_income,comparisonAmount(r),balanceDelta(r),r.projected,r.estimate,r.after])].map(row=>row.map(quote).join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     const link=element('a'); link.href=url; link.download='FY27-account-outlook.csv'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }));
