@@ -2,7 +2,7 @@
 
 .table-wrap td:nth-child(n+3):nth-last-child(n+2){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums} #report-comparison,#published-comparison{font-size:13px;max-width:1000px}
 
-.report-table-scroll{max-height:70vh;overflow:auto;overscroll-behavior:contain;position:relative}
+.report-table-scroll{max-height:var(--report-table-height,1000px);overflow:auto;overscroll-behavior:contain;position:relative}
 .report-table-scroll table{border-collapse:separate;border-spacing:0;min-width:1420px}
 .report-table-scroll thead th{position:sticky;top:0;z-index:3;background:#e8eee4;vertical-align:top;border-bottom:2px solid #899780;min-width:120px}
 .report-table-scroll th:nth-child(2),.report-table-scroll th:last-child{min-width:200px}

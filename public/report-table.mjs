@@ -36,5 +36,16 @@ export function installReportTable(table,onChange){
   for(const key of c.numeric?['min','max']:['text']){const input=doc.createElement('input');input.type=c.numeric?'number':'search';if(c.numeric)input.step='any';input.placeholder=key==='text'?'Filter…':key==='min'?'Min $':'Max $';input.setAttribute('aria-label',(key==='text'?'Filter ':key==='min'?'Minimum ':'Maximum ')+c.label);input.addEventListener('input',()=>{state.filters[i]??={};state.filters[i][key]=input.value;onChange();});controls.append(input);}
   th.append(controls);
  });
+ // Size from the rendered rows instead of the viewport: wrapped account names
+ // and payment summaries should not reduce the window to seven accounts.
+ const sizeWindow=()=>{
+  const rows=[...(table.tBodies[0]?.rows||[])];
+  const header=table.tHead.getBoundingClientRect().height;if(!header)return;
+  const body=rows.slice(0,12).reduce((height,row)=>height+row.getBoundingClientRect().height,0);
+  const footer=rows.length<=12?(table.tFoot?.getBoundingClientRect().height||0):0;
+  wrap.style.setProperty('--report-table-height',Math.ceil(header+body+footer+22)+'px');
+ };
+ if(typeof ResizeObserver!=='undefined')new ResizeObserver(sizeWindow).observe(table);
+ if(typeof MutationObserver!=='undefined')new MutationObserver(sizeWindow).observe(table,{childList:true,subtree:true});
  clear.addEventListener('click',()=>{state.filters={};state.sort=null;for(const input of table.tHead.querySelectorAll('input'))input.value='';updateSort();onChange();});updateSort();return state;
 }
