@@ -1,4 +1,5 @@
 import {comparisonAmount,balanceDelta,comparisonSummary,comparisonTotals} from './report-comparison.mjs';
+import {reportRecordLink} from './report-links.mjs';
 'use strict';
 (() => {
   const localOrigin = 'http://127.0.0.1:8767';
@@ -109,7 +110,7 @@ import {comparisonAmount,balanceDelta,comparisonSummary,comparisonTotals} from '
     if (result.proration) $('report-meta').textContent += ` · Remaining after ${result.proration.as_of}: ${result.proration.remaining_days}/${result.proration.fiscal_year_days} days (${result.proration.remaining_percent}% of annual estimate)`;
     $('rows').replaceChildren();
     for (const row of result.rows) {
-      const tr=element('tr'); tr.append(element('td',row.key));
+      const tr=element('tr'),account=element('td'); account.append(reportRecordLink(document,'account',row.account_record_id,row.key));tr.append(account);
       const name=element('td',row.name); if (row.category) name.append(element('small',row.category)); tr.append(name);
       for (const value of [row.balance,comparisonAmount(row),balanceDelta(row),row.projected,row.estimate,row.after]) tr.append(element('td',money(value)));
       const review=element('td');
@@ -119,9 +120,8 @@ import {comparisonAmount,balanceDelta,comparisonSummary,comparisonTotals} from '
         details.append(element('p',`FY27 actual: ${money(row.actual)} (not deducted again)`));
         const list=element('ul');
         for (const d of row.details) {
-          const item=element('li'); const link=element('a',`Payment ${d.payment}`);
-          if (/^\d+$/.test(String(d.payment))) link.href='https://mit.quickbase.com/db/bs2mgyyvx?a=dr&rid='+d.payment;
-          link.target='_blank'; link.rel='noopener'; item.append(link,document.createTextNode(` · ${d.commitment} · ${d.status} · ${money(d.amount)}`)); list.append(item);
+          const item=element('li'),link=reportRecordLink(document,'payment',d.payment,`Payment ${d.payment}`);
+          item.append(link,document.createTextNode(` · ${d.commitment} · ${d.status} · ${money(d.amount)}`)); list.append(item);
         }
         details.append(list); review.append(details);
       } else if (!row.issues.length) review.append(element('small','No allocated FY27 payments'));
