@@ -8,12 +8,19 @@ export function normalizeReport(input){
   if(typeof row.key!=='string'||!(/^[0-9]{7}$/.test(row.key)||/^Invalid cost object \(QB record [0-9]+\)$/.test(row.key))||keys.has(row.key)||typeof row.deans_discretionary!=='boolean')throw Error('Run a fresh all-account report with the updated worker before publishing.');
   keys.add(row.key);const out={key:row.key,deans_discretionary:row.deans_discretionary};
   for(const key of ['balance','projected','estimate','after','actual']){if(!number(row[key]))throw Error('Invalid report amount.');out[key]=row[key];}
+  if(row.prior_balance!==undefined&&!number(row.prior_balance))throw Error('Invalid prior-year balance.');
+  if(row.prior_balance!==undefined&&row.prior_balance!==null&&!input.comparison)throw Error('Prior-year balances require a comparison period.');
+  out.prior_balance=row.prior_balance??null;
+  out.balance_delta=out.balance===null||out.prior_balance===null?null:Math.round((Number(out.balance)-Number(out.prior_balance))*100)/100;
+  out.prior_balance_status=out.prior_balance!==null?'available':input.comparison?.status==='unavailable'?'unavailable':input.comparison?'not_in_extract':'not_loaded';
   for(const key of ['name','category'])out[key]=String(row[key]||'').slice(0,2000);
   out.issues=Array.isArray(row.issues)?row.issues.slice(0,100).map(v=>String(v).slice(0,2000)):[];
   out.details=Array.isArray(row.details)?row.details.slice(0,2000).map(d=>({payment:String(d.payment||'').slice(0,100),commitment:String(d.commitment||'').slice(0,1000),status:String(d.status||'').slice(0,100),amount:number(d.amount)?d.amount:null})):[];
   return out;
  });
- return {view:'all',period:input.period,retrieved:input.retrieved,include_pending:input.include_pending===true,proration:input.proration?{as_of:String(input.proration.as_of||''),remaining_days:Number(input.proration.remaining_days),fiscal_year_days:Number(input.proration.fiscal_year_days)}:null,rows,issues:Array.isArray(input.issues)?input.issues.slice(0,5000).map(v=>String(v).slice(0,2000)):[]};
+ let comparison=null;
+ if(input.comparison){const c=input.comparison,expected=String(Number(input.period.slice(0,4))-1)+input.period.slice(4);if(c.period!==expected||c.basis!=='same_fiscal_period'||!['available','unavailable'].includes(c.status)||c.status==='unavailable'&&rows.some(r=>r.prior_balance!==null))throw Error('Invalid prior-year comparison period or status.');comparison={period:c.period,basis:c.basis,status:c.status,current_period_incomplete:c.current_period_incomplete===true};}
+ return {view:'all',period:input.period,retrieved:input.retrieved,comparison,include_pending:input.include_pending===true,proration:input.proration?{as_of:String(input.proration.as_of||''),remaining_days:Number(input.proration.remaining_days),fiscal_year_days:Number(input.proration.fiscal_year_days)}:null,rows,issues:Array.isArray(input.issues)?input.issues.slice(0,5000).map(v=>String(v).slice(0,2000)):[]};
 }
 export function createPublishedHandler({authorize=access.authorize,store=reportStore}={}){return async event=>{
  if(!['GET','POST'].includes(event.httpMethod))return {statusCode:405,headers:access.noStore,body:'GET or POST required.'};
@@ -32,6 +39,6 @@ export function createPublishedHandler({authorize=access.authorize,store=reportS
    return reply(200,{published_at:payload.published_at,accounts:result.rows.length});
   }catch{return reply(503,{error:'Publishing failed. The previous published report is still available.'});}
  }
- try{const saved=await (await store()).get('latest',{type:'json'});if(!saved)return reply(404,{error:'No account report has been published yet.'});normalizeReport(saved.result);return reply(200,saved);}catch{return reply(503,{error:'The published report is temporarily unavailable.'});}
+ try{const saved=await (await store()).get('latest',{type:'json'});if(!saved)return reply(404,{error:'No account report has been published yet.'});return reply(200,{...saved,result:normalizeReport(saved.result)});}catch{return reply(503,{error:'The published report is temporarily unavailable.'});}
 };}
 export const handler=createPublishedHandler();
