@@ -1,5 +1,5 @@
 import {comparisonAmount,balanceDelta,comparisonSummary,comparisonTotals} from './report-comparison.mjs';
-import {reportRecordLink} from './report-links.mjs';
+import {reportRecordLink,reportFundingCell,publishReportFunding} from './report-links.mjs';
 'use strict';
 (() => {
   const localOrigin = 'http://127.0.0.1:8767';
@@ -10,6 +10,7 @@ import {reportRecordLink} from './report-links.mjs';
   let popup = null, nonce = null, connected = false, configs = [], snapshot = null, latestResult = null;
   let handshake = null, timeout = null;
   const pending = new Map();
+  const heading=$('rows').closest('table').tHead.rows[0];if(heading.cells.length===9){const th=document.createElement('th');th.textContent='FY27 income / funding (net)';heading.insertBefore(th,heading.cells[3]);}
   const money = value => value === null || value === undefined ? 'Unavailable' :
     new Intl.NumberFormat('en-US', {style:'currency',currency:'USD'}).format(Number(value));
   const status = text => { $('status').textContent = text; };
@@ -112,7 +113,7 @@ import {reportRecordLink} from './report-links.mjs';
     for (const row of result.rows) {
       const tr=element('tr'),account=element('td'); account.append(reportRecordLink(document,'account',row.account_record_id,row.key));tr.append(account);
       const name=element('td',row.name); if (row.category) name.append(element('small',row.category)); tr.append(name);
-      for (const value of [row.balance,comparisonAmount(row),balanceDelta(row),row.projected,row.estimate,row.after]) tr.append(element('td',money(value)));
+      tr.append(element('td',money(row.balance)),reportFundingCell(document,row,money));for (const value of [comparisonAmount(row),balanceDelta(row),row.projected,row.estimate,row.after]) tr.append(element('td',money(value)));
       const review=element('td');
       if (row.issues.length) review.append(element('p',row.issues.join('; ')));
       if (row.details.length) {
@@ -130,7 +131,7 @@ import {reportRecordLink} from './report-links.mjs';
     const complete = result.total_after !== null;
     const footer=element('tr'); const label=element('th',complete ? `TOTAL · ${result.rows.length} accounts` : `SUBTOTAL · ${result.available_count} available accounts`);
     label.colSpan=2; footer.append(label);
-    const c=comparisonTotals(result.rows); const prefix=complete?'total_':'available_'; for (const value of [result[prefix+'balance'],c.prior,c.delta,...['projected','estimate','after'].map(k=>result[prefix+k])]) footer.append(element('td',money(value)));
+    const c=comparisonTotals(result.rows); const prefix=complete?'total_':'available_'; for (const value of [result[prefix+'balance'],result.rows.some(r=>r.funding)?result.rows.reduce((n,r)=>n+Number(r.funding?.total||0),0):null,c.prior,c.delta,...['projected','estimate','after'].map(k=>result[prefix+k])]) footer.append(element('td',money(value)));
     footer.append(element('td',complete ? '' : `Incomplete: excludes ${result.rows.length-result.available_count} accounts with unavailable amounts.`));
     footer.lastChild.append(document.createTextNode(' Prior-year totals: '+c.count+' of '+c.total+' accounts with both balances.'));
     $('totals').replaceChildren(footer); $('flags').replaceChildren();
@@ -142,7 +143,7 @@ import {reportRecordLink} from './report-links.mjs';
     if(latestResult?.view!=='all')throw Error('Run All SoE-controlled accounts before publishing.');
     await accessCheck();
     const response=await fetch('/.netlify/functions/published-report',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(latestResult)});
-    const result=await response.json();if(!response.ok)throw Error(result.error||'Publishing failed.');
+    const result=await response.json();if(!response.ok)throw Error(result.error||'Publishing failed.');await publishReportFunding(latestResult);
     $('publish-status').textContent='Published '+result.accounts+' accounts at '+new Date(result.published_at).toLocaleString()+'. Colleagues can now view this report without a worker.';
   }));
   $('export').addEventListener('click', () => operation($('export'), async () => {

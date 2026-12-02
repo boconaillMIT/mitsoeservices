@@ -1,3 +1,4 @@
+import {publishReportFunding} from './report-links.mjs';
 const ORIGIN='http://127.0.0.1:8767',PROTOCOL='soe-reports-v1',ENDPOINT='/.netlify/functions/account-quick-refresh';
 export function installQuickRefresh(doc=document,win=window){
  const advanced=doc.querySelector('a[href*="refresh=1"]');if(!advanced)return;
@@ -18,7 +19,7 @@ export function installQuickRefresh(doc=document,win=window){
    if(data.type==='waiting'){ready=true;clearTimeout(connectionTimeout);send();return;}
    if(data.type!=='response'||data.id!==nonce||!sent)return;
    if(data.error){fail(Error(data.error));return;}
-   try{status.textContent='Publishing the refreshed report…';await post({action:'publish',...ticket,result:data.result});cleanup();win.location.reload();}catch(error){fail(error);}
+   try{status.textContent='Publishing the refreshed report…';await post({action:'publish',...ticket,result:data.result});await publishReportFunding(data.result);cleanup();win.location.reload();}catch(error){fail(error);}
   };
   win.addEventListener('message',receive);
   const hello=setInterval(()=>{if(popup.closed){fail(Error('The refresh window closed before completion.'));return;}popup.postMessage({protocol:PROTOCOL,nonce,type:'hello'},ORIGIN);},400);
