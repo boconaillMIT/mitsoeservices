@@ -1,3 +1,4 @@
+import {cycleDeclineSummary} from './budget-cycle-totals.mjs';
 import {loadBudgetDocumentRecords,budgetDocumentSnapshot} from './budget-document-reports.mjs';
 import {sccEligible} from '../public/budget-decision-amounts.mjs';
 import {createBudgetAskSourceStore,validateSourceAsk} from './budget-ask-source.mjs';
@@ -96,10 +97,10 @@ export function applyDecision(ask,dec){
 }
 export function rollUp(lines){
  const sum=k=>lines.reduce((s,l)=>s+(l[k]??0),0),count=d=>lines.filter(l=>l.decision===d).length;
- return {lines:lines.length,request_funding:sumRequestFunding(lines),unpriced:lines.filter(l=>l.requested===null).length,source_workbooks:[...new Set(lines.flatMap(l=>l.source?.sources?.map(s=>s.workbook)||[]))],source_documents:[...new Set(lines.flatMap(l=>l.source?.submissions?.map(s=>s.document)||[]))],requested:lines.length&&lines.every(l=>l.requested===null)?null:r0(sum('requested')),recurring:r0(sum('recurring')),onetime:r0(sum('onetime')),supported:r0(sum('supported')),soe:r0(sum('soe')),provost:r0(sum('provost')),scc:r0(sum('scc')),
+ return {declines:cycleDeclineSummary(lines),lines:lines.length,request_funding:sumRequestFunding(lines),unpriced:lines.filter(l=>l.requested===null).length,source_workbooks:[...new Set(lines.flatMap(l=>l.source?.sources?.map(s=>s.workbook)||[]))],source_documents:[...new Set(lines.flatMap(l=>l.source?.submissions?.map(s=>s.document)||[]))],requested:lines.length&&lines.every(l=>l.requested===null)?null:r0(sum('requested')),recurring:r0(sum('recurring')),onetime:r0(sum('onetime')),supported:r0(sum('supported')),soe:r0(sum('soe')),provost:r0(sum('provost')),scc:r0(sum('scc')),
   declined_requested:r0(lines.filter(l=>l.decision==='decline').reduce((s,l)=>s+(l.requested??0),0)),pending:count('pending'),supported_count:count('support'),declined_count:count('decline')};
 }
-const lineOf=(a,decisions)=>({record_id:a.record_id,description:a.revised||a.original||a.request,original:a.original,revised:a.revised,category:a.category,source:a.source,priority:requestRevision(a,a.unit_key,a.year)?.priority??null,request_funding:a.requestFunding,recurring:a.recurring,onetime:a.onetime,requested:a.requested,qb_status:a.decision,...applyDecision(a,decisions?.[a.record_id]),version:decisions?.[a.record_id]?.version||null});
+const lineOf=(a,decisions)=>({record_id:a.record_id,description:a.revised||a.original||a.request,original:a.original,revised:a.revised,category:a.category,source:a.source,priority:requestRevision(a,a.unit_key,a.year)?.priority??null,request_funding:a.requestFunding,qb_declined:a.declined??null,recurring:a.recurring,onetime:a.onetime,requested:a.requested,qb_status:a.decision,...applyDecision(a,decisions?.[a.record_id]),version:decisions?.[a.record_id]?.version||null});
 
 // ---------- reserves snapshot (anonymous peers) ----------
 let reserveCache=new Map();
