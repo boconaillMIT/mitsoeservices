@@ -1,4 +1,4 @@
-import {createBudgetDecisionSyncStore} from './budget-decision-sync.mjs';
+import {createBudgetDecisionSyncStore,decisionRevision} from './budget-decision-sync.mjs';
 import {cycleDeclineSummary} from './budget-cycle-totals.mjs';
 import {loadBudgetDocumentRecords,budgetDocumentSnapshot} from './budget-document-reports.mjs';
 import {sccEligible} from '../public/budget-decision-amounts.mjs';
@@ -169,8 +169,8 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
    if(body.confirm_budget_sync!==true)return reply(400,{error:'Confirm the displayed changes to the main Budget table.'});
    const ask=(byUnit.get(unit)||[]).find(a=>a.record_id===String(body.record_id||''));if(!ask)return reply(404,{error:'Request not found.'});
    if(typeof body.source_version!=='string'||!/^[A-Za-z0-9_.-]{1,100}$/.test(body.source_version))return reply(400,{error:'Reload the Budget review before applying.'});
-   const saved=(await store.unit(c.cycle,unit)).decisions[ask.record_id];if(!saved||saved.version!==body.decision_version)return conflict('meeting decision');
-   const result=await syncStore.sync(ask,applyDecision(ask,saved),null,{expectedVersion:body.source_version,confirm:true,stillCurrent:async()=>((await store.unit(c.cycle,unit)).decisions[ask.record_id]?.version===saved.version)});
+   const saved=(await store.unit(c.cycle,unit)).decisions[ask.record_id];if(!saved||decisionRevision(saved)!==body.decision_version)return conflict('meeting decision');
+   const result=await syncStore.sync(ask,applyDecision(ask,saved),null,{expectedVersion:body.source_version,confirm:true,stillCurrent:async()=>(decisionRevision((await store.unit(c.cycle,unit)).decisions[ask.record_id])===decisionRevision(saved))});
    if(result.status==='synced')await store.logSourceChange(c.cycle,unit,ask.record_id,result.changes.map(x=>({label:'Meeting recommendation sync: '+x.label,before:x.before,after:x.after})),auth.kerberos);
    return reply(result.status==='synced'||result.status==='matched'?200:409,{budget_sync:result,...(result.message?{error:result.message}:{})});
   }
@@ -192,7 +192,7 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
    const r=await store.saveDecision(c.cycle,unit,ask.record_id,v.value,version,auth.kerberos,(ask.revised||ask.original||ask.request||'Line '+ask.record_id).slice(0,120));
    if(r.conflict)return conflict('line');console.log('Budget HQ decision:',auth.kerberos,c.cycle,unit,ask.record_id,v.value.decision);
    let budget_sync={status:'unavailable',message:'Meeting decision saved; Budget synchronization is unavailable. Review before retrying.'};
-   if(syncStore.enabled())try{budget_sync=await syncStore.sync(ask,applyDecision(ask,r.decision),applyDecision(ask,r.previous),{stillCurrent:async()=>((await store.unit(c.cycle,unit)).decisions[ask.record_id]?.version===r.decision.version)});if(budget_sync.status==='synced')await store.logSourceChange(c.cycle,unit,ask.record_id,budget_sync.changes.map(x=>({label:'Meeting recommendation sync: '+x.label,before:x.before,after:x.after})),auth.kerberos);}catch{budget_sync={status:'unavailable',message:'Meeting decision saved; Budget synchronization could not be verified. Review before retrying.'};}
+   if(syncStore.enabled())try{budget_sync=await syncStore.sync(ask,applyDecision(ask,r.decision),applyDecision(ask,r.previous),{stillCurrent:async()=>(decisionRevision((await store.unit(c.cycle,unit)).decisions[ask.record_id])===decisionRevision(r.decision))});if(budget_sync.status==='synced')await store.logSourceChange(c.cycle,unit,ask.record_id,budget_sync.changes.map(x=>({label:'Meeting recommendation sync: '+x.label,before:x.before,after:x.after})),auth.kerberos);}catch{budget_sync={status:'unavailable',message:'Meeting decision saved; Budget synchronization could not be verified. Review before retrying.'};}
    return reply(200,{line:lineOf(ask,{[ask.record_id]:r.decision}),budget_sync});
   }
   if(action==='notes'){
@@ -213,7 +213,7 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
  if(q.view==='budget-sync'){
   if(!canEdit)return reply(403,{error:'School-wide budget write access is required to synchronize Budget.'});
   const ask=(byUnit.get(q.unit)||[]).find(a=>a.record_id===String(q.record_id||''));if(!ask)return reply(404,{error:'Request not found.'});
-  const saved=(await store.unit(c.cycle,q.unit)).decisions[ask.record_id];const preview=await syncStore.preview(ask,applyDecision(ask,saved));return reply(200,{...preview,decision_version:saved?.version??null});
+  const saved=(await store.unit(c.cycle,q.unit)).decisions[ask.record_id];const preview=await syncStore.preview(ask,applyDecision(ask,saved));return reply(200,{...preview,decision_version:decisionRevision(saved)});
  }
  if(q.view==='source-ask'){
   if(!canEdit)return reply(403,{error:'School-wide budget write access is required to edit source asks.'});
