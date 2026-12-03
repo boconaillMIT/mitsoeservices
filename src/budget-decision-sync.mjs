@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {createQbTransport} from './budget-hq-qb.mjs';
-export const decisionRevision=d=>createHash('sha256').update(JSON.stringify(['decision','decision_mode','supported_amount','soe_amount','provost_amount','scc_amount','support_pct','soe_pct','scc_pct','note','version','updated_at','updated_by'].map(k=>d?.[k]??null))).digest('hex');
+export const decisionRevision=d=>createHash('sha256').update(JSON.stringify(['supported','soe','provost','scc','decision','decision_mode','supported_amount','soe_amount','provost_amount','scc_amount','support_pct','soe_pct','scc_pct','note','version','updated_at','updated_by'].map(k=>d?.[k]??null))).digest('hex');
 const TABLE='br8dehttq',F={base:31,nonbase:32,soe:33,declined:35,scc:46};export const SYNC_LABELS={base:'Provost recurring recommendation',nonbase:'Provost non-recurring recommendation',soe:'SoE recommendation',scc:'SCC recommendation',declined:'Declined'};
 const xml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c])),num=v=>v===null||v===undefined||v===''?0:Number(v);
 export function syncTargets(ask,decision,current){
@@ -20,3 +20,4 @@ export function createBudgetDecisionSyncStore({transport=createQbTransport(),ena
   const verified=await read(ask);if(verified.conflict||syncChanges(verified.current,plan.values).length)return {status:'conflict',message:'Budget changed after synchronization. Review the latest entries.'};return {status:'synced',changes};
  }};
 }
+
