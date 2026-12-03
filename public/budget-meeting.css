@@ -9,3 +9,5 @@ main:has(#budget-meeting){min-width:0;max-width:none}#budget-meeting{min-width:0
 /* Keep column labels visible within the scrollable meeting table. */
 @media screen{.meeting-wrap{max-height:75vh;overflow:auto;position:relative;scroll-padding-top:4rem}.meeting-table thead th{position:sticky;top:0;z-index:3;box-shadow:0 1px 0 #b7c1c9}.meeting-request{scroll-margin-top:4rem}}
 @media print{.meeting-wrap{max-height:none;overflow:visible}.meeting-table thead th{position:static;box-shadow:none}}
+
+.meeting-table [data-sync-panel] th{position:static;z-index:auto;box-shadow:none}
