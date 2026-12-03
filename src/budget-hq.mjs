@@ -1,3 +1,4 @@
+import {createBudgetDecisionSyncStore} from './budget-decision-sync.mjs';
 import {cycleDeclineSummary} from './budget-cycle-totals.mjs';
 import {loadBudgetDocumentRecords,budgetDocumentSnapshot} from './budget-document-reports.mjs';
 import {sccEligible} from '../public/budget-decision-amounts.mjs';
@@ -100,7 +101,7 @@ export function rollUp(lines){
  return {declines:cycleDeclineSummary(lines),lines:lines.length,request_funding:sumRequestFunding(lines),unpriced:lines.filter(l=>l.requested===null).length,source_workbooks:[...new Set(lines.flatMap(l=>l.source?.sources?.map(s=>s.workbook)||[]))],source_documents:[...new Set(lines.flatMap(l=>l.source?.submissions?.map(s=>s.document)||[]))],requested:lines.length&&lines.every(l=>l.requested===null)?null:r0(sum('requested')),recurring:r0(sum('recurring')),onetime:r0(sum('onetime')),supported:r0(sum('supported')),soe:r0(sum('soe')),provost:r0(sum('provost')),scc:r0(sum('scc')),
   declined_requested:r0(lines.filter(l=>l.decision==='decline').reduce((s,l)=>s+(l.requested??0),0)),pending:count('pending'),supported_count:count('support'),declined_count:count('decline')};
 }
-const lineOf=(a,decisions)=>({record_id:a.record_id,description:a.revised||a.original||a.request,original:a.original,revised:a.revised,category:a.category,source:a.source,priority:requestRevision(a,a.unit_key,a.year)?.priority??null,request_funding:a.requestFunding,qb_declined:a.declined??null,recurring:a.recurring,onetime:a.onetime,requested:a.requested,qb_status:a.decision,...applyDecision(a,decisions?.[a.record_id]),version:decisions?.[a.record_id]?.version||null});
+const lineOf=(a,decisions)=>{const line=({record_id:a.record_id,description:a.revised||a.original||a.request,original:a.original,revised:a.revised,category:a.category,source:a.source,priority:requestRevision(a,a.unit_key,a.year)?.priority??null,request_funding:a.requestFunding,qb_declined:a.declined??null,recurring:a.recurring,onetime:a.onetime,requested:a.requested,qb_status:a.decision,...applyDecision(a,decisions?.[a.record_id]),version:decisions?.[a.record_id]?.version||null});line.budget_sync_needed=['support','decline'].includes(line.decision)&&((a.requestFunding?.dean??0)!==line.soe||(a.requestFunding?.provost??0)!==line.provost||(a.requestFunding?.scc??0)!==line.scc||(a.declined??0)!==Math.max(0,(a.requested??0)-(line.supported??0)));return line;};
 
 // ---------- reserves snapshot (anonymous peers) ----------
 let reserveCache=new Map();
@@ -119,7 +120,7 @@ export const MAX_NOTE_TEXT=10000;
 export function validFolderUrl(v){if(v==='')return true;try{const u=new URL(v);return u.protocol==='https:'&&u.hostname==='drive.google.com'&&/^\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]{10,}\/?$/.test(u.pathname)&&!u.username&&!u.password&&v.length<=300;}catch{return false;}}
 
 // ---------- handlers ----------
-export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadAskRows,store=createBudgetHqStore(),sourceStore=createBudgetAskSourceStore(),reportData=loadBudgetDocumentRecords,reserves=loadReserves,now=()=>new Date(),appOrigin=process.env.APP_ORIGIN}={}){return async event=>{
+export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadAskRows,store=createBudgetHqStore(),sourceStore=createBudgetAskSourceStore(),syncStore=createBudgetDecisionSyncStore(),reportData=loadBudgetDocumentRecords,reserves=loadReserves,now=()=>new Date(),appOrigin=process.env.APP_ORIGIN}={}){return async event=>{
  const base={...access.noStore,'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
  const reply=(status,data,headers={})=>({statusCode:status,headers:{...base,'Content-Type':'application/json',...headers},body:JSON.stringify(data)});
  const q=event.queryStringParameters||{},method=event.httpMethod,writing=method!=='GET';
@@ -152,7 +153,7 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
    return reply(200,snapshot);
   }catch(e){console.error('Budget document reports:',e.message);return reply(503,{error:'Budget document reports are temporarily unavailable from QuickBase. Please try again.'});}
  }
- if((q.view==='source-ask'||body.action==='source-ask')&&c.cycle!=='fy28')return reply(400,{error:'Source editing is available for the FY28 working requests only.'});
+ if((q.view==='source-ask'||body.action==='source-ask'||q.view==='budget-sync'||body.action==='sync-budget')&&c.cycle!=='fy28')return reply(400,{error:'Source editing is available for the FY28 working requests only.'});
  const ready=store.configured(),canEdit=!auth.budgetRestricted&&ready&&(policy.CAPABILITIES[auth.role]||0)>=policy.CAPABILITIES.write;
  if(auth.budgetRestricted&&!q.unit){if(q.format)return reply(403,{error:'Choose an authorized department before downloading.'});return reply(200,{cycle:c.cycle,year:c.year,restricted:true,can_edit:false,units:auth.budgetUnits.map(key=>({...unitInfo(key,[budgetScopes.BUDGET_UNITS[key]]),has_wallet:false}))});}
  let all,rows;try{all=(await asks()).filter(r=>!isFacultyHireSlot(r));rows=all.filter(a=>a.year===c.year);}catch(e){console.error('Budget HQ asks:',e.message);return reply(503,{error:'Budget requests are temporarily unavailable from QuickBase.'});}
@@ -164,6 +165,15 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
   if(!ready)return reply(503,{error:'The QuickBase tables for HQ decisions are not set up yet.'});
   const unit=String(body.unit||''),action=body.action||'decision',version=body.version||null;
   if(!knownUnit(unit))return reply(404,{error:'Unknown unit.'});
+  if(action==='sync-budget'){
+   if(body.confirm_budget_sync!==true)return reply(400,{error:'Confirm the displayed changes to the main Budget table.'});
+   const ask=(byUnit.get(unit)||[]).find(a=>a.record_id===String(body.record_id||''));if(!ask)return reply(404,{error:'Request not found.'});
+   if(typeof body.source_version!=='string'||!/^[A-Za-z0-9_.-]{1,100}$/.test(body.source_version))return reply(400,{error:'Reload the Budget review before applying.'});
+   const saved=(await store.unit(c.cycle,unit)).decisions[ask.record_id];if(!saved||saved.version!==body.decision_version)return conflict('meeting decision');
+   const result=await syncStore.sync(ask,applyDecision(ask,saved),null,{expectedVersion:body.source_version,confirm:true,stillCurrent:async()=>((await store.unit(c.cycle,unit)).decisions[ask.record_id]?.version===saved.version)});
+   if(result.status==='synced')await store.logSourceChange(c.cycle,unit,ask.record_id,result.changes.map(x=>({label:'Meeting recommendation sync: '+x.label,before:x.before,after:x.after})),auth.kerberos);
+   return reply(result.status==='synced'||result.status==='matched'?200:409,{budget_sync:result,...(result.message?{error:result.message}:{})});
+  }
   if(action==='source-ask'){
    if(body.confirm_source_update!==true)return reply(400,{error:'Confirm that you want to change the original QuickBase budget request.'});
    const ask=(byUnit.get(unit)||[]).find(a=>a.record_id===String(body.record_id||''));
@@ -181,7 +191,9 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
    const v=validateDecision(body,ask.requested,unit);if(v.error)return reply(400,{error:v.error});
    const r=await store.saveDecision(c.cycle,unit,ask.record_id,v.value,version,auth.kerberos,(ask.revised||ask.original||ask.request||'Line '+ask.record_id).slice(0,120));
    if(r.conflict)return conflict('line');console.log('Budget HQ decision:',auth.kerberos,c.cycle,unit,ask.record_id,v.value.decision);
-   return reply(200,{line:lineOf(ask,{[ask.record_id]:r.decision})});
+   let budget_sync={status:'unavailable',message:'Meeting decision saved; Budget synchronization is unavailable. Review before retrying.'};
+   if(syncStore.enabled())try{budget_sync=await syncStore.sync(ask,applyDecision(ask,r.decision),applyDecision(ask,r.previous),{stillCurrent:async()=>((await store.unit(c.cycle,unit)).decisions[ask.record_id]?.version===r.decision.version)});if(budget_sync.status==='synced')await store.logSourceChange(c.cycle,unit,ask.record_id,budget_sync.changes.map(x=>({label:'Meeting recommendation sync: '+x.label,before:x.before,after:x.after})),auth.kerberos);}catch{budget_sync={status:'unavailable',message:'Meeting decision saved; Budget synchronization could not be verified. Review before retrying.'};}
+   return reply(200,{line:lineOf(ask,{[ask.record_id]:r.decision}),budget_sync});
   }
   if(action==='notes'){
    const section=String(body.section||''),text=typeof body.text==='string'?body.text.replace(/\r\n/g,'\n'):null;
@@ -197,6 +209,11 @@ export function createBudgetHqDataHandler({authorize=access.authorize,asks=loadA
    return reply(200,{link:r.link});
   }
   return reply(400,{error:'Unsupported action.'});
+ }
+ if(q.view==='budget-sync'){
+  if(!canEdit)return reply(403,{error:'School-wide budget write access is required to synchronize Budget.'});
+  const ask=(byUnit.get(q.unit)||[]).find(a=>a.record_id===String(q.record_id||''));if(!ask)return reply(404,{error:'Request not found.'});
+  const saved=(await store.unit(c.cycle,q.unit)).decisions[ask.record_id];const preview=await syncStore.preview(ask,applyDecision(ask,saved));return reply(200,{...preview,decision_version:saved?.version??null});
  }
  if(q.view==='source-ask'){
   if(!canEdit)return reply(403,{error:'School-wide budget write access is required to edit source asks.'});

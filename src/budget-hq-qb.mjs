@@ -99,7 +99,7 @@ export function createBudgetHqStore({transport=createQbTransport(),config=tables
    const amounts=value.decision==='support'&&value.decision_mode==='amounts';
    const r=await upsert('decisions',`${CY(cycle)}|${unit}|${recordId}`,version,{Cycle:CY(cycle),Unit:unit,'Request Record ID':recordId,Decision:DECISION_LABEL[value.decision],'Support %':value.support_pct??'','SoE %':value.soe_pct??'','Decision Mode':amounts?'amounts':'percent','Supported Amount':amounts?value.supported_amount:'','SoE Amount':amounts?value.soe_amount:'','Provost Amount':amounts?value.provost_amount:'','SCC %':value.decision==='support'?value.scc_pct??0:'','SCC Amount':amounts?value.scc_amount??0:'',Note:value.note,'Updated By':actor,'Updated At':now().getTime()});
    if(r.conflict)return r;const prev=before?decisionOf(before):{decision:'pending'},next=decisionOf(r.row);
-   await log(cycle,unit,KIND.decisions,itemLabel,`${describe(prev)} → ${describe(next)}${(prev.note||'')!==next.note?' · note updated':''}`,actor);return {decision:next};
+   await log(cycle,unit,KIND.decisions,itemLabel,`${describe(prev)} → ${describe(next)}${(prev.note||'')!==next.note?' · note updated':''}`,actor);return {decision:next,previous:prev};
   },
   async saveBriefing(cycle,unit,section,text,version,actor){
    const r=await upsert('briefing',`${CY(cycle)}|${unit}|${section}`,version,{Cycle:CY(cycle),Unit:unit,Section:SECTION_LABEL[section],Text:text,'Updated By':actor,'Updated At':now().getTime()});

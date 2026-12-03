@@ -1,3 +1,4 @@
+import {budgetSyncLink,bindBudgetSync,syncNotice} from './budget-sync.mjs';
 import {amountInputs,readAmounts,syncAmounts,sccEligible} from './budget-decision-amounts.mjs';
 import {requestRevision,revisionHtml} from './budget-priority.mjs';
 import {startBudgetDocuments} from './budget-documents.mjs';
@@ -94,7 +95,7 @@ function lineRow(l){
   <input data-f="custom" type="number" min="0.1" max="100" step="0.1" value="${custom?Math.round(l.support_pct*10)/10:''}" aria-label="Support %"${custom?'':' hidden'}>
   <label>SoE <input data-f="soe" type="number" min="0" max="100" step="0.1" value="${sup?Math.round(l.soe_pct*10)/10:100}" aria-label="SoE share %">%</label> ${sccEligible(unitKey)?`<label>SCC <input data-f="scc" type="number" min="0" max="100" step="0.1" value="${sup?Math.round((l.scc_pct??0)*10)/10:0}" aria-label="SCC share %">%</label>`:''} <span class="bv-status" data-out="prov-pct">Provost ${sup?l.provost_pct:0}%</span></span></span>
   <div class="bh-save"><textarea data-f="note" rows="1" maxlength="1000" placeholder="Note (optional)">${esc(l.note)}</textarea><button type="button" data-save>Save</button></div>
-  <div class="bh-saved"><span class="bv-status" data-msg>${l.updated_by?'Saved by '+esc(l.updated_by)+' '+new Date(l.updated_at).toLocaleString():''}</span></div></td>${result}</tr>`;
+  <div class="bh-saved"><span class="bv-status" data-msg>${l.updated_by?'Saved by '+esc(l.updated_by)+' '+new Date(l.updated_at).toLocaleString():''}</span></div>${budgetSyncLink(l)}</td>${result}</tr>`;
 }
 const label=l=>l.decision==='support'?(l.decision_mode==='amounts'?`Support ${money(l.supported)} · SoE ${money(l.soe)} / Provost ${money(l.provost)}${l.scc?` / SCC ${money(l.scc)}`:''}`:`Support ${l.support_pct}% · SoE ${l.soe_pct}% / Provost ${l.provost_pct}%${l.scc_pct?` / SCC ${l.scc_pct}%`:''}`):l.decision==='decline'?'Declined':'Pending';
 function lines(){
@@ -121,7 +122,7 @@ async function save(tr){
   if(r.status===409){msg.textContent=j.error+' ';msg.classList.add('error');const a=document.createElement('button');a.type='button';a.textContent='Reload';a.onclick=()=>location.reload();msg.append(a);return;}
   if(!r.ok)throw Error(j.error||'Not saved.');
   const i=data.lines.findIndex(x=>x.record_id===j.line.record_id);data.lines[i]=j.line;logLocal('decision',j.line.description,label(j.line));
-  data.totals=recalc(data.lines);renderUnit();
+  if(j.budget_sync?.status==='synced')await load();else{data.totals=recalc(data.lines);renderUnit();}const savedMsg=root.querySelector('tr[data-id="'+j.line.record_id+'"] [data-msg]');if(savedMsg)savedMsg.textContent=syncNotice(j.budget_sync);
  }catch(e){msg.textContent=e.message;msg.classList.add('error');}finally{btn.disabled=false;}
 }
 function recalc(ls){const s=k=>ls.reduce((a,l)=>a+(l[k]??0),0),c=d=>ls.filter(l=>l.decision===d).length;
@@ -207,4 +208,5 @@ document.addEventListener('click',e=>{const edit=e.target.closest('[data-note-ed
 document.addEventListener('input',e=>{if(e.target.dataset?.note){growNote(e.target);e.target.classList.add('bh-dirty');const m=document.querySelector(`[data-note-msg="${e.target.dataset.note}"]`);if(m)m.textContent='Unsaved changes';}});
 window.addEventListener('resize',()=>document.querySelectorAll('[data-note-editor]:not([hidden]) textarea').forEach(growNote));
 window.addEventListener('beforeunload',e=>{if(document.querySelector('.bh-dirty')){e.preventDefault();e.returnValue='';}});
+bindBudgetSync({content:root,cycle,api:API,getData:()=>data,dirty:()=>Boolean(document.querySelector('.bh-dirty')),reload:load,status:document.querySelector('#bh-loading')||root,unit:unitKey});
 load();

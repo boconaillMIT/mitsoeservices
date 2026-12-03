@@ -127,3 +127,6 @@ Before any future budget import, read a fresh complete snapshot with modificatio
 - **Claude connector**: no longer needed. Remove the `mcp*` functions, routes and `CLAUDE-CONNECTOR.md`
   in one guarded release (the release script’s function-list check must expect them to be removed).
 - **IS&T review** of Netlify hosting and Netlify Blobs storage (see section 1).
+
+## Approved meeting-to-Budget recommendation sync (December 3, 2026)
+The user explicitly authorized the reviewed ten FY28 recommendation updates and ongoing synchronization from future meeting/unit decision saves. The server may update Budget recommendation fields 31/32/33/46 and Declined 35 only when they still match the prior saved HQ recommendation. Otherwise preserve the entry and require the explicit current/proposed review confirmation with Budget update_id and HQ decision-version checks. Do not touch original asks, status/ranks, final Approved fields or prior fiscal years. This is a narrow exception for authorized decision saves, not permission to replay imports or overwrite colleague changes. See src/budget-decision-sync.mjs and BUDGET-MEETING.md.
