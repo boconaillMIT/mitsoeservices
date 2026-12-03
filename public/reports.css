@@ -1,1 +1,21 @@
 [hidden]{display:none!important}h1{font-size:34px;margin:26px 0 12px}.card{margin:22px 0;padding:24px}label{display:block;font-size:13px;margin-top:16px}select,textarea,input:not([type=checkbox]){display:block;width:100%;max-width:620px;font:inherit;border:1px solid #c5d3c2;border-radius:6px;background:white;padding:10px;margin-top:6px}textarea{resize:vertical}#status{font-size:13px;white-space:pre-line}a{color:#306249}.nav{color:#dce9db;text-decoration:none}.table-wrap{overflow:auto;background:white;border:1px solid #dce4d5;border-radius:8px}table{border-collapse:collapse;width:100%;font-size:12px}td,th{padding:12px;text-align:left;border-bottom:1px solid #e3e9df}thead,tfoot{background:#e8eee4}td:nth-child(3),td:nth-child(4),td:nth-child(5),td:nth-child(6){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}tfoot{font-weight:650}small{display:block;color:#6b7c65}.toolbar{display:flex;justify-content:space-between;align-items:center}details{margin:14px 0;font-size:12px}summary{cursor:pointer}details ul{padding-left:18px}#report-meta{font-size:12px}#report{margin-top:28px}.negative{color:#9e392d}button{margin-right:8px}.table-wrap details{max-width:300px}main{max-width:1600px}
+
+.table-wrap td:nth-child(n+3):nth-last-child(n+2){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums} #report-comparison,#published-comparison{font-size:13px;max-width:1000px}
+
+.report-table-scroll{max-height:var(--report-table-height,1000px);overflow:auto;overscroll-behavior:contain;position:relative}
+.report-table-scroll table{border-collapse:separate;border-spacing:0;min-width:1420px}
+.report-table-scroll thead th{position:sticky;top:0;z-index:3;background:#e8eee4;vertical-align:top;border-bottom:2px solid #899780;min-width:120px}
+.report-table-scroll th:nth-child(2),.report-table-scroll th:last-child{min-width:200px}
+.report-column-sort{display:block;background:transparent;color:inherit;border:0;border-radius:0;padding:0;margin:0;text-align:left;font:inherit;font-weight:700;cursor:pointer;min-height:32px}
+.report-table-scroll [aria-sort=ascending] .report-column-sort::after{content:' ↑'}
+.report-table-scroll [aria-sort=descending] .report-column-sort::after{content:' ↓'}
+.report-column-filters{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.report-column-filters input:not([type=checkbox]){box-sizing:border-box;width:100%;min-width:95px;max-width:100%;font-size:12px;font-weight:400;padding:6px;margin:0}
+.report-table-tools{font-size:13px}.report-table-tools button{font-size:inherit}
+.report-table-scroll:focus-visible,.report-column-sort:focus-visible{outline:2px solid #27658a;outline-offset:2px}
+.report-comparison-collapsed .report-comparison-cell{display:none}
+.report-comparison-collapsed table{min-width:1120px}
+.expected-income-edit{display:block;margin:6px 0 0;font-size:12px;padding:5px 10px}
+.expected-income-dialog{max-width:560px;width:calc(100% - 48px);border:1px solid #899780;border-radius:10px;padding:24px;box-sizing:border-box}
+.expected-income-dialog::backdrop{background:#0006}
+.expected-income-dialog input,.expected-income-dialog textarea{box-sizing:border-box}.expected-income-dialog button{margin-top:16px}
