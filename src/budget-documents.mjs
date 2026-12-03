@@ -5,7 +5,7 @@ import access from './access.cjs';import scopes from './budget-scopes.cjs';
 import config from './budget-document-tables.json' with {type:'json'};
 export const MAX_DOCUMENT_BYTES=3*1024*1024;
 export const DOCUMENT_TYPES={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
-const safeScope=(cycle,unit)=>/^fy[0-9]{2}$/.test(cycle||'')&&Object.hasOwn(scopes.BUDGET_UNITS,unit);
+const safeScope=(cycle,unit)=>/^fy[0-9]{2}$/.test(cycle||'')&&(unit==='school'||Object.hasOwn(scopes.BUDGET_UNITS,unit));
 const extension=name=>String(name).split('.').pop().toLowerCase();
 export function validateBudgetFile(filename,bytes){
  const type=DOCUMENT_TYPES[extension(filename)];if(typeof filename!=='string'||!filename.trim()||filename!==filename.trim()||filename.length>180||/[\\/\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(filename)||filename.startsWith('.')||!type||!Buffer.isBuffer(bytes)||!bytes.length||bytes.length>MAX_DOCUMENT_BYTES)throw Error('Invalid budget document.');

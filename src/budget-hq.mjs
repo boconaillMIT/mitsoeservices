@@ -25,13 +25,13 @@ import {authorizeBudget} from './budget-access.mjs';
 import budgetScopes from './budget-scopes.cjs';
 
 export const DECISIONS=['pending','decline','support'];
-const BRIEFING_UNITS={'x-neet':'NEET','x-mites':'MITES',lgo:'LGO',sdm:'SDM',gel:'TLC / GEL'};
+const BRIEFING_UNITS={school:'SoE HQ','x-neet':'NEET','x-mites':'MITES',lgo:'LGO',sdm:'SDM',gel:'TLC / GEL'};
 const MAX_NOTE=1000,MAX_AUDIT=500;
 export function parseCycle(value){const m=/^fy(\d{2})$/i.exec(String(value||''));return m?{cycle:'fy'+m[1],year:2000+Number(m[1])}:null;}
 const slug=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'unassigned';
 export function unitKeyFor(department){const budgetAliases={'IDSS / TPP':'idss','IDSS/TPP':'idss','CTL/SCM':'ctl','TLC/GEL':'gel'};const scope=budgetAliases[department]||nameMapping.scopeFor(department);return scope?units.permissionScope(scope):'x-'+slug(department);}
 export function unitInfo(key,departments=[]){
- const u=units.ALL_UNITS[key]||(key==='school'?units.WALLETS.school:null);if(u)return {key,label:u.label,name:u.name,academic:Object.hasOwn(units.UNITS,key),has_wallet:true};
+ const u=units.ALL_UNITS[key]||(key==='school'?units.WALLETS.school:null);if(u)return {key,label:key==='school'?'SoE HQ':u.label,name:key==='school'?'SoE HQ':u.name,academic:Object.hasOwn(units.UNITS,key),has_wallet:true};
  const name=BRIEFING_UNITS[key]||departments[0]||'Unassigned';return {key,label:name,name:BRIEFING_UNITS[key]?name:name+' (not mapped to a site unit)',academic:false,has_wallet:false};
 }
 

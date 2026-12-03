@@ -2,7 +2,7 @@
 import access from './access.cjs';
 import navigation from './navigation.cjs';
 import units from './units.cjs';
-import {parseCycle} from './budget-hq.mjs';
+import {parseCycle,unitInfo} from './budget-hq.mjs';
 import {authorizeBudget} from './budget-access.mjs';
 
 export const CYCLES=['fy28'];
@@ -39,7 +39,7 @@ export function createBudgetHqPageHandler(authorize=access.authorize){return asy
   title=fy+' Meetings Roll-up';back='/soe-hq/budget/'+c.cycle;backLabel=fy+' budget cycle';
   body=`<div id="budget-meeting" data-cycle="${c.cycle}"><p role="status" id="meeting-status">Loading requests and saved HQ decisions…</p><button id="meeting-retry" type="button" hidden>Retry</button><div id="meeting-content" hidden></div></div>`;
  }else{
-  const u=units.ALL_UNITS[unit];title=(u?u.name:'Unit')+' · '+fy;back='/soe-hq/budget/'+c.cycle;backLabel=fy+' budget cycle';
+  const u=units.ALL_UNITS[unit]||(unit==='school'?unitInfo(unit):null);title=(u?u.name:'Unit')+' · '+fy;back='/soe-hq/budget/'+c.cycle;backLabel=fy+' budget cycle';
   body=`<div class="bv bh" id="bh" data-view="unit" data-cycle="${c.cycle}" data-unit="${esc(unit)}"><p id="bh-loading" class="bv-status">Loading ${esc(u?u.label:unit)} for ${fy}…</p><div id="bh-content" hidden></div></div>`;
  }
  const meetingAssets=unit==='meeting'?'<link rel="stylesheet" href="/budget-meeting.css"><script type="module" src="/budget-meeting.js"></script>':'';
