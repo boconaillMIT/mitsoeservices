@@ -7,11 +7,13 @@ import {pointerStore} from './nimbus-store.mjs';
 import {dueWindow} from './worker-jobs.mjs';
 import {issueAccountRefresh,publishAccountRefresh} from './account-quick-refresh.mjs';
 import {reportStore} from './published-report.mjs';
+import {pendingAccountNotification} from './account-change-alerts.mjs';
 
 const OWNER='oconaill',TRANSPORT='accounts-local-v1',AUD='mitsoeservices-accounts-scheduler-v1';
 const signEnvelope=envelope=>sign(null,Buffer.from(envelope),createPrivateKey({key:Buffer.from(process.env.WORKER_JOB_PRIVATE_KEY||'','base64'),format:'der',type:'pkcs8'})).toString('base64url');
-export function createAccountScheduleHandler({workers=pilotStore,settings=settingsStore,store=pointerStore,loadPolicy=policy.loadPolicy,reports=reportStore,now=()=>Date.now(),uuid=randomUUID,signTicket=signEnvelope,verifyTicket=(e,s)=>verify(null,Buffer.from(e),createPublicKey(createPrivateKey({key:Buffer.from(process.env.WORKER_JOB_PRIVATE_KEY||'','base64'),format:'der',type:'pkcs8'})),Buffer.from(s,'base64url'))}={}){
+export function createAccountScheduleHandler({workers=pilotStore,settings=settingsStore,store=pointerStore,loadPolicy=policy.loadPolicy,reports=reportStore,now=()=>Date.now(),uuid=randomUUID,signTicket=signEnvelope,notification=pendingAccountNotification,verifyTicket=(e,s)=>verify(null,Buffer.from(e),createPublicKey(createPrivateKey({key:Buffer.from(process.env.WORKER_JOB_PRIVATE_KEY||'','base64'),format:'der',type:'pkcs8'})),Buffer.from(s,'base64url'))}={}){
  return async event=>{
+  const notice=async()=>{try{return {notification:await notification(await reports())};}catch{return {notification:null,notification_unavailable:true};}};
   const reply=(statusCode,data)=>({statusCode,headers:{...access.noStore,'Content-Type':'application/json'},body:JSON.stringify(data)});
   if(event.httpMethod!=='POST')return reply(401,{error:'A registered account computer is required.'});
   try{
@@ -34,7 +36,7 @@ export function createAccountScheduleHandler({workers=pilotStore,settings=settin
     if(!['running','succeeded'].includes(job.status))return reply(409,{error:'This account refresh is no longer running.'});
     const result=await publishAccountRefresh({s:await reports(),owner:OWNER,body:{...message.ticket,result:message.result},now,verifyTicket,deviceId:device.id});
     if(result.statusCode===200)await state.setJSON('account-scheduled-active:'+OWNER,{...job,status:'succeeded',finished_at:new Date(now()).toISOString(),accounts:result.data.accounts},{onlyIfMatch:lease.etag});
-    return reply(result.statusCode,result.data);
+    return reply(result.statusCode,result.statusCode===200?{...result.data,...(await notice())}:result.data);
    }
    const cfg=await settings(),catalogue=await cfg.get('catalogue',{type:'json'}),report=catalogue?.reports?.find(r=>r.id==='balances'),saved=await cfg.get('preferences:'+OWNER,{type:'json'});
    if(!report||report.scheduled_transport!==TRANSPORT||report.enabled===false||report.retired===true||saved?.owner!==OWNER)return reply(200,{state:'disabled',due:false});
@@ -44,7 +46,7 @@ export function createAccountScheduleHandler({workers=pilotStore,settings=settin
    const eligible=window&&Date.parse(window)>=Date.parse(device.schedule_from||device.created_at),fresh=eligible&&head?.data?.result?.view==='all'&&Date.parse(head.data.result.retrieved)>=Date.parse(window),due=!!eligible&&!fresh;
    let nextDue=due?window:null;
    if(!nextDue)for(let days=1;days<=35;days++){const candidate=dueWindow(pref,prefs.timezone,new Date(now()+days*86400000),true);if(candidate&&Date.parse(candidate)>now()&&Date.parse(candidate)>=Date.parse(device.schedule_from||device.created_at)){nextDue=candidate;break;}}
-   const summary={state:due?'due':'not-due',due,next_due:nextDue,timezone:prefs.timezone,schedule:pref,authorization_expires:device.expires_at};
+   const summary={state:due?'due':'not-due',due,next_due:nextDue,timezone:prefs.timezone,schedule:pref,authorization_expires:device.expires_at,...(await notice())};
    if(!due||message.action==='status')return reply(200,summary);
    // Without catch-up, only the first scheduled check-in window is eligible.
    if(!prefs.catchup&&now()-Date.parse(window)>16*60000)return reply(200,{...summary,state:'missed',due:false});

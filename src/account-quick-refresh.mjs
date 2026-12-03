@@ -1,5 +1,6 @@
 import {sign,verify,createPrivateKey,createPublicKey} from 'node:crypto';
 import access from './access.cjs';
+import {prepareAccountAlert,markAccountAlertPublished} from './account-change-alerts.mjs';
 import {reportStore,normalizeReport} from './published-report.mjs';
 const AUD='mitsoeservices-account-refresh-v1';
 function privateKey(){return createPrivateKey({key:Buffer.from(process.env.WORKER_JOB_PRIVATE_KEY||'','base64'),format:'der',type:'pkcs8'});}
@@ -26,7 +27,9 @@ export async function publishAccountRefresh({s,owner,body,now,verifyTicket,devic
   const result=normalizeReport(raw);if(Date.parse(result.retrieved)<claims.issued_at-60000)return outcome(400,{error:'The refreshed report is stale.'});
   result.issues.push('Existing spending estimates retained unchanged; their original estimate as-of date still applies.');
   const published_at=new Date(now()).toISOString(),payload={schema:1,published_at,published_by:owner,published_via:deviceId?'scheduled-preserving-estimates':'one-click-preserving-estimates',...(deviceId?{automatic_job:claims.nonce,automatic_window:claims.automatic_window}:{}),estimates_preserved_from:{retrieved:claims.source_retrieved,estimate_as_of:claims.proration?.as_of},result};
+  const alert=await prepareAccountAlert({store:s,current:current.data,result,id:claims.nonce,publishedAt:published_at});if(alert)payload.account_alert=alert;
   const saved=await s.setJSON('latest',payload,{onlyIfMatch:claims.source_etag});if(!saved.modified)return outcome(409,{error:'Another administrator published a report. Your refresh did not overwrite it.'});
+  await markAccountAlertPublished(s,alert);
   return outcome(200,{published_at,period:result.period,accounts:result.rows.length,estimates_preserved:true});
 }
 export function createQuickRefreshHandler({authorize=access.authorize,store=reportStore,now=()=>Date.now(),signTicket=value=>sign(null,Buffer.from(value),privateKey()).toString('base64url'),verifyTicket=(value,sig)=>verify(null,Buffer.from(value),createPublicKey(privateKey()),Buffer.from(sig,'base64url'))}={}){return async event=>{

@@ -1,4 +1,4 @@
-"""Monthly balances and commitments; reuse the estimate-preserving refresh."""
+"""Scheduled balances and commitments; reuse the estimate-preserving refresh."""
 import json,os,sys
 from datetime import datetime,timezone
 from pathlib import Path
@@ -11,11 +11,19 @@ STATE_FILE=ROOT/'.runtime/account-schedule-state.json'
 API='https://mitsoeservices.netlify.app/.netlify/functions/account-schedule'
 AUD='mitsoeservices-accounts-scheduler-v1'
 
-def process(controller,network=network_available,extract=None):
+def process(controller,network=network_available,extract=None,notifier=None):
+    if notifier is None:
+        from account_alert_email import notify
+        notifier=notify
+    def mail(notification,unavailable=False):
+        if unavailable:return {'state':'failed','error_type':'NotificationMetadataUnavailable'}
+        try:return notifier(notification)
+        except Exception as error:return {'state':'failed','error_type':type(error).__name__}
     status,_=controller.call('status')
-    if not status.get('due'):return status
+    email=mail(status.get('notification'),status.get('notification_unavailable'))
+    if not status.get('due'):return {**status,'email_alert':email}
     response,nonce=controller.call('poll',network())
-    if response.get('state')!='start':return response
+    if response.get('state')!='start':return {**response,'email_alert':email}
     ticket=response['ticket']
     try:
         if extract is None:
@@ -24,7 +32,7 @@ def process(controller,network=network_available,extract=None):
         result=extract({**ticket,'nonce':nonce})
         published,_=controller.call('publish',ticket=ticket,result=result)
         if published.get('estimates_preserved') is not True:raise ValueError('Estimate preservation was not confirmed.')
-        return {'state':'succeeded','accounts':published.get('accounts'),'period':published.get('period'),'published_at':published.get('published_at'),'estimates_preserved':True}
+        return {'state':'succeeded','accounts':published.get('accounts'),'period':published.get('period'),'published_at':published.get('published_at'),'estimates_preserved':True,'email_alert':mail(published.get('notification'),published.get('notification_unavailable'))}
     except Exception:
         try:controller.call('failed',ticket=ticket)
         except Exception:pass
@@ -52,6 +60,6 @@ def main():
         state.update(state='credentials-required' if code in (1017,28000,28001) else 'unavailable',error_type=type(error).__name__,oracle_code=code)
         if worker_tools.SECRET.exists():state['credentials_version']=str(worker_tools.SECRET.stat().st_mtime_ns)
     STATE_FILE.parent.mkdir(exist_ok=True);STATE_FILE.write_text(json.dumps(state,indent=2),encoding='utf-8')
-    return 1 if state['state'] in ('failed','unavailable','needs-attention','credentials-required') else 0
+    return 1 if state['state'] in ('failed','unavailable','needs-attention','credentials-required') or state.get('email_alert',{}).get('state')=='failed' else 0
 
 if __name__=='__main__':sys.exit(main())
