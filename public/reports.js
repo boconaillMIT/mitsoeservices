@@ -1,3 +1,4 @@
+import {appendPaymentGroups} from './report-payments.mjs';
 import {expectedIncomeCell,loadExpectedIncome,reportForPublication} from './report-expected-income.mjs';
 import {comparisonAmount,balanceDelta,comparisonSummary,comparisonTotals} from './report-comparison.mjs';
 import {reportRecordLink,reportFundingCell,publishReportFunding} from './report-links.mjs';
@@ -117,16 +118,8 @@ import {reportRecordLink,reportFundingCell,publishReportFunding} from './report-
       tr.append(element('td',money(row.balance)),reportFundingCell(document,row,money),expectedIncomeCell(document,row,money,{canEdit:result.can_edit_expected_income,fy:result.expected_income_fy,onSaved:()=>render(result)}));for (const value of [comparisonAmount(row),balanceDelta(row),row.projected,row.estimate,row.after]) tr.append(element('td',money(value)));
       const review=element('td');
       if (row.issues.length) review.append(element('p',row.issues.join('; ')));
-      if (row.details.length) {
-        const details=element('details'); details.append(element('summary',`${row.details.length} payment allocations`));
-        details.append(element('p',`FY27 actual: ${money(row.actual)} (not deducted again)`));
-        const list=element('ul');
-        for (const d of row.details) {
-          const item=element('li'),link=reportRecordLink(document,'payment',d.payment,`Payment ${d.payment}`);
-          item.append(link,document.createTextNode(` · ${d.commitment} · ${d.status} · ${money(d.amount)}`)); list.append(item);
-        }
-        details.append(list); review.append(details);
-      } else if (!row.issues.length) review.append(element('small','No allocated FY27 payments'));
+      appendPaymentGroups(document,review,row,money);
+      if (!row.details.length && !row.issues.length) review.append(element('small','No allocated FY27 payments'));
       tr.append(review); $('rows').append(tr);
     }
     const complete = result.rows.every(r=>r.after!==null);
@@ -149,7 +142,7 @@ import {reportRecordLink,reportFundingCell,publishReportFunding} from './report-
   }));
   $('export').addEventListener('click', () => operation($('export'), async () => {
     const quote=v=>'\"'+String(v??'').replaceAll('\"','\"\"')+'\"',safe=v=>/^[=+@-]/.test(String(v??''))?"'"+v:v;
-    const csv=[['Cost object','Account name','Balance','FY27 income / funding (net)','Expected additional income','Prior-year balance','Balance delta','FY27 commitments','FY27 estimate','After projections'],...latestResult.rows.map(r=>[r.key,safe(r.name),r.balance,r.funding?.total??null,r.expected_income,comparisonAmount(r),balanceDelta(r),r.projected,r.estimate,r.after])].map(row=>row.map(quote).join(',')).join('\r\n');
+    const csv=[['Cost object','Account name','Balance','FY27 income / funding (net)','Expected additional income','Prior-year balance','Balance delta','FY27 outstanding commitments','FY27 estimate','After projections'],...latestResult.rows.map(r=>[r.key,safe(r.name),r.balance,r.funding?.total??null,r.expected_income,comparisonAmount(r),balanceDelta(r),r.projected,r.estimate,r.after])].map(row=>row.map(quote).join(',')).join('\r\n');
     const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
     const link=element('a'); link.href=url; link.download='FY27-account-outlook.csv'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   }));

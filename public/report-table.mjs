@@ -7,7 +7,7 @@ export const reportColumns=[
  {label:'Expected additional income',numeric:true,value:r=>r.expected_income??null},
  {label:'Prior-year balance',numeric:true,comparison:true,value:comparisonAmount},
  {label:'Balance delta',numeric:true,comparison:true,value:balanceDelta},
- {label:'FY27 commitments',numeric:true,value:r=>r.projected},
+ {label:'FY27 outstanding commitments',numeric:true,value:r=>r.projected},
  {label:'FY27 estimate',numeric:true,value:r=>r.estimate},
  {label:'After projections',numeric:true,value:r=>r.after},
  {label:'Details / Review',value:r=>[...(r.issues||[]),...(r.details||[]).map(d=>`Payment ${d.payment} · ${d.commitment} · ${d.status} · ${d.amount}`)].join('; ')}
@@ -39,7 +39,7 @@ export function installReportTable(table,onChange){
  const updateSort=()=>headings.forEach((th,i)=>th.setAttribute('aria-sort',state.sort?.index===i?(state.sort.direction==='asc'?'ascending':'descending'):'none'));
  expand.addEventListener('click',()=>{const collapsed=wrap.classList.toggle('report-comparison-collapsed');expand.textContent=collapsed?'Show prior-year comparison':'Hide prior-year comparison';expand.setAttribute('aria-expanded',String(!collapsed));if(collapsed){for(const [i,c]of reportColumns.entries())if(c.comparison){delete state.filters[i];for(const input of headings[i].querySelectorAll('input'))input.value='';if(state.sort?.index===i)state.sort=null;}updateSort();onChange();}applyComparison();});
  headings.forEach((th,i)=>{
-  const c=reportColumns[i];if(!c)return;const button=doc.createElement('button');button.type='button';button.className='report-column-sort';button.textContent=th.textContent;button.title='Sort by '+c.label;th.replaceChildren(button);th.scope='col';
+  const c=reportColumns[i];if(!c)return;const button=doc.createElement('button');button.type='button';button.className='report-column-sort';button.textContent=c.label;button.title='Sort by '+c.label;th.replaceChildren(button);th.scope='col';
   button.addEventListener('click',()=>{state.sort={index:i,direction:state.sort?.index===i&&state.sort.direction==='asc'?'desc':'asc'};updateSort();onChange();});
   const controls=doc.createElement('div');controls.className='report-column-filters';
   for(const key of c.numeric?['min','max']:['text']){const input=doc.createElement('input');input.type=c.numeric?'number':'search';if(c.numeric)input.step='any';input.placeholder=key==='text'?'Filter…':key==='min'?'Min $':'Max $';input.setAttribute('aria-label',(key==='text'?'Filter ':key==='min'?'Minimum ':'Maximum ')+c.label);input.addEventListener('input',()=>{state.filters[i]??={};state.filters[i][key]=input.value;onChange();});controls.append(input);}
