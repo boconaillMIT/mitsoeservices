@@ -10,7 +10,7 @@ export function setupReportWorkspace({doc=document,getResult,openNotes,money,onI
  const panels=node(doc,'div');panels.id='report-task-panels';overview.after(panels);overview.before(doc.getElementById('published-status'));
  const entries=new Map();let active=null;
  function add(id,title,description,action){
-  const card=node(doc,'article'),button=node(doc,'button',title),caption=node(doc,'p',description);card.className='report-task-card';button.type='button';card.append(button,caption);(id==='download'||id==='refresh'?utilities:grid).append(card);
+  const card=node(doc,'article'),button=node(doc,'button',title),caption=node(doc,'p',description);card.className='report-task-card';button.type='button';card.append(button,caption);(['download','refresh','about'].includes(id)?utilities:grid).append(card);
   const entry={id,card,button,caption};entries.set(id,entry);
   if(action){button.addEventListener('click',action);return entry;}
   const panel=node(doc,'section'),bar=node(doc,'div'),h=node(doc,'h2',title),back=node(doc,'button','Back to overview');bar.className='report-panel-heading';panel.id='report-panel-'+id;panel.className='report-task-panel';panel.hidden=true;h.tabIndex=-1;h.id=panel.id+'-title';panel.setAttribute('aria-labelledby',h.id);back.type='button';bar.append(h,back);panel.append(bar);panels.append(panel);Object.assign(entry,{panel,heading:h});button.setAttribute('aria-controls',panel.id);button.setAttribute('aria-expanded','false');
