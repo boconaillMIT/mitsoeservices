@@ -19,3 +19,5 @@
 .expected-income-dialog{max-width:560px;width:calc(100% - 48px);border:1px solid #899780;border-radius:10px;padding:24px;box-sizing:border-box}
 .expected-income-dialog::backdrop{background:#0006}
 .expected-income-dialog input,.expected-income-dialog textarea{box-sizing:border-box}.expected-income-dialog button{margin-top:16px}
+
+.account-suggestions textarea{display:block;width:100%;max-width:100%;box-sizing:border-box}.account-suggestions form{display:grid;gap:.8rem}.account-suggestions button{width:fit-content}.account-suggestions article{border-top:1px solid #d8dfe5;padding:1rem 0}.account-suggestions p{white-space:pre-wrap;overflow-wrap:anywhere}.account-suggestions input[type=checkbox]{width:auto}.account-suggestions h3 button{text-align:left;white-space:normal}
