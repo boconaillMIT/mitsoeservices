@@ -9,11 +9,11 @@ export function schoolSuggestionSource(result,view='all'){
  };
 }
 
-export function setupSchoolSuggestions({getResult,getView,doc=document}){
+export function setupSchoolSuggestions({getResult,getView,onAccount,doc=document}){
  return setupAccountSuggestions({doc,unit:'school',unitLabel:'SoE',controllerLabel:'School',anchorId:'published-status',referenceLabel:'QuickBase account guidance',
   introText:'Describe the purpose, who benefits and any relevant program. Potential matches use QuickBase fund descriptions, restrictions, explanatory notes and account names. Suggestions follow the selected account view; check fund terms before charging.',
   getData:()=>schoolSuggestionSource(getResult(),getView()).data,
   getReference:()=>schoolSuggestionSource(getResult(),getView()).reference,
-  openAccount:key=>{const row=getResult()?.rows.find(r=>r.key===key);if(/^[1-9]\d*$/.test(String(row?.account_record_id||'')))location.assign('/soe-hq/account-review/'+row.account_record_id);}
+  openAccount:key=>{if(onAccount)return onAccount(key);const row=getResult()?.rows.find(r=>r.key===key);if(/^[1-9]\d*$/.test(String(row?.account_record_id||'')))location.assign('/soe-hq/account-review/'+row.account_record_id);}
  });
 }
