@@ -51,8 +51,9 @@ test('unknown amounts sort last in either direction and CSV never invents zero a
  assert.equal(commitmentSummary(rows).missing,1);assert.match(processorCsv([rows[2]]),/"","0","1000"/);
 });
 test('new menu and page retain administrator scope and resource visibility',async()=>{
- for(const path of ['/soe-hq/commitments-processor','/.netlify/functions/commitments-processor','/.netlify/functions/commitments-processor-page'])assert.equal(features.featureFor({path}),'commitments');
- assert.doesNotMatch(navigation.mainNavigation({schoolAccess:true,schoolAdmin:false}),/Commitments processor/);assert.match(navigation.mainNavigation({schoolAdmin:true}),/Commitments processor/);assert.doesNotMatch(navigation.mainNavigation({schoolAdmin:true,visibility:{features:{commitments:false}}}),/Commitments processor/);
+ assert.equal(features.featureFor({path:'/soe-hq/commitments'}),'commitments');
+ for(const path of ['/soe-hq/commitments-processor','/.netlify/functions/commitments-processor','/.netlify/functions/commitments-processor-page'])assert.equal(features.featureFor({path}),null);
+ assert.doesNotMatch(navigation.mainNavigation({schoolAccess:true,schoolAdmin:false}),/Commitments processor/);assert.match(navigation.mainNavigation({schoolAdmin:true}),/Commitments processor/);assert.match(navigation.mainNavigation({schoolAdmin:true,visibility:{features:{commitments:false}}}),/Commitments processor/);
  const page=await createProcessorPage(allow)({httpMethod:'GET'});assert.equal(page.statusCode,200);assert.match(page.body,/cp-recipient/);assert.match(page.body,/cp-payment-year/);
  const unauthorized=await createProcessorPage(async()=>({statusCode:401}))({httpMethod:'GET'});assert.equal(unauthorized.statusCode,302);assert.match(unauthorized.headers.Location,/commitments-processor/);
 });

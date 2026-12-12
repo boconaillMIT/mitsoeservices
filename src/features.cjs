@@ -12,7 +12,7 @@ function featureFor(event){
  const p=event.path||'',q=event.queryStringParameters||{},page=q.page||p;
  if(/\/aeroastro-(?:finance|warehouse)$/.test(p)||/^\/units\/aeroastro\/finance(?:\/|$)/.test(p))return 'aeroastro-finance';
  if(/(?:^|\/)(?:account-review|account-review-page)$/.test(p)||/\/account-review(?:\/\d+)?\/?$/.test(p))return 'account-review';
- if(/(?:^|\/)(?:unit-commitments|unit-commitments-page|commitments-processor|commitments-processor-page)$/.test(p)||/\/commitments(?:\/closed)?\/?$/.test(p))return 'commitments';
+ if(/(?:^|\/)(?:unit-commitments|unit-commitments-page)$/.test(p)||/\/commitments(?:\/closed)?\/?$/.test(p))return 'commitments';
  if(/(?:^|\/)(?:unit-data|wallet-categories)$/.test(p)||/\/wallet\/?$/.test(p)||/\/wallets\//.test(p)||p==='/soe-wallet'||/\/unit-page$/.test(p)&&(q.section==='wallet'||q.unit==='school'&&!q.section))return 'wallets';
  if(/(?:^|\/)(?:nimbus-data|nimbus-page)$/.test(p)||/\/nimbus\/?$/.test(page)||/\/worker-pilot(?:-page)?$/.test(p)&&q.report==='nimbus')return 'nimbus';
  if(/(?:^|\/)(?:account-inventory|account-inventory-page)$/.test(p)||/\/account-list\/?$/.test(p)||/\/worker-pilot(?:-page)?$/.test(p)&&q.report==='account-inventory')return 'account-inventory';

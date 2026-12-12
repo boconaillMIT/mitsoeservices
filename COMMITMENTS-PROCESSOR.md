@@ -1,7 +1,7 @@
 # Commitments processor
 
 Route: `/soe-hq/commitments-processor`. Data: `/.netlify/functions/commitments-processor`.
-Both require school-wide administrator access and respect the existing commitments visibility flag. No new grants are created. The menu and SoE HQ card link to the new page; existing unit-specific commitment pages remain available.
+Both require school-wide administrator access. The processor is separate from the older Unit commitments & payments visibility switch, so hiding that report does not hide this administrator tool. No grants or visibility settings are changed. The menu and SoE HQ card link to the processor; existing unit-specific commitment pages retain their previous visibility rules.
 
 The list reads every record in QuickBase commitments `bs2metn5i` and linked payments `bs2mgyyvx` directly. It includes closed records, pending records, incoming records and records without a mapped department. Reads paginate, reject duplicate/incomplete results and recheck record identities and modification times before returning data. No partial result is presented as complete.
 
