@@ -64,3 +64,10 @@ test('payment handoff uses fixed MIT forms without session identifiers or financ
  assert.throws(()=>paymentPreparation({...c,payments:c.payments.map(p=>({...p,status:'Actual'}))},'11'),/no longer Projected/);
  assert.throws(()=>paymentPreparation({...c,status:'Closed'}),/Active or Pending/);assert.throws(()=>paymentPreparation({...c,direction:'Incoming'}),/outgoing/);
 });
+
+
+test('default view hides Closed statuses but keeps zero-balance Active and Pending commitments',()=>{
+ const base=sample()[0],rows=[{...base,id:'1',remaining:0,status:'Active'},{...base,id:'2',remaining:0,status:'Pending'},{...base,id:'3',remaining:0,status:'Closed'},{...base,id:'4',remaining:100,status:'Closed - canceled'},{...base,id:'5',remaining:null,status:'Active'}];
+ const visible=filterCommitments(rows);assert.deepEqual(visible.map(r=>r.id),['1','2','5']);assert.equal(commitmentSummary(visible).count,3);assert.equal(processorCsv(visible).split('\r\n').length,4);
+ assert.equal(filterCommitments(rows,{status:''}).length,5);assert.equal(filterCommitments(rows,{status:'Closed'}).length,1);assert.equal(filterCommitments(rows,{status:'not-closed',payment_year:2027}).length,3);
+});

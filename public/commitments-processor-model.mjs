@@ -10,14 +10,16 @@ export function paymentPreparation(commitment,paymentId=''){
 const selectedPayments=(row,year)=>row.payments.filter(p=>!year||p.year===Number(year));
 export function filterCommitments(rows,filters={},sort={key:'title',direction:'asc'}){
  const q=String(filters.search||'').trim().toLocaleLowerCase(),recipient=String(filters.recipient||'').trim().toLocaleLowerCase();
+ const status=filters.status??'not-closed';
  const found=rows.filter(r=>{
+  if(status==='not-closed'&&/^closed\b/i.test(r.status))return false;
   if(q&&![r.id,r.title,r.recipient,r.department,r.category,...r.payments.flatMap(p=>[p.reference,p.description,...p.from.map(s=>s.account),...p.to])].some(v=>String(v??'').toLocaleLowerCase().includes(q)))return false;
   if(recipient&&!r.recipient.toLocaleLowerCase().includes(recipient))return false;
   if(filters.department&&r.department!==filters.department)return false;
   if(filters.start_year&&r.start_year!==Number(filters.start_year))return false;
   if(filters.payment_year&&!selectedPayments(r,filters.payment_year).length)return false;
-  if(filters.status==='open'&&!['Active','Pending'].includes(r.status))return false;
-  if(filters.status&&filters.status!=='open'&&r.status!==filters.status)return false;
+  if(status==='open'&&!['Active','Pending'].includes(r.status))return false;
+  if(status&&status!=='open'&&status!=='not-closed'&&r.status!==status)return false;
   if(filters.direction&&r.direction!==filters.direction)return false;
   const amount=r[filters.amount_basis||'total'];
   for(const key of ['min','max'])if(filters[key]!==''&&filters[key]!==undefined){const n=Number(filters[key]);if(!Number.isFinite(n)||amount===null||key==='min'&&amount<n||key==='max'&&amount>n)return false;}

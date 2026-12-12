@@ -4,6 +4,7 @@ const $=id=>document.getElementById(id),el=(tag,value)=>{const n=document.create
 const money=v=>v===null?'Not entered':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(v);
 let data=null,matching=[],page=1,generation=0,sort={key:'total',direction:'desc'},preparing=null,selectedSource=null,suggestions=null;
 const ids={search:'cp-search',recipient:'cp-recipient',department:'cp-department',payment_year:'cp-payment-year',start_year:'cp-start-year',status:'cp-source-status',direction:'cp-direction',amount_basis:'cp-amount-basis',min:'cp-min',max:'cp-max'};
+$('cp-source-status').append(new Option('Not closed (default)','not-closed'));$('cp-source-status').value='not-closed';
 const filters=()=>Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,$(id).value]));
 function link(text,url){const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
 function fieldCell(text,numeric=false){const td=el('td',text);if(numeric)td.className='cp-money';return td;}
@@ -47,7 +48,7 @@ async function load(){
   const result=await response.json();if(run!==generation)return;if(!Array.isArray(result.commitments)||!result.checked_at)throw Error('The commitments response is incomplete.');data=result;
   const unique=key=>[...new Set(result.commitments.map(c=>c[key]).filter(v=>v!==null&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
   populate('cp-department',unique('department'),'All DLCs');populate('cp-start-year',unique('start_year').reverse(),'All start years');populate('cp-payment-year',[...new Set(result.commitments.flatMap(c=>c.payments.map(p=>p.year)).filter(Boolean))].sort((a,b)=>b-a),'All payment years');
-  const status=$('cp-source-status').value;populate('cp-source-status',unique('status'),'All statuses');$('cp-source-status').append(new Option('Active + Pending','open'));$('cp-source-status').value=status;
+  const status=$('cp-source-status').value;populate('cp-source-status',unique('status'),'All statuses');$('cp-source-status').append(new Option('Not closed (default)','not-closed'),new Option('Active + Pending','open'));$('cp-source-status').value=status;
   $('cp-checked').textContent='QuickBase checked '+new Date(result.checked_at).toLocaleString('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'})+' ET. Refresh to load subsequent changes.';
   $('cp-status').textContent=`${result.commitments.length} commitments loaded. All statuses and directions are available.`;page=1;render();
  }catch(e){if(run===generation){$('cp-status').textContent=e.name==='TimeoutError'?'QuickBase took too long to respond. Use Refresh to retry.':e.message;$('cp-status').className='cp-error';}}
@@ -73,7 +74,7 @@ $('cp-copy-preparation').onclick=async()=>{try{await navigator.clipboard.writeTe
 $('cp-filters').addEventListener('submit',e=>e.preventDefault());for(const id of Object.values(ids))$(id).addEventListener('input',()=>{page=1;render();});
 for(const button of document.querySelectorAll('[data-sort]'))button.addEventListener('click',()=>{sort={key:button.dataset.sort,direction:sort.key===button.dataset.sort&&sort.direction==='asc'?'desc':'asc'};page=1;render();});
 $('cp-prev').onclick=()=>{page--;render();};$('cp-next').onclick=()=>{page++;render();};$('cp-refresh').onclick=load;
-$('cp-clear').onclick=()=>{for(const [key,id] of Object.entries(ids))$(id).value=key==='amount_basis'?'total':'';sort={key:'total',direction:'desc'};page=1;render();};
+$('cp-clear').onclick=()=>{for(const [key,id] of Object.entries(ids))$(id).value=key==='amount_basis'?'total':key==='status'?'not-closed':'';sort={key:'total',direction:'desc'};page=1;render();};
 $('cp-export').onclick=()=>{const url=URL.createObjectURL(new Blob([processorCsv(matching,$('cp-payment-year').value)],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=url;a.download='SoE-commitments.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 suggestions=setupCommitmentSuggestions({onSelected:account=>{if(!preparing)return;selectedSource=account;updatePreparation();}});
 load();
