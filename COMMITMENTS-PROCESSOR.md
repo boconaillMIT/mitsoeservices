@@ -1,0 +1,22 @@
+# Commitments processor
+
+Route: `/soe-hq/commitments-processor`. Data: `/.netlify/functions/commitments-processor`.
+Both require school-wide administrator access and respect the existing commitments visibility flag. No new grants are created. The menu and SoE HQ card link to the new page; existing unit-specific commitment pages remain available.
+
+The list reads every record in QuickBase commitments `bs2metn5i` and linked payments `bs2mgyyvx` directly. It includes closed records, pending records, incoming records and records without a mapped department. Reads paginate, reject duplicate/incomplete results and recheck record identities and modification times before returning data. No partial result is presented as complete.
+
+The user's “vendor” request means **DLC or commitment person**. DLC is commitment field 12 (Department); person is field 28 (Commitment Person). There is no inferred vendor identity. Other commitment fields are 3 (ID), 2 (modified), 6 (start FY), 11 (total committed), 14 (name), 16 (type), 26 (status), 30 (years), 31 (direction), 42/13 (category).
+
+Payment fields: 42 relates the commitment; 25 is payment FY; 24 is status; 11 is date; 13 is method; 14 is document reference; 15 is description. Source accounts/amounts are 10/12, 30/35 and 31/34. Destination accounts/amounts are 26/36, 32/37 and 33/38. Private commitment and payment note fields are not included in this list. Records without a valid parent are counted separately and never guessed onto another commitment.
+
+Paid is the sum of **Actual** payments across all years. Remaining is recorded total minus Actual, without subtracting Projected a second time. Scheduled is Projected only; Cancelled and cleanup payments are excluded. Missing amounts stay unknown, and a payment with an unknown status prevents an assumed paid/remaining total. Closed-record remaining figures are historical arithmetic, not an assertion that a closed obligation is payable. Incoming and outgoing totals are separate.
+
+Search and filters cover commitment text, DLC, person, source/destination account and reference; commitment start FY and payment FY are separate filters. Numeric amount ranges, sortable columns, 50-row pagination and CSV operate on all matching records. Payment-year filtering does not apportion the original multi-year commitment. CSV guards text against spreadsheet formula execution.
+
+## Payment handoff
+
+Active/Pending outgoing commitments offer **Prepare JV / BTr**. This refreshes QuickBase before preparing the details. An existing payment must still be Projected; Actual payments cannot be selected for repayment. A new-payment preparation deliberately leaves unknown amounts/accounts blank rather than assuming the full remaining commitment is the next payment.
+
+The handoff assembles payment details for copying and opens the existing MIT forms. The Atlas URL excludes the supplied temporary session identifier. No financial data or authentication material is put into a form URL. This version does not prefill across origins, submit a financial transaction, create a payment or mark a payment Actual. The user completes submission in MIT. Browser sign-in, supported form-prefill methods and any later QuickBase writeback require verification with the user at their PC.
+
+Tests use fictional records only. The read-only live preflight verified 509 commitments and 792 linked payments on December 12, 2026. Real records and schema snapshots remain under ignored `.runtime/`.
