@@ -1,7 +1,8 @@
 import {filterCommitments,commitmentSummary,paymentSum,processorCsv,paymentPreparation,mitPaymentForms} from './commitments-processor-model.mjs';
+import {setupCommitmentSuggestions,proposedSource} from './commitment-account-suggestions.mjs';
 const $=id=>document.getElementById(id),el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n;};
 const money=v=>v===null?'Not entered':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(v);
-let data=null,matching=[],page=1,generation=0,sort={key:'total',direction:'desc'},preparing=null;
+let data=null,matching=[],page=1,generation=0,sort={key:'total',direction:'desc'},preparing=null,selectedSource=null,suggestions=null;
 const ids={search:'cp-search',recipient:'cp-recipient',department:'cp-department',payment_year:'cp-payment-year',start_year:'cp-start-year',status:'cp-source-status',direction:'cp-direction',amount_basis:'cp-amount-basis',min:'cp-min',max:'cp-max'};
 const filters=()=>Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,$(id).value]));
 function link(text,url){const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
@@ -40,7 +41,7 @@ function render(){
 }
 function populate(id,values,label){const select=$(id),prior=select.value;select.replaceChildren(new Option(label,''),...values.map(v=>new Option(String(v),String(v))));if(values.map(String).includes(prior))select.value=prior;}
 async function load(){
- const run=++generation;data=null;matching=[];preparing=null;$('cp-preparation').hidden=true;$('cp-refresh').disabled=true;$('cp-export').disabled=true;$('cp-prev').disabled=true;$('cp-next').disabled=true;$('cp-status').className='';$('cp-status').textContent='Loading commitments from QuickBase…';$('cp-checked').textContent='';$('cp-rows').replaceChildren();$('cp-summary').replaceChildren();$('cp-results-title').textContent='Commitments';$('cp-page').textContent='';$('cp-review').textContent='';
+ const run=++generation;data=null;matching=[];preparing=null;selectedSource=null;suggestions?.reset();$('cp-preparation').hidden=true;$('cp-refresh').disabled=true;$('cp-export').disabled=true;$('cp-prev').disabled=true;$('cp-next').disabled=true;$('cp-status').className='';$('cp-status').textContent='Loading commitments from QuickBase…';$('cp-checked').textContent='';$('cp-rows').replaceChildren();$('cp-summary').replaceChildren();$('cp-results-title').textContent='Commitments';$('cp-page').textContent='';$('cp-review').textContent='';
  try{
   const response=await fetch('/.netlify/functions/commitments-processor',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(90000)});if(!response.ok)throw Error(response.status===401?'Please sign in again.':response.status===403?'This page requires SoE administrator access.':'QuickBase commitments are unavailable. Use Refresh to retry.');
   const result=await response.json();if(run!==generation)return;if(!Array.isArray(result.commitments)||!result.checked_at)throw Error('The commitments response is incomplete.');data=result;
@@ -53,9 +54,9 @@ async function load(){
  finally{if(run===generation)$('cp-refresh').disabled=false;}
 }
 function updatePreparation(){
- const p=paymentPreparation(preparing,$('cp-preparation-payment').value);
+ const recorded=paymentPreparation(preparing,$('cp-preparation-payment').value),p=selectedSource?proposedSource(recorded,selectedSource):recorded;
  $('cp-preparation-text').value=[`Commitment #${p.commitment_id}: ${p.title}`,`DLC: ${p.department||'Not entered'}`,`Commitment person: ${p.recipient||'Not entered'}`,p.payment_id?`QuickBase payment #${p.payment_id} — Projected`:'New payment — enter amount and accounts in MIT',`Fiscal year: ${p.year?'FY'+String(p.year).slice(-2):'Not entered'}`,`Amount: ${money(p.amount)}`,`From: ${p.from.map(s=>`${s.account||'Unassigned'} — ${money(s.amount)}`).join('; ')||'Not entered'}`,`To: ${p.to_splits.length?p.to_splits.map(s=>`${s.account||'Unassigned'} — ${money(s.amount)}`).join('; '):p.to.join(', ')||'Not entered'}`,`Source record: ${p.source_url}`].join('\n');
- $('cp-preparation-status').textContent='Source checked just now. Copy these details into the MIT form.';
+ $('cp-preparation-status').textContent=selectedSource?'Proposed source account applied to this preparation only. QuickBase remains unchanged.':'Source checked just now. Copy these details into the MIT form.';
 }
 async function prepare(id){
  await load();if(!data)return;const current=data.commitments.find(c=>c.id===id);
@@ -63,15 +64,16 @@ async function prepare(id){
   $('cp-preparation-title').textContent='Prepare payment · '+(current.title||'#'+current.id);
   $('cp-preparation-context').textContent=`${current.department||'DLC not entered'} · Recorded total ${money(current.total)} · Paid ${money(current.paid)} · Remaining ${money(current.remaining)} (all years)`;
   $('cp-preparation-payment').replaceChildren(new Option('New payment — enter details in MIT',''),...current.payments.filter(p=>p.status==='Projected').map(p=>new Option(`#${p.id} · ${p.year?'FY'+String(p.year).slice(-2):'No FY'} · ${money(p.amount)} · ${p.type||'Type not entered'}`,p.id)));
-  $('cp-open-jv').href=mitPaymentForms.jv;$('cp-open-btr').href=mitPaymentForms.btr;updatePreparation();$('cp-preparation').hidden=false;$('cp-preparation').scrollIntoView({block:'start',behavior:'smooth'});
+  $('cp-open-jv').href=mitPaymentForms.jv;$('cp-open-btr').href=mitPaymentForms.btr;updatePreparation();$('cp-preparation').hidden=false;$('cp-preparation').scrollIntoView({block:'start',behavior:'smooth'});void suggestions.prepare(current);
  }catch(e){$('cp-status').textContent=e.message;}
 }
 $('cp-preparation-payment').onchange=updatePreparation;
-$('cp-close-preparation').onclick=()=>{$('cp-preparation').hidden=true;preparing=null;};
+$('cp-close-preparation').onclick=()=>{$('cp-preparation').hidden=true;preparing=null;selectedSource=null;suggestions.reset();};
 $('cp-copy-preparation').onclick=async()=>{try{await navigator.clipboard.writeText($('cp-preparation-text').value);$('cp-preparation-status').textContent='Payment details copied. Complete and submit in the MIT form.';}catch{$('cp-preparation-status').textContent='Select and copy the payment details above.';}};
 $('cp-filters').addEventListener('submit',e=>e.preventDefault());for(const id of Object.values(ids))$(id).addEventListener('input',()=>{page=1;render();});
 for(const button of document.querySelectorAll('[data-sort]'))button.addEventListener('click',()=>{sort={key:button.dataset.sort,direction:sort.key===button.dataset.sort&&sort.direction==='asc'?'desc':'asc'};page=1;render();});
 $('cp-prev').onclick=()=>{page--;render();};$('cp-next').onclick=()=>{page++;render();};$('cp-refresh').onclick=load;
 $('cp-clear').onclick=()=>{for(const [key,id] of Object.entries(ids))$(id).value=key==='amount_basis'?'total':'';sort={key:'total',direction:'desc'};page=1;render();};
 $('cp-export').onclick=()=>{const url=URL.createObjectURL(new Blob([processorCsv(matching,$('cp-payment-year').value)],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=url;a.download='SoE-commitments.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+suggestions=setupCommitmentSuggestions({onSelected:account=>{if(!preparing)return;selectedSource=account;updatePreparation();}});
 load();
