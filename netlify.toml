@@ -2,6 +2,12 @@
   publish = "public"
 
 [[redirects]]
+  from = "/soe-hq/commitments-processor"
+  to = "/.netlify/functions/commitments-processor-page"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/my-settings"
   to = "/.netlify/functions/my-settings"
   status = 200
