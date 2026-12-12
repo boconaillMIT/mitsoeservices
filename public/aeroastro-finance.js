@@ -1,4 +1,5 @@
-import {setupAccountSuggestions} from './aeroastro-account-suggestions.mjs';
+import {unitSuggestionFeedback} from './account-suggestion-notes.mjs';
+import {setupAccountSuggestions} from './account-suggestions.mjs';
 import {comparisonButton,comparisonRow,setupPersonComparison} from './aeroastro-person-comparison.mjs';
 import {accountChargesButton,setupAccountCharges} from './aeroastro-account-charges.mjs';
 import {loadAccountView,accountViewColumns} from './account-view-settings.mjs';
@@ -46,4 +47,4 @@ if(!people){setupAccountRefresh({getData:()=>data,reload:load,request});setupWar
 if(people)setupPersonnelRefresh({getData:()=>data,request,beforeOpen:async()=>{await privateController?.lock('Notebook locked for roster update. Save any private drafts before confirming a refresh.');}});
 if(people)load();else loadAccountView().then(view=>{advanced=view==='advanced';document.body.dataset.accountView=view;$('finance-view-description').innerHTML=(advanced?'Advanced':'Simple')+' account view · <a href="/my-settings">My settings</a>';$('finance-current-outlook').querySelector('h2').textContent=advanced?'Approximate outlook to June 30':'Account balances';columns=accountViewColumns(accountCols,advanced);$('finance-sort').innerHTML=sortColumns().map(([key,label])=>`<option value="${key}">${label}</option>`).join('');load();});
 
-if(!people)accountSuggestions=setupAccountSuggestions({getData:()=>data,getReference:()=>accountReference,openAccount:account=>{if(saving||!data?.rows.some(r=>r.account===account))return;if(selected!==account&&($('finance-note-text').value.trim()||$('finance-summer-exception').value!=='')){if(!confirm('Discard the unsaved note before opening another account?'))return;$('finance-note-text').value='';$('finance-note-source').value='';$('finance-summer-exception').value='';noteId=null;}showNotes(account);}});
+if(!people)accountSuggestions=setupAccountSuggestions({onFeedback:unitSuggestionFeedback({unit:'aeroastro',getData:()=>data,request,onChanged:account=>{render();if(selected===account)showNotes(account);}}),getData:()=>data,getReference:()=>accountReference,openAccount:account=>{if(saving||!data?.rows.some(r=>r.account===account))return;if(selected!==account&&($('finance-note-text').value.trim()||$('finance-summer-exception').value!=='')){if(!confirm('Discard the unsaved note before opening another account?'))return;$('finance-note-text').value='';$('finance-note-source').value='';$('finance-summer-exception').value='';noteId=null;}showNotes(account);}});

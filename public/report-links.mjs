@@ -3,7 +3,7 @@ const tables={account:'br2xvsvpw',payment:'bs2mgyyvx'};
 export async function loadReportAccountLinks(result,fetcher=fetch){
  const response=await fetcher('/.netlify/functions/report-account-links',{cache:'no-store',credentials:'same-origin'});if(!response.ok)throw Error('Account links unavailable');const data=await response.json();
  if(data.fy&&data.fy!=='FY'+result.period.slice(0,4))throw Error('The report fiscal year changed. Reload the page.');
- const values=new Map((data.accounts||[]).map(r=>[r.key,r]));for(const row of result.rows){const value=values.get(row.key);row.account_record_id=value?.recordId||null;row.account_guidance=value?.guidance||null;row.funding=value?.funding||null;applyExpectedIncome(row,value?.expected_income);}result.funding_as_of=data.funding_as_of;result.can_edit_expected_income=data.can_edit_expected_income===true;result.expected_income_fy=data.fy||'FY'+result.period.slice(0,4);
+ const values=new Map((data.accounts||[]).map(r=>[r.key,r]));for(const row of result.rows){const value=values.get(row.key);row.account_record_id=value?.recordId||null;row.account_guidance=value?.guidance||null;row.funding=value?.funding||null;applyExpectedIncome(row,value?.expected_income);}result.can_write_account_notes=data.can_write_account_notes===true;result.funding_as_of=data.funding_as_of;result.can_edit_expected_income=data.can_edit_expected_income===true;result.expected_income_fy=data.fy||'FY'+result.period.slice(0,4);
 }
 export async function publishReportFunding(result,fetcher=fetch){
  if(result.funding_method!=='net-new-funding-v1'||!result.funding_as_of)return false;

@@ -1,14 +1,7 @@
-import {setupAccountSuggestions} from './aeroastro-account-suggestions.mjs';
+import {setupAccountSuggestions} from './account-suggestions.mjs';
 import {schoolSuggestionSource} from './school-account-suggestions.mjs';
-import {accountNoteRequest} from './report-account-notes.mjs';
-import {suggestionFeedbackNote} from './account-suggestion-feedback.mjs';
-
-export async function saveCommitmentSuggestionFeedback(row,feedback,request=accountNoteRequest){
- const text=suggestionFeedbackNote(feedback),current=await request(row);
- if(current.canWrite!==true)throw Error('You do not have permission to add account notes.');
- await request(row,{text,version:current.version,operationId:feedback.operationId});
- return request(row);
-}
+import {saveSchoolSuggestionFeedback,applySchoolFeedback} from './account-suggestion-notes.mjs';
+export const saveCommitmentSuggestionFeedback=saveSchoolSuggestionFeedback;
 
 export async function loadCommitmentSuggestionAccounts(fetcher=fetch){
  const options={credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(60000)};
@@ -18,7 +11,7 @@ export async function loadCommitmentSuggestionAccounts(fetcher=fetch){
  if(!Array.isArray(report?.rows)||!Array.isArray(links.accounts)||links.fy!=='FY'+report.period?.slice(0,4))throw Error('The account period changed. Retry suggestions.');
  const seen=new Set(),index=new Map();
  for(const row of links.accounts){if(index.has(row.key))throw Error('Account guidance is ambiguous. Retry suggestions.');index.set(row.key,row);}
- return {...report,rows:report.rows.map(row=>{if(!/^\d{7}$/.test(row.key)||seen.has(row.key))throw Error('Account inventory is unavailable.');seen.add(row.key);const link=index.get(row.key);return {...row,account_record_id:link?.recordId||null,account_guidance:link?.guidance||null};})};
+ return {...report,can_write_account_notes:links.can_write_account_notes===true,rows:report.rows.map(row=>{if(!/^\d{7}$/.test(row.key)||seen.has(row.key))throw Error('Account inventory is unavailable.');seen.add(row.key);const link=index.get(row.key);return {...row,account_record_id:link?.recordId||null,account_guidance:link?.guidance||null};})};
 }
 export function proposedSource(preparation,account){
  if(!/^\d{7}$/.test(account?.key)||account.balance===null||!['DP','FC'].includes(account.account_guidance?.control)||account.account_guidance.closedMoved)throw Error('Choose an eligible open account from the suggestions.');
@@ -32,7 +25,7 @@ export function setupCommitmentSuggestions({doc=document,onSelected,fetcher=fetc
  const controller=setupAccountSuggestions({doc,unit:'school',unitLabel:'SoE',controllerLabel:'School',anchorId:'cp-suggestion-anchor',referenceLabel:'QuickBase account guidance',
   introText:'Describe the commitment’s purpose to find potential source accounts using the same matching as the account balances view. Matches use account names, fund descriptions, restrictions and explanatory notes. Check the fund conditions before using an account.',
   getData:()=>schoolSuggestionSource(result,'all').data,getReference:()=>schoolSuggestionSource(result,'all').reference,
-  onFeedback:async feedback=>{const account=lookup(feedback.account);if(!account)throw Error('Reload the account suggestions before saving.');const latest=await saveCommitmentSuggestionFeedback(account,feedback);account.account_guidance={control:latest.account.control,description:latest.account.fundDescription||'',restriction:latest.account.fundRestriction||'',notes:latest.account.notes||'',closedMoved:latest.account.flags?.closedMoved===true};clearChoice();},
+  onFeedback:async feedback=>{const account=lookup(feedback.account);if(!account)throw Error('Reload the account suggestions before saving.');const latest=await saveCommitmentSuggestionFeedback(account,feedback);applySchoolFeedback(account,latest);clearChoice();},
   openAccount:key=>{
    review.replaceChildren();const account=lookup(key);if(!account)return;
    review.append(element('h3',`Review suggested account ${account.key} · ${account.name}`),element('p','Using this account replaces the source splits only in the payment details you copy below. The existing QuickBase payment stays unchanged.'));
