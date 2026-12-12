@@ -43,9 +43,11 @@ export async function loadProcessor(query=qbRequest){
 }
 export function createProcessorHandler({authorize=access.authorize,query=qbRequest,now=()=>new Date()}={}){return async event=>{
  const reply=(statusCode,body)=>({statusCode,headers:{...access.noStore,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(event.httpMethod!=='GET')return reply(405,{error:'Read-only commitments list; GET required.'});
+ if(!['GET','POST'].includes(event.httpMethod))return reply(405,{error:'GET or POST required.'});
  const auth=await authorize(event,{scope:'school',minimum:'admin',audience:'full'});if(!auth.user)return auth;
- try{return reply(200,{...await loadProcessor(query),checked_at:now().toISOString(),recipient_field:'Commitment Person (Last, First)',payment_handoff_enabled:true,direct_payment_submission_enabled:false});}
+ if(event.httpMethod==='POST'){const headers=Object.fromEntries(Object.entries(event.headers||{}).map(([k,v])=>[k.toLowerCase(),v]));if(!process.env.APP_ORIGIN||headers.origin!==process.env.APP_ORIGIN||headers['content-type']?.split(';')[0]!=='application/json')return reply(403,{error:'Same-origin JSON required.'});if(typeof event.body!=='string'||event.body.length>20000)return reply(400,{error:'Invalid confirmation.'});try{const input=JSON.parse(event.body);if(input.action==='jv-upload'){const {createJvUpload}=await import('./jv-upload.mjs');const bytes=createJvUpload(input.preparation);return {statusCode:200,headers:{...access.noStore,'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename=MIT-JV-preparation.xlsx'},body:bytes};}const {createSubmissionConfirmation}=await import('./commitment-payment-confirmation.mjs');return reply(200,await createSubmissionConfirmation()(input,auth.kerberos));}catch(e){return reply(e.status||503,{error:e.status?e.message:'Submission confirmation is unavailable. No MIT payment was initiated.'});}}
+
+ try{return reply(200,{...await loadProcessor(query),checked_at:now().toISOString(),recipient_field:'Commitment Person (Last, First)',payment_handoff_enabled:true,direct_payment_submission_enabled:false,submission_confirmation_enabled:true});}
  catch{return reply(503,{error:'QuickBase commitments could not be verified. Retry to load a complete, current list.'});}
 };}
 export const handler=createProcessorHandler();

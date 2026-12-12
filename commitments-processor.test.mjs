@@ -26,7 +26,7 @@ test('split payments sum once and retain source account and payment links',()=>{
 });
 test('permission and method checks happen before any QuickBase query',async()=>{
  let calls=0;for(const statusCode of [401,403]){const handler=createProcessorHandler({authorize:async(e,options)=>{assert.equal(options.scope,'school');assert.equal(options.minimum,'admin');return {statusCode};},query:async()=>{calls++;}});assert.equal((await handler({httpMethod:'GET'})).statusCode,statusCode);}
- const handler=createProcessorHandler({authorize:allow,query:async()=>{calls++;}});assert.equal((await handler({httpMethod:'POST'})).statusCode,405);assert.equal(calls,0);
+ const handler=createProcessorHandler({authorize:allow,query:async()=>{calls++;}});assert.equal((await handler({httpMethod:'POST'})).statusCode,403);assert.equal(calls,0);
 });
 test('incomplete pagination, duplicate IDs and concurrent edits fail without partial data',async()=>{
  await assert.rejects(processorQueryAll(async()=>({data:[],metadata:{totalRecords:1}}),'test',[3]));

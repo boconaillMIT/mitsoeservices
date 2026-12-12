@@ -1,3 +1,6 @@
+import {uniqueSuggestionEvidence} from './account-suggestion-evidence.mjs';
+import {checkAccountPurpose} from './account-purpose-check.mjs';
+import {evaluateAccountGuidance} from './account-guidance.mjs';
 import {moneyNumber} from './aeroastro-finance-model.mjs';
 import {excludedBySuggestionFeedback,stripSuggestionFeedback} from './account-suggestion-feedback.mjs';
 
@@ -13,26 +16,41 @@ function prohibited(text,query){
  return [...String(text).matchAll(/\b(?:not (?:to be used )?for|cannot (?:be used (?:for|to)|fund)|may not (?:be used (?:for|to)|fund)|prohibited (?:for|from))\s+([^.;\n]+)/gi)]
   .some(m=>terms(m[1].split(/\b(?:but|however)\b/i)[0]).some(t=>query.includes(t)));
 }
-export function suggestAccounts(data,reference,description,{unit='aeroastro',includeFaculty=false,today=new Date().toISOString().slice(0,10)}={}){
- const query=terms(String(description).slice(0,2000));
+export function suggestAccounts(data,reference,description,{unit='aeroastro',includeFaculty=false,today=new Date().toISOString().slice(0,10),amount=null}={}){
+ if(checkAccountPurpose(description).flagged)return [];
+ const needed=moneyNumber(amount),query=terms(String(description).slice(0,2000));
+ if(needed===null||needed<=0)return [];
  if(data?.unit!==unit||data.kind!=='accounts'||!query.length||!data.currentAvailable)return [];
  const background=new Map((reference?.accounts||[]).map(a=>[a.account,a.entries]));
- return data.rows.filter(a=>/^\d{7}$/.test(a.account)&&a.status==='Open'&&(a.control==='DP'||includeFaculty&&a.control==='FC')&&(!a.endDate||a.endDate>=today)).flatMap(a=>{
+ return data.rows.filter(a=>moneyNumber(a.currentBalance)!==null&&moneyNumber(a.currentBalance)>=needed&&/^\d{7}$/.test(a.account)&&a.status==='Open'&&(a.control==='DP'||includeFaculty&&a.control==='FC')&&(!a.endDate||a.endDate>=today)).flatMap(a=>{
+  const guidance=unit==='aeroastro'?evaluateAccountGuidance(reference,a.account,description):null;
+  if(guidance&&!guidance.allowed)return [];
   let sources=[{label:'Account name',text:a.name||''},{label:'Budget Office purpose',text:a.classification||''},
-   ...(background.get(a.account)||[]).map(e=>({label:(reference?.sourceLabel||'Handover')+' · '+e.section,text:[e.text,...(e.fields||[]).map(([k,v])=>k+': '+v)].filter(Boolean).join('\n')})),
+   ...(background.get(a.account)||[]).map(e=>({label:(reference?.sourceLabel||'Handover')+' · '+e.section,text:[...(guidance?[e.section]:[]),e.text,...(e.fields||[]).map(([k,v])=>k+': '+v)].filter(Boolean).join('\n')})),
    ...(data.notes||[]).filter(n=>n.account===a.account).map(n=>({label:'Shared note'+(n.source?' · '+n.source:''),text:n.text||''}))];
   if(excludedBySuggestionFeedback(sources.map(s=>s.text).join('\n'),query,terms))return [];
   sources=sources.map(s=>({...s,text:stripSuggestionFeedback(s.text)}));
-  if(sources.some(s=>prohibited(s.text,query)))return [];
-  const evidence=sources.map(s=>({...s,matches:query.filter(t=>terms(s.text).includes(t))})).filter(s=>s.matches.length);
+  const sourceText=sources.map(s=>s.text).join('\n');
+  if(/\bprofessorship\b|\bendowed chair\b|\bchair account\b/i.test(sourceText)){
+   const holder=a.currentHolder||/\bcurrent (?:chair\s*)?holder\s*:\s*([^;\n.]+)/i.exec(sourceText)?.[1]||'';
+   const holderTerms=terms(holder).filter(t=>!['professor','prof','dr','holder','current'].includes(t));
+   const namedHolder=holderTerms.length>0&&holderTerms.every(t=>query.includes(t));
+   const salary=/\b(salar(?:y|ies)|benefits?)\b/i.test(description);
+   const permitted=[...sourceText.matchAll(/\bpermitted (?:holder )?expenses\s*:\s*([^;\n.]+)/gi)].some(m=>terms(m[1]).some(t=>query.includes(t)));
+   if(!namedHolder||!salary&&!permitted)return [];
+   sources.push({label:'Professorship restriction',text:'Only the current holder’s salary and benefits, and explicitly permitted expenses directly linked to that holder. Confirm the fund terms before charging.'});
+  }
+  if(sources.some(s=>(!guidance||s.label.startsWith('Shared note'))&&prohibited(s.text,query)))return [];
+  if(guidance)sources.push(...guidance.evidence);
+  const evidence=uniqueSuggestionEvidence(sources).map(s=>({...s,matches:query.filter(t=>terms(s.text).includes(t))})).filter(s=>s.matches.length);
   const matched=[...new Set(evidence.flatMap(s=>s.matches))];if(!matched.length)return [];
-  const score=matched.length/query.length*10+evidence.reduce((n,s)=>n+s.matches.length*(s.label==='Account name'?2:1),0);
-  return [{account:a,score,matched,evidence,conditions:sources.filter(s=>restriction(s.text))}];
+  const score=(guidance?.conditional?-20:0)+matched.length/query.length*10+evidence.reduce((n,s)=>n+s.matches.length*(s.label==='Account name'?2:1),0);
+  return [{account:a,score,matched,evidence,conditions:uniqueSuggestionEvidence([...(guidance?.conditions||[]),...sources.filter(s=>restriction(s.text))])}];
  }).sort((a,b)=>b.score-a.score||a.account.account.localeCompare(b.account.account)).slice(0,5);
 }
 
 const node=(doc,tag,text)=>{const el=doc.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
-export function setupAccountSuggestions({doc=document,getData,getReference,openAccount,onFeedback,unit='aeroastro',anchorId='finance-view-description',unitLabel='AeroAstro',controllerLabel='Department',introText,referenceLabel='Handover guidance'}){
+export function setupAccountSuggestions({doc=document,getData,getReference,openAccount,onFeedback,getAmount,unit='aeroastro',anchorId='finance-view-description',unitLabel='AeroAstro',controllerLabel='Department',introText,referenceLabel='Handover guidance'}){
  const anchor=doc.getElementById(anchorId);if(!anchor)return null;
  if(!doc.getElementById('account-suggestions-styles')){const css=doc.createElement('link');css.id='account-suggestions-styles';css.rel='stylesheet';css.href='/account-suggestions.css';doc.head.append(css);}
  const box=node(doc,'section');box.className='card account-suggestions';box.id='account-suggestions';
@@ -40,17 +58,20 @@ export function setupAccountSuggestions({doc=document,getData,getReference,openA
  const title=node(doc,'h2','Find an account for a request');title.id='account-suggestions-title';
  const intro=node(doc,'p',introText||'Describe the purpose, who benefits and any relevant program or faculty member. Potential matches use account names, handover guidance and shared notes. Check fund terms before charging.');
  const form=node(doc,'form'),label=node(doc,'label','Request description'),input=node(doc,'textarea');input.id='account-request-description';input.rows=3;input.maxLength=2000;input.required=true;input.placeholder='For example: conference travel for a '+unitLabel+' graduate student';label.htmlFor=input.id;label.append(input);
+ const amountLabel=node(doc,'label','Amount needed'),amountInput=node(doc,'input');amountInput.id='account-request-amount';amountInput.type='number';amountInput.min='0.01';amountInput.step='0.01';amountInput.required=true;amountInput.readOnly=Boolean(getAmount);amountLabel.htmlFor=amountInput.id;amountLabel.append(amountInput);
  const facultyLabel=node(doc,'label'),faculty=node(doc,'input');faculty.type='checkbox';facultyLabel.append(faculty,doc.createTextNode(' Include faculty-controlled accounts (requires the account holder’s approval)'));
  const submit=node(doc,'button','Suggest accounts');submit.type='submit';const clear=node(doc,'button','Clear');clear.type='button';
  const privacy=node(doc,'p',onFeedback?'Your description stays in this browser tab unless you save feedback. Saving feedback adds the purpose and reason to shared account notes. Nothing is sent to an AI service.':'Your description stays in this browser tab. It is not saved or sent to an AI service.');privacy.className='small';
  const status=node(doc,'p');status.setAttribute('role','status');const results=node(doc,'div');
  const feedbackNotice=node(doc,'div');feedbackNotice.setAttribute('role','status');
- form.append(label,facultyLabel,submit,clear);box.append(title,intro,form,privacy,status,feedbackNotice,results);anchor.before(box);
+ form.append(label,amountLabel,facultyLabel,submit,clear);box.append(title,intro,form,privacy,status,feedbackNotice,results);anchor.before(box);
  function reset(){results.replaceChildren();status.textContent='';feedbackNotice.replaceChildren();}
  function render(){
-  reset();const data=getData();if(!data?.currentAvailable){status.textContent='Current '+unitLabel+' accounts must load before suggestions are available.';return;}
-  const matches=suggestAccounts(data,getReference(),input.value,{unit,includeFaculty:faculty.checked});
-  status.textContent=matches.length?`${matches.length} potential ${matches.length===1?'match':'matches'} · open accounts only · figures as of ${data.source?.asOf||'the latest account refresh'}. These are text matches, not funding approval.`:'No supported account match found. Try a more specific purpose, program or faculty name, or review the account list below.';
+  reset();const purpose=checkAccountPurpose(input.value);if(purpose.flagged){status.textContent=purpose.message;return;}const data=getData();if(!data?.currentAvailable){status.textContent='Current '+unitLabel+' accounts must load before suggestions are available.';return;}
+  const needed=moneyNumber(getAmount?getAmount():amountInput.value);if(getAmount)amountInput.value=needed??'';if(needed===null||needed<=0){status.textContent='Enter the amount needed before requesting suggestions. Only accounts with a verified posted balance covering that amount are eligible.';return;}
+  const matches=suggestAccounts(data,getReference(),input.value,{unit,includeFaculty:faculty.checked,amount:needed});
+  status.textContent=matches.length?`${matches.length} potential ${matches.length===1?'match':'matches'} · open accounts only · figures as of ${data.source?.asOf||'the latest account refresh'}. These are text matches, not funding approval.`:'No eligible account match with a verified balance covering the amount was found. Check the amount, purpose and fund conditions.';
+  if(unit==='aeroastro'&&getReference()?.suggestionGuidance?.version!==1)status.textContent+=' Verified fund restrictions must load before AeroAstro suggestions are available.';
   if(!getReference())status.textContent+=' '+referenceLabel+' is unavailable.';
   if(data.notesAvailable===false)status.textContent+=' Shared notes are unavailable.';
   for(const match of matches){
@@ -59,7 +80,7 @@ export function setupAccountSuggestions({doc=document,getData,getReference,openA
    article.append(node(doc,'p','Matched: '+match.matched.join(', ')));
    const details=node(doc,'details'),summary=node(doc,'summary','Why this account?');details.append(summary);
    for(const e of match.evidence)details.append(node(doc,'h4',e.label),node(doc,'p',e.text));article.append(details);
-   if(match.conditions.length){const conditions=node(doc,'details');conditions.append(node(doc,'summary','Conditions to check'));
+   if(match.conditions.length){const conditions=node(doc,'details');conditions.open=unit==='aeroastro';conditions.append(node(doc,'summary','Fund restrictions and checks'));
     for(const e of match.conditions)conditions.append(node(doc,'h4',e.label),node(doc,'p',e.text));article.append(conditions);}
    if(onFeedback&&data.canNote===true){
     const feedback=node(doc,'details');feedback.append(node(doc,'summary','Not suitable — add reason'));
@@ -77,7 +98,7 @@ export function setupAccountSuggestions({doc=document,getData,getReference,openA
    results.append(article);
   }
  }
- form.addEventListener('submit',e=>{e.preventDefault();if(input.value.trim())render();});input.addEventListener('input',reset);faculty.addEventListener('change',reset);
- clear.addEventListener('click',()=>{input.value='';faculty.checked=false;reset();});
- return {invalidate:reset};
+ form.addEventListener('submit',e=>{e.preventDefault();if(input.value.trim())render();});input.addEventListener('input',reset);amountInput.addEventListener('input',reset);faculty.addEventListener('change',reset);
+ clear.addEventListener('click',()=>{input.value='';if(!getAmount)amountInput.value='';faculty.checked=false;reset();});
+ return {invalidate(){reset();if(getAmount)amountInput.value=moneyNumber(getAmount())??'';}};
 }

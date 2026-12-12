@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {schoolSuggestionSource} from './public/school-account-suggestions.mjs';
-import {suggestAccounts} from './public/aeroastro-account-suggestions.mjs';
+import {suggestAccounts as matchAccounts} from './public/aeroastro-account-suggestions.mjs';
+const suggestAccounts=(data,reference,description,options={})=>matchAccounts(data,reference,description,{amount:100,...options});
 import {addReportAccountLinks} from './src/report-account-links.mjs';
 const row=(key,extra={})=>({key,name:'Example student travel',balance:'1000',deans_discretionary:true,account_guidance:{control:'DP',description:'Graduate student conference travel',restriction:'Only with approval',notes:'Example guidance',closedMoved:false},...extra});
 test('SoE suggestions use the selected report inventory and exclude closed/moved, missing and ambiguous guidance',()=>{

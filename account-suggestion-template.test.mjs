@@ -28,8 +28,8 @@ test('the same shared panel renders feedback for writers and hides it for reader
  for(const unit of ['school','aeroastro'])for(const canNote of [true,false]){
   const doc={ids:new Map(),getElementById(id){return this.ids.get(id);},createElement(tag){return new Element(this,tag);},createTextNode(text){return new Element(this,'text',text);}};doc.head=new Element(doc,'head');const anchor=new Element(doc,'p');anchor.id='anchor';
   const data={unit,kind:'accounts',currentAvailable:true,canNote,rows:[{account:'9900001',name:'Student travel fund',status:'Open',control:'DP',currentBalance:1000}],notes:[]};
-  setupAccountSuggestions({doc,unit,anchorId:'anchor',getData:()=>data,getReference:()=>null,openAccount(){},onFeedback:async()=>{}});
-  const panel=doc.getElementById('account-suggestions'),form=panel.children.find(c=>c.tag==='form');doc.getElementById('account-request-description').value='student travel';form.handlers.submit({preventDefault(){}});
+  setupAccountSuggestions({doc,unit,anchorId:'anchor',getData:()=>data,getReference:()=>unit==='aeroastro'?{suggestionGuidance:{version:1},accounts:[{account:'9900001',entries:[],suggestionRule:{}}]}:null,openAccount(){},onFeedback:async()=>{}});
+  const panel=doc.getElementById('account-suggestions'),form=panel.children.find(c=>c.tag==='form');doc.getElementById('account-request-description').value='student travel';doc.getElementById('account-request-amount').value='100';form.handlers.submit({preventDefault(){}});
   const descendants=node=>[node,...node.children.flatMap(descendants)];const all=descendants(panel);assert.equal(all.some(n=>n.tag==='summary'&&n.textContent==='Not suitable — add reason'),canNote);
  }
 });

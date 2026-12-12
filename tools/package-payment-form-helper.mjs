@@ -1,0 +1,1 @@
+import fs from 'node:fs';import {zipSync} from 'fflate';const files={};for(const name of ['manifest.json','background.js','fill.js'])files[name]=new Uint8Array(fs.readFileSync('tools/payment-form-helper/'+name));fs.writeFileSync('public/mit-soe-payment-form-helper.zip',zipSync(files));console.log('Packaged readable helper source without financial data.');

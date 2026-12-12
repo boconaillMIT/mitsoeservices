@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {suggestAccounts,accountSuggestionTerms} from './public/aeroastro-account-suggestions.mjs';
+import {suggestAccounts as matchAccounts,accountSuggestionTerms} from './public/aeroastro-account-suggestions.mjs';
+const suggestAccounts=(data,reference,description,options={})=>matchAccounts(data,reference,description,{amount:100,...options});
 import {suggestionFeedbackNote,excludedBySuggestionFeedback,stripSuggestionFeedback} from './public/account-suggestion-feedback.mjs';
 import {saveCommitmentSuggestionFeedback} from './public/commitment-account-suggestions.mjs';
 const exclude=()=>suggestionFeedbackNote({purpose:'graduate student conference travel',reason:'This source is unsuitable for these students.'});

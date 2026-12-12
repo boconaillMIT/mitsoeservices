@@ -15,14 +15,15 @@ export async function loadCommitmentSuggestionAccounts(fetcher=fetch){
 }
 export function proposedSource(preparation,account){
  if(!/^\d{7}$/.test(account?.key)||account.balance===null||!['DP','FC'].includes(account.account_guidance?.control)||account.account_guidance.closedMoved)throw Error('Choose an eligible open account from the suggestions.');
+ if(!Number.isFinite(preparation.amount)||preparation.amount<=0||Number(account.balance)<preparation.amount)throw Error('Choose a verified account whose balance covers the full payment amount.');
  return {...preparation,from:[{account:account.key,amount:preparation.amount}]};
 }
-export function setupCommitmentSuggestions({doc=document,onSelected,fetcher=fetch}){
+export function setupCommitmentSuggestions({doc=document,onSelected,getAmount,fetcher=fetch}){
  let result=null,generation=0;
  const review=doc.createElement('div');review.id='cp-suggestion-selection';doc.getElementById('cp-suggestion-anchor').before(review);
  const lookup=key=>result?.rows.find(r=>r.key===key);
  const element=(tag,text)=>{const node=doc.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
- const controller=setupAccountSuggestions({doc,unit:'school',unitLabel:'SoE',controllerLabel:'School',anchorId:'cp-suggestion-anchor',referenceLabel:'QuickBase account guidance',
+ const controller=setupAccountSuggestions({doc,unit:'school',unitLabel:'SoE',controllerLabel:'School',getAmount,anchorId:'cp-suggestion-anchor',referenceLabel:'QuickBase account guidance',
   introText:'Describe the commitment’s purpose to find potential source accounts using the same matching as the account balances view. Matches use account names, fund descriptions, restrictions and explanatory notes. Check the fund conditions before using an account.',
   getData:()=>schoolSuggestionSource(result,'all').data,getReference:()=>schoolSuggestionSource(result,'all').reference,
   onFeedback:async feedback=>{const account=lookup(feedback.account);if(!account)throw Error('Reload the account suggestions before saving.');const latest=await saveCommitmentSuggestionFeedback(account,feedback);applySchoolFeedback(account,latest);clearChoice();},
@@ -31,7 +32,7 @@ export function setupCommitmentSuggestions({doc=document,onSelected,fetcher=fetc
    review.append(element('h3',`Review suggested account ${account.key} · ${account.name}`),element('p','Using this account replaces the source splits only in the payment details you copy below. The existing QuickBase payment stays unchanged.'));
    if(account.account_guidance?.control==='FC')review.append(element('p','Faculty-controlled account: obtain the account holder’s approval before charging.'));
    if(/^[1-9]\d*$/.test(String(account.account_record_id||''))){const a=element('a','View account details →');a.href='/soe-hq/account-review/'+account.account_record_id;a.target='_blank';a.rel='noopener noreferrer';review.append(a);}
-   const use=element('button','Use as sole source in this preparation');use.type='button';use.addEventListener('click',()=>{onSelected(account);review.replaceChildren(element('p',`Proposed source: ${account.key} · ${account.name}`));const clear=element('button','Restore recorded source accounts');clear.type='button';clear.addEventListener('click',()=>{onSelected(null);review.replaceChildren();});review.append(clear);});review.append(use);
+   const use=element('button','Use as sole source in this preparation');use.type='button';use.addEventListener('click',()=>{if(onSelected(account)===false)return;review.replaceChildren(element('p',`Proposed source: ${account.key} · ${account.name}`));const clear=element('button','Restore recorded source accounts');clear.type='button';clear.addEventListener('click',()=>{onSelected(null);review.replaceChildren();});review.append(clear);});review.append(use);
   }
  });
  // Keep the explicit account-choice controls immediately after the suggestions.

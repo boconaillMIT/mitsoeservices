@@ -1,7 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {loadCommitmentSuggestionAccounts,proposedSource} from './public/commitment-account-suggestions.mjs';
 import {schoolSuggestionSource} from './public/school-account-suggestions.mjs';
-import {suggestAccounts} from './public/aeroastro-account-suggestions.mjs';
+import {suggestAccounts as matchAccounts} from './public/aeroastro-account-suggestions.mjs';
+const suggestAccounts=(data,reference,description,options={})=>matchAccounts(data,reference,description,{amount:100,...options});
 const row=(key,extra={})=>({key,name:'Fictional student travel fund',balance:'5000',...extra});
 const guidance=(key,extra={})=>({key,recordId:100,guidance:{control:'DP',description:'Graduate student conference travel',restriction:'Only with approval',notes:'Fictional guidance',closedMoved:false,...extra}});
 const fetcher=(report,links)=>async(url,options)=>({ok:true,json:async()=>url.includes('published-report')?{result:report}:links});

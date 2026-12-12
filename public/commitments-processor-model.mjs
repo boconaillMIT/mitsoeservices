@@ -36,3 +36,5 @@ export function processorCsv(rows,year=''){
  const safe=v=>{const s=String(v??'');return /^[=+@\-\t\r]/.test(s)?"'"+s:s;},cell=v=>'"'+String(v??'').replaceAll('"','""')+'"';
  return '\ufeff'+[['Commitment ID','Commitment','Commitment person','DLC','Start fiscal year','Direction','Status','Total committed (all years)','Paid Actual (all years)','Remaining commitment (all years)','Scheduled Projected (selected payment FY)','Payment fiscal year'],...rows.map(r=>[r.id,safe(r.title),safe(r.recipient),safe(r.department),r.start_year,r.direction,safe(r.status),r.total,r.paid,r.remaining,paymentSum(selectedPayments(r,year).filter(p=>p.status==='Projected')),year||'All'])].map(row=>row.map(cell).join(',')).join('\r\n');
 }
+
+export const paymentSourceSignature=p=>JSON.stringify([p.id,p.commitment_id,p.updated_at,p.year,p.status,p.amount,p.type,p.date,p.reference,p.from,p.to_splits]);
