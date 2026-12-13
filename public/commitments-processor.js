@@ -82,7 +82,7 @@ $('cp-prev').onclick=()=>{page--;render();};$('cp-next').onclick=()=>{page++;ren
 $('cp-clear').onclick=()=>{for(const [key,id] of Object.entries(ids))$(id).value=key==='amount_basis'?'total':key==='status'?'not-closed':'';sort={key:'total',direction:'desc'};page=1;render();};
 $('cp-export').onclick=()=>{const url=URL.createObjectURL(new Blob([processorCsv(matching,$('cp-payment-year').value)],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=url;a.download='SoE-commitments.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 paymentWorkflow=setupPaymentWorkflow({onConfirmed:async result=>{await load();$('cp-status').textContent='Submission recorded as Actual in QuickBase payment #'+result.paymentId+'. This is your confirmation, not an independent check of MIT posting.';}});
-suggestions=setupCommitmentSuggestions({getAmount:()=>{try{return paymentWorkflow.value().from.reduce((n,r)=>n+r.amount,0);}catch{return null;}},onSelected:account=>{if(!preparing||!account&&!selectedSource)return;try{paymentWorkflow.chooseSource(account);selectedSource=account;}catch(e){$('cp-preparation-status').textContent=e.message;return false;}}});
+suggestions=setupCommitmentSuggestions({getAmount:()=>{try{return paymentWorkflow.fundingAmount();}catch{return null;}},onSelected:account=>{if(!preparing||!account&&!selectedSource)return;try{paymentWorkflow.chooseSource(account);selectedSource=account;}catch(e){$('cp-preparation-status').textContent=e.message;return false;}}});
 load();
 
 $('cp-method').addEventListener('change',()=>{if(preparing){requestedMethod=$('cp-method').value;$('cp-preparation-title').textContent='Prepare '+requestedMethod+' · '+(preparing.title||'#'+preparing.id);}});
