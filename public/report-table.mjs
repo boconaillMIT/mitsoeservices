@@ -28,7 +28,7 @@ export function installReportTable(table,onChange){
  const doc=table.ownerDocument,state={filters:{},sort:null},wrap=table.parentElement;
  wrap.classList.add('report-table-scroll');wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Account results. Scroll for more accounts and columns.');
  const tools=doc.createElement('p'),clear=doc.createElement('button');tools.className='report-table-tools';
- tools.append('Click a heading to sort. Filter text or enter a minimum / maximum dollar amount. ');clear.type='button';clear.textContent='Clear column filters and sorting';tools.append(clear);wrap.before(tools);
+ const help=doc.createElement('span');help.className='report-table-help';help.textContent='Sort and filter directly in each column below.';tools.append(help);clear.type='button';clear.textContent='Clear filters & sorting';tools.append(clear);wrap.before(tools);
  const expand=doc.createElement('button');expand.type='button';expand.textContent='Show prior-year comparison';expand.setAttribute('aria-expanded','false');tools.prepend(expand);wrap.classList.add('report-comparison-collapsed');
  const applyComparison=()=>{
   const collapsed=wrap.classList.contains('report-comparison-collapsed');
@@ -36,10 +36,15 @@ export function installReportTable(table,onChange){
   const note=doc.getElementById('published-comparison');if(note)note.hidden=collapsed;
  };
  const headings=[...table.tHead.rows[0].cells];
- const updateSort=()=>headings.forEach((th,i)=>th.setAttribute('aria-sort',state.sort?.index===i?(state.sort.direction==='asc'?'ascending':'descending'):'none'));
+ const updateSort=()=>headings.forEach((th,i)=>{
+  const active=state.sort?.index===i,direction=active?state.sort.direction:null;th.setAttribute('aria-sort',active?(direction==='asc'?'ascending':'descending'):'none');
+  const button=th.querySelector('.report-column-sort'),indicator=th.querySelector('.report-sort-indicator');
+  if(indicator)indicator.textContent=active?(direction==='asc'?'↑ Ascending':'↓ Descending'):'↕ Sort';
+  if(button){const next=active&&direction==='asc'?'descending':'ascending';button.title='Sort '+reportColumns[i].label+' '+next;button.setAttribute('aria-label',reportColumns[i].label+' — sort '+next);}
+ });
  expand.addEventListener('click',()=>{const collapsed=wrap.classList.toggle('report-comparison-collapsed');expand.textContent=collapsed?'Show prior-year comparison':'Hide prior-year comparison';expand.setAttribute('aria-expanded',String(!collapsed));if(collapsed){for(const [i,c]of reportColumns.entries())if(c.comparison){delete state.filters[i];for(const input of headings[i].querySelectorAll('input'))input.value='';if(state.sort?.index===i)state.sort=null;}updateSort();onChange();}applyComparison();});
  headings.forEach((th,i)=>{
-  const c=reportColumns[i];if(!c)return;const button=doc.createElement('button');button.type='button';button.className='report-column-sort';button.textContent=c.label;button.title='Sort by '+c.label;th.replaceChildren(button);th.scope='col';
+  const c=reportColumns[i];if(!c)return;const button=doc.createElement('button');button.type='button';button.className='report-column-sort';const title=doc.createElement('span'),indicator=doc.createElement('span');title.className='report-column-label';title.textContent=c.label;indicator.className='report-sort-indicator';indicator.setAttribute('aria-hidden','true');indicator.textContent='↕ Sort';button.append(title,indicator);button.title='Sort by '+c.label;th.replaceChildren(button);th.scope='col';
   button.addEventListener('click',()=>{state.sort={index:i,direction:state.sort?.index===i&&state.sort.direction==='asc'?'desc':'asc'};updateSort();onChange();});
   const controls=doc.createElement('div');controls.className='report-column-filters';
   for(const key of c.numeric?['min','max']:['text']){const input=doc.createElement('input');input.type=c.numeric?'number':'search';if(c.numeric)input.step='any';input.placeholder=key==='text'?'Filter…':key==='min'?'Min $':'Max $';input.setAttribute('aria-label',(key==='text'?'Filter ':key==='min'?'Minimum ':'Maximum ')+c.label);input.addEventListener('input',()=>{state.filters[i]??={};state.filters[i][key]=input.value;onChange();});controls.append(input);}
