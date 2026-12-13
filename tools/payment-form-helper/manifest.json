@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "MIT SoE payment form helper",
+  "version": "0.1.2",
+  "description": "Fill reviewed MIT payment drafts. Never submits a transaction.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwkrJLejwmxUqsmgz6nTICQO4SmYN1njHea2PqvTWYhEDGMsKzVO7gw3kYL14itiaCSV9h6yjszpNJluFb+fcGGgPMOssoAe9zdUcya+TGHO3WQsYWZFr3bRGywMIohXMXbFwn+nIiWguCBSmMkHQ/alUkmrlRU+ta8vnjCPj4wFufJVaV7KPyz2J1n0SNKUniDrQD5BjNk0zlWLEspZpAcWloVfcrTTbQZFM9bfSdRbIFw8pjREW/7mkdkz5f9ztKeOHrlfH63g9mKMxUG84GFwEJdKAhOIOk7zNhygerhxisBbSxvS4kny+eZmi1NhVInq2IZdCTLgRZGvORqT0zQIDAQAB",
+  "permissions": [
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://atlas.mit.edu/*",
+    "https://adminappsts.mit.edu/vpfforms/*"
+  ],
+  "externally_connectable": {
+    "matches": [
+      "https://mitsoeservices.netlify.app/*"
+    ]
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Fill this MIT payment draft"
+  }
+}
