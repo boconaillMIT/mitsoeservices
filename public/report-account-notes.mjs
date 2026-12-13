@@ -1,9 +1,14 @@
 const valid=row=>/^\d{7}$/.test(row?.key||'')&&/^[1-9]\d{0,12}$/.test(String(row?.account_record_id||''));
 export async function accountNoteRequest(row,body=null,fetcher=fetch){
  if(!valid(row))throw Error('A verified QuickBase account record is required.');
- const response=await fetcher('/.netlify/functions/account-review?'+new URLSearchParams({unit:'school',rid:row.account_record_id}),{credentials:'same-origin',cache:'no-store',...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',rid:String(row.account_record_id),version:body.version,noteKind:'explanation',text:body.text,flags:{},operationId:body.operationId})}:{})});
- let result;try{result=await response.json();}catch{throw Error('Account notes are unavailable. Check your sign-in and retry.');}
- if(!response.ok)throw Object.assign(Error(result.error||'Account notes could not be loaded or saved.'),{status:response.status});
+ const response=await fetcher('/.netlify/functions/account-review?'+new URLSearchParams({unit:'school',rid:row.account_record_id}),{credentials:'same-origin',cache:'no-store',redirect:'manual',headers:{Accept:'application/json'},...(body?{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({action:'save',rid:String(row.account_record_id),version:body.version,noteKind:'explanation',text:body.text,flags:{},operationId:body.operationId})}:{})});
+ const redirected=response.type==='opaqueredirect'||response.redirected||response.status>=300&&response.status<400;
+ let result=null;try{result=await response.json();}catch{/* Preserve the actual HTTP status; do not replace auth or service errors with a JSON parsing error. */}
+ const needsSignIn=redirected||response.status===401;
+ if(needsSignIn)throw Object.assign(Error('Your MIT sign-in could not be verified for account notes. Sign in again in a new tab, then retry here.'),{status:401,signInRequired:true,code:'AUTH_REQUIRED'});
+ if(!response.ok)throw Object.assign(Error(typeof result?.error==='string'?result.error:response.status===403?'You do not have permission to save notes for this account.':`The account-notes service returned HTTP ${response.status}. Please retry; existing notes have not been replaced.`),{status:response.status,code:result?.code||'NOTES_UNAVAILABLE'});
+ if(!result||typeof result!=='object'||Array.isArray(result))throw Object.assign(Error('The account-notes service returned an unexpected response. Please reload your sign-in in a separate tab and retry.'),{status:response.status,code:'NOTES_INVALID_RESPONSE'});
+
  if(!body&&(result.unit!=='school'||result.account?.account!==row.key||String(result.account?.id)!==String(row.account_record_id)||!/^\d+$/.test(result.version||'')))throw Error('The account response did not match or its version is unavailable. Reload the page.');
  if(body&&result.saved!==true)throw Error('The note save could not be confirmed. Retry without changing the text.');
  return result;

@@ -15,3 +15,6 @@ test('conflicts, permission denial, expired sessions and uncertain responses sta
  for(const status of [401,403,409,503])await assert.rejects(()=>accountNoteRequest(row,{text:'Draft'},async()=>response({error:'Example failure'},status)),e=>e.status===status);
  await assert.rejects(()=>accountNoteRequest(row,{text:'Draft'},async()=>response({})),/could not be confirmed/);
 });
+
+test('plain-text auth and service errors retain their status instead of becoming a JSON parsing error',async()=>{for(const [status,pattern]of [[401,/MIT sign-in/],[403,/permission/],[503,/HTTP 503/]])await assert.rejects(()=>accountNoteRequest(row,null,async()=>new Response('A safe upstream error',{status})),e=>e.status===status&&pattern.test(e.message)&&(status!==401||e.signInRequired===true));await assert.rejects(()=>accountNoteRequest(row,null,async()=>new Response('<html>Wrong page</html>',{status:200})),e=>e.code==='NOTES_INVALID_RESPONSE');});
+test('redirects to sign-in are not followed and cannot discard a pending note',async()=>{await assert.rejects(()=>accountNoteRequest(row,{text:'Retain this fictional reason',version:'17'},async(url,options)=>{assert.equal(options.redirect,'manual');assert.equal(options.headers.Accept,'application/json');return new Response('',{status:302,headers:{Location:'/auth-login'}});}),e=>e.signInRequired===true&&e.status===401);});
