@@ -1,0 +1,2 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {openPaymentAutofill} from './public/payment-autofill.mjs';
+test('old BTR helper is stopped with update instructions before an MIT tab opens',async()=>{const old=globalThis.chrome;let preparations=0;globalThis.chrome={runtime:{sendMessage(id,message,done){if(message.action==='prepare')preparations++;done({});}}};try{await assert.rejects(openPaymentAutofill({method:'BTR'}),/version 0.1.1/);assert.equal(preparations,0);}finally{globalThis.chrome=old;}});

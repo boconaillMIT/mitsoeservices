@@ -2,9 +2,11 @@
 function fillPaymentDraft(p){
  const allowed=location.origin==='https://adminappsts.mit.edu'&&location.pathname==='/vpfforms/BudgetTransactionRequest.jsp'||location.origin==='https://atlas.mit.edu'&&location.pathname.startsWith('/jv/');if(!allowed)return {status:'wrong-page'};
  if(p.method==='BTR'){
+  const rounded=side=>side.map(r=>({...r,amount:Math.floor((Math.round(Number(r.amount)*100)+50)/100)}));p={...p,from:rounded(p.from),to:rounded(p.to)};
+  if([...p.from,...p.to].some(r=>!Number.isSafeInteger(r.amount)||r.amount<=0)||p.from.reduce((n,r)=>n+r.amount,0)!==p.to.reduce((n,r)=>n+r.amount,0))return {status:'needs-review',message:'Rounded BTR allocations must be positive whole dollars and balance. Review them on SoE Services.'};
   const ids=[['reqexpl',p.explanation.slice(0,200)],['reqcomment',p.explanation]];
   if(document.getElementById('reqyearhdr')?.value!==String(p.year))return {status:'needs-review',message:'The BTR fiscal year differs. Review the MIT form before filling.'};
-  for(const [side,rows]of[['from',p.from],['to',p.to]])rows.forEach((r,i)=>ids.push([`req${side}co${i+1}`,r.account],[`req${side}gl${i+1}`,r.gl],[`req${side}amount${i+1}`,r.amount.toFixed(2)]));
+  for(const [side,rows]of[['from',p.from],['to',p.to]])rows.forEach((r,i)=>ids.push([`req${side}co${i+1}`,r.account],[`req${side}gl${i+1}`,r.gl],[`req${side}amount${i+1}`,String(r.amount)]));
   if(ids.some(([id])=>!document.getElementById(id)))return {status:'needs-review',message:'Add the required allocation rows in MIT, then click the helper again.'};
   if(ids.some(([id,v])=>{const current=document.getElementById(id).value.trim();return current&&current!==String(v);}))return {status:'needs-review',message:'The form already contains different data. The helper did not overwrite it.'};
   const base=document.getElementById(p.base==='base'?'reqtype1':'reqtype2');if(!base)return {status:'needs-review',message:'The expected BTR type control is unavailable.'};base.click();
