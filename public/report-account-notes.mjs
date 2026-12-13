@@ -12,7 +12,7 @@ const node=(doc,tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e
 export function accountNotesButton(doc,row,controller){
  const button=node(doc,'button','Account notes');button.type='button';button.disabled=!valid(row);button.addEventListener('click',()=>controller.open(row.key));return button;
 }
-export function setupReportAccountNotes({doc=document,getResult,onChanged=()=>{},request=accountNoteRequest}){
+export function setupReportAccountNotes({doc=document,getResult,onChanged=()=>{},onOpen=()=>{},request=accountNoteRequest}){
  const anchor=doc.getElementById('published-title'),panel=node(doc,'section');panel.className='card report-account-notes';panel.hidden=true;
  const title=node(doc,'h2'),intro=node(doc,'p','Additional notes are appended to this account’s QuickBase Notes field. Existing notes stay intact. Each addition records your Kerberos ID and date/time.'),status=node(doc,'p');status.setAttribute('role','status');
  const history=node(doc,'details'),summary=node(doc,'summary','Existing QuickBase notes'),existing=node(doc,'p');history.append(summary,existing);
@@ -23,7 +23,7 @@ export function setupReportAccountNotes({doc=document,getResult,onChanged=()=>{}
  function apply(result){version=result.version;canWrite=result.canWrite===true;form.hidden=!canWrite;existing.textContent=result.account.notes||'No QuickBase notes yet.';
   row.account_guidance={...(row.account_guidance||{}),notes:result.account.notes||'',description:result.account.fundDescription||'',restriction:result.account.fundRestriction||'',control:result.account.control||'',closedMoved:result.account.flags?.closedMoved===true};onChanged();}
  async function load(){const id=++requestId;blocked=true;controls();status.textContent='Loading current QuickBase notes…';try{const result=await request(row);if(id!==requestId)return;apply(result);blocked=false;status.textContent=canWrite?'Ready to append a note.':'Your access is read-only.';}catch(e){if(id===requestId)status.textContent=e.message+' Your draft is retained.';}finally{if(id===requestId)controls();}}
- async function open(key){if(busy)return;const candidate=getResult()?.rows.find(r=>r.key===key);if(!valid(candidate))return;
+ async function open(key){if(busy)return;const candidate=getResult()?.rows.find(r=>r.key===key);if(!valid(candidate))return;onOpen();
   if(!panel.hidden&&row?.key===key){panel.scrollIntoView({behavior:'smooth'});return;}
   if(text.value.trim()&&!confirm('Discard the unsaved account note?'))return;
   row=candidate;text.value='';operation=null;version=null;canWrite=false;blocked=true;form.hidden=true;history.open=false;existing.textContent='';title.textContent='Account notes · '+row.key+' · '+row.name;panel.hidden=false;panel.scrollIntoView({behavior:'smooth',block:'start'});await load();

@@ -1,3 +1,4 @@
+import {setupReportWorkspace} from './report-workspace.mjs';
 import {setupReportAccountNotes,accountNotesButton} from './report-account-notes.mjs';
 import {setupSchoolSuggestions} from './school-account-suggestions.mjs';
 import {appendPaymentGroups} from './report-payments.mjs';
@@ -22,10 +23,11 @@ export function ensureComparisonLayout(doc=document){
 }
 ensureComparisonLayout();
 installQuickRefresh();
-let result,matching=[],page=1;
+let result,workspace,matching=[],page=1;
 const schoolSuggestions=setupSchoolSuggestions({getResult:()=>result,getView:()=>$('published-view').value,onAccount:key=>accountNotes.open(key)});
-const accountNotes=setupReportAccountNotes({getResult:()=>result,onChanged:()=>{schoolSuggestions?.invalidate();render();}});
+const accountNotes=setupReportAccountNotes({getResult:()=>result,onOpen:()=>workspace?.show('notes',{focus:false}),onChanged:()=>{schoolSuggestions?.invalidate();render();}});
 const tableState=installReportTable($('published-rows').closest('table'),()=>{page=1;if(result)render();});
+workspace=setupReportWorkspace({getResult:()=>result,openNotes:key=>accountNotes.open(key),money,onIncomeSaved:render});
 function render(){
  const view=$('published-view').value,q=$('published-search').value.trim().toLowerCase(),selection=$('published-selection').value.split(/\n/).map(s=>s.trim().toLowerCase()).filter(Boolean);
  const base=result.rows.filter(r=>view!=='deans'||r.deans_discretionary);
@@ -37,7 +39,7 @@ function render(){
  $('published-comparison').textContent=comparisonSummary(result);if(result.expected_income_unavailable)$('published-status').textContent='Expected-income projections could not be loaded. Reload to see projected balances.';$('published-funding-note').textContent='Income / funding = revenue + net transfers + budget allocations, excluding carryforward and draft transfers. Negative means net funding out. Recorded income is already reflected in balances. Expected additional income is separate and is added in full to After projections; reduce it as funding arrives to avoid counting it twice.'+(result.funding_as_of?' Income refreshed '+new Date(result.funding_as_of).toLocaleString()+'.':'');
  const rows=matching.slice((page-1)*100,page*100).map(r=>{const tr=el('tr'),name=el('td',r.name),account=el('td');account.append(reportRecordLink(document,'account',r.account_record_id,r.key));name.append(el('small',r.category));tr.append(account,name);tr.append(el('td',money(r.balance)),reportFundingCell(document,r,money),expectedIncomeCell(document,r,money,{canEdit:result.can_edit_expected_income,fy:result.expected_income_fy,onSaved:render}));for(const value of [comparisonAmount(r),balanceDelta(r),r.projected,r.estimate,r.after])tr.append(el('td',money(value)));const review=el('td',r.issues.join('; '));review.append(accountNotesButton(document,r,accountNotes));appendPaymentGroups(document,review,r,money);tr.append(review);return tr;});$('published-rows').replaceChildren(...rows);
  const available=matching.filter(r=>r.after!==null),footer=el('tr'),label=el('th',(available.length===matching.length?'TOTAL':'SUBTOTAL')+' · '+available.length+' accounts');label.colSpan=2;footer.append(label);const comparison=comparisonTotals(matching),funded=matching.filter(r=>r.funding),incomeTotal=funded.length?funded.reduce((n,r)=>n+Math.round(Number(r.funding.total)*100),0)/100:null;const currentTotal=available.reduce((n,r)=>n+Math.round(Number(r.balance)*100),0)/100;for(const value of [currentTotal,incomeTotal,matching.reduce((n,r)=>n+Math.round(Number(r.expected_income||0)*100),0)/100,comparison.prior,comparison.delta,...['projected','estimate','after'].map(key=>available.reduce((n,r)=>n+Math.round(Number(r[key])*100),0)/100)])footer.append(el('td',money(value)));footer.append(el('td',(available.length===matching.length?'':'Excludes '+(matching.length-available.length)+' accounts with unavailable projections. ')+'Income available for '+funded.length+' of '+matching.length+' accounts. Prior-year totals: '+comparison.count+' of '+comparison.total+' accounts with both balances.'));$('published-totals').replaceChildren(footer);
- $('published-page').textContent='Page '+page+' of '+pages;$('published-prev').disabled=page===1;$('published-next').disabled=page===pages;
+ $('published-page').textContent='Page '+page+' of '+pages;$('published-prev').disabled=page===1;$('published-next').disabled=page===pages;document.querySelector('main h1').textContent=$('published-title').textContent;workspace?.update(matching.length);
 }
 for(const id of ['published-view','published-search','published-selection'])$(id).addEventListener('input',()=>{if(id==='published-view')schoolSuggestions?.invalidate();page=1;if(result)render();});
 $('published-prev').onclick=()=>{page--;render();};$('published-next').onclick=()=>{page++;render();};

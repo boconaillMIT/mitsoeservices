@@ -1,9 +1,10 @@
+import {preparationPayment} from './commitment-preparation-selection.mjs';
 import {setupPaymentWorkflow} from './commitment-payment-ui.mjs';
 import {filterCommitments,commitmentSummary,paymentSum,processorCsv,paymentPreparation,mitPaymentForms} from './commitments-processor-model.mjs';
 import {setupCommitmentSuggestions,proposedSource} from './commitment-account-suggestions.mjs';
 const $=id=>document.getElementById(id),el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n;};
 const money=v=>v===null?'Not entered':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(v);
-let data=null,matching=[],page=1,generation=0,sort={key:'total',direction:'desc'},preparing=null,selectedSource=null,suggestions=null,paymentWorkflow=null;
+let data=null,matching=[],page=1,generation=0,sort={key:'total',direction:'desc'},preparing=null,selectedSource=null,suggestions=null,paymentWorkflow=null,requestedMethod=null;
 const ids={search:'cp-search',recipient:'cp-recipient',department:'cp-department',payment_year:'cp-payment-year',start_year:'cp-start-year',status:'cp-source-status',direction:'cp-direction',amount_basis:'cp-amount-basis',min:'cp-min',max:'cp-max'};
 $('cp-source-status').append(new Option('Not closed (default)','not-closed'));$('cp-source-status').value='not-closed';
 const filters=()=>Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,$(id).value]));
@@ -16,12 +17,12 @@ function paymentDetails(commitment,year){
   const payments=selected.filter(p=>p.status===status);if(!payments.length)continue;
   details.append(el('h3',`${title}: ${money(paymentSum(payments))}`));
   if(status==='Actual')details.append(el('p','Already paid. Not included in scheduled Projected amounts.'));
-  const ul=el('ul');for(const p of payments){const li=el('li');li.append(link(`Payment ${p.id}`,p.source_url),el('span',` · ${p.year?'FY'+String(p.year).slice(-2):p.year_label||'No FY'} · ${money(p.amount)} · ${p.type||'No payment type'}`));if(p.date)li.append(el('small','Payment date: '+p.date));if(p.reference)li.append(el('small','Document: '+p.reference));if(p.from.length)li.append(el('small','From: '+p.from.map(s=>`${s.account||'Unassigned'} (${money(s.amount)})`).join('; ')));if(p.to.length)li.append(el('small','To: '+p.to.join(', ')));ul.append(li);}details.append(ul);
+  const ul=el('ul');for(const p of payments){const li=el('li');li.append(link(`Payment ${p.id}`,p.source_url),el('span',` · ${p.year?'FY'+String(p.year).slice(-2):p.year_label||'No FY'} · ${money(p.amount)} · ${p.type||'No payment type'}`));if(p.date)li.append(el('small','Payment date: '+p.date));if(p.reference)li.append(el('small','Document: '+p.reference));if(p.from.length)li.append(el('small','From: '+p.from.map(s=>`${s.account||'Unassigned'} (${money(s.amount)})`).join('; ')));if(p.to.length)li.append(el('small','To: '+p.to.join(', ')));if(status==='Projected'&&commitment.direction==='Outgoing'&&['Active','Pending'].includes(commitment.status)&&(commitment.remaining===null||commitment.remaining>0)){const actions=el('div');actions.className='cp-prepare-actions';for(const method of ['BTR','JV']){const b=el('button','Prepare '+method);b.type='button';b.setAttribute('aria-label','Prepare '+method+' for payment '+p.id);b.addEventListener('click',()=>prepare(commitment.id,{method,paymentId:p.id}));actions.append(b);}li.append(actions);}ul.append(li);}details.append(ul);
  }
  const unknown=selected.filter(p=>!['Projected','Actual','Cancelled','closed during cleanup'].includes(p.status));
  if(unknown.length)details.append(el('p',`${unknown.length} payment record(s) have another status; open the QuickBase commitment to review them.`));
  if(!selected.length)details.append(el('p','No payment schedule for this selection.'));
- td.append(details);if(commitment.direction==='Outgoing'&&['Active','Pending'].includes(commitment.status)&&(commitment.remaining===null||commitment.remaining>0)){const button=el('button','Prepare JV / BTR');button.type='button';button.addEventListener('click',()=>prepare(commitment.id));td.append(button);}return td;
+ td.append(details);if(commitment.direction==='Outgoing'&&['Active','Pending'].includes(commitment.status)&&(commitment.remaining===null||commitment.remaining>0)){const actions=el('div');actions.className='cp-prepare-actions';for(const method of ['BTR','JV']){const button=el('button','Prepare '+method);button.type='button';button.setAttribute('aria-label','Prepare '+method+' for '+(commitment.title||'commitment '+commitment.id));button.addEventListener('click',()=>prepare(commitment.id,{method}));actions.append(button);}td.append(actions);}return td;
 }
 function render(){
  if(!data)return;const f=filters();matching=filterCommitments(data.commitments,f,sort);const count=Math.max(1,Math.ceil(matching.length/50));page=Math.min(page,count);
@@ -29,7 +30,7 @@ function render(){
  const sections=['Outgoing','Incoming',''];$('cp-summary').replaceChildren(...sections.flatMap(direction=>{
   const rows=matching.filter(r=>direction?r.direction===direction:!['Outgoing','Incoming'].includes(r.direction));if(!rows.length)return [];
   const s=commitmentSummary(rows,f.payment_year),card=el('section');card.className='card';card.append(el('h3',direction||'Direction not entered'),el('strong',`${s.count} commitments`));const dl=el('dl');
-  for(const [label,amount] of [['Total committed · all years',s.total],['Paid · Actual, all years',s.paid],['Remaining · all years',s.remaining],['Scheduled · '+(f.payment_year?'FY'+f.payment_year.slice(-2):'all years'),s.scheduled]])dl.append(el('dt',label),el('dd',label.startsWith('Scheduled')&&amount===null?'Incomplete: payment amount missing':money(amount)));
+  for(const [label,amount] of [['Total committed · all years',s.total],['Paid · Actual, all years',s.paid],['Remaining · all years',s.remaining],['Scheduled · '+(f.payment_year?'FY'+f.payment_year.slice(-2):'all years'),s.scheduled]]){const metric=el('div');metric.className='cp-summary-metric';metric.append(el('dt',label),el('dd',label.startsWith('Scheduled')&&amount===null?'Amount incomplete':money(amount)));dl.append(metric);}
   card.append(dl);if(s.missing)card.append(el('p',`${s.missing} commitment(s) have incomplete amounts. Totals above are known subtotals.`));return [card];
  }));
  const rows=matching.slice((page-1)*50,page*50).map(c=>{
@@ -57,16 +58,18 @@ async function load(){
 }
 function updatePreparation(){
  const recorded=paymentPreparation(preparing,$('cp-preparation-payment').value),p=selectedSource?proposedSource(recorded,selectedSource):recorded;
- paymentWorkflow?.prepare(p,preparing);
- $('cp-preparation-text').value=[`Commitment #${p.commitment_id}: ${p.title}`,`DLC: ${p.department||'Not entered'}`,`Commitment person: ${p.recipient||'Not entered'}`,p.payment_id?`QuickBase payment #${p.payment_id} — Projected`:'New payment — enter amount and accounts in MIT',`Fiscal year: ${p.year?'FY'+String(p.year).slice(-2):'Not entered'}`,`Amount: ${money(p.amount)}`,`From: ${p.from.map(s=>`${s.account||'Unassigned'} — ${money(s.amount)}`).join('; ')||'Not entered'}`,`To: ${p.to_splits.length?p.to_splits.map(s=>`${s.account||'Unassigned'} — ${money(s.amount)}`).join('; '):p.to.join(', ')||'Not entered'}`,`Source record: ${p.source_url}`].join('\n');
- $('cp-preparation-status').textContent=selectedSource?'Proposed source account applied to this preparation only. QuickBase remains unchanged.':'Source checked just now. Copy these details into the MIT form.';
+ paymentWorkflow?.prepare(p,preparing);if(requestedMethod)paymentWorkflow?.selectMethod(requestedMethod);
+ $('cp-preparation-text').value=[`Commitment #${p.commitment_id}: ${p.title}`,`DLC: ${p.department||'Not entered'}`,`Commitment person: ${p.recipient||'Not entered'}`,p.payment_id?`QuickBase payment #${p.payment_id} — Projected`:'New payment — enter amount and accounts below',`Fiscal year: ${p.year?'FY'+String(p.year).slice(-2):'Not entered'}`,`Amount: ${money(p.amount)}`,`From: ${p.from.map(s=>`${s.account||'Unassigned'} — ${money(s.amount)}`).join('; ')||'Not entered'}`,`To: ${p.to_splits.length?p.to_splits.map(s=>`${s.account||'Unassigned'} — ${money(s.amount)}`).join('; '):p.to.join(', ')||'Not entered'}`,`Source record: ${p.source_url}`].join('\n');
+ $('cp-preparation-status').textContent=selectedSource?'Proposed source account applied to this preparation only. QuickBase remains unchanged.':'Source checked just now. Review the recorded details below, then open the MIT form or download the JV upload. Missing details must be entered before continuing.';
 }
-async function prepare(id){
+async function prepare(id,{method=null,paymentId=null}={}){
+ const filterYear=$('cp-payment-year').value;
  await load();if(!data)return;const current=data.commitments.find(c=>c.id===id);
- try{if(!current)throw Error('This commitment is no longer available.');paymentPreparation(current);preparing=current;
-  $('cp-preparation-title').textContent='Prepare payment · '+(current.title||'#'+current.id);
+ try{if(!current)throw Error('This commitment is no longer available.');paymentPreparation(current);preparing=current;requestedMethod=method;
+  $('cp-preparation-title').textContent='Prepare '+(method||'payment')+' · '+(current.title||'#'+current.id);
   $('cp-preparation-context').textContent=`${current.department||'DLC not entered'} · Recorded total ${money(current.total)} · Paid ${money(current.paid)} · Remaining ${money(current.remaining)} (all years)`;
-  $('cp-preparation-payment').replaceChildren(new Option('New payment — enter details in MIT',''),...current.payments.filter(p=>p.status==='Projected').map(p=>new Option(`#${p.id} · ${p.year?'FY'+String(p.year).slice(-2):'No FY'} · ${money(p.amount)} · ${p.type||'Type not entered'}`,p.id)));
+  $('cp-preparation-payment').replaceChildren(new Option('New payment — enter details below',''),...current.payments.filter(p=>p.status==='Projected').map(p=>new Option(`#${p.id} · ${p.year?'FY'+String(p.year).slice(-2):'No FY'} · ${money(p.amount)} · ${p.type||'Type not entered'}`,p.id)));
+  $('cp-preparation-payment').value=preparationPayment(current,{paymentId,year:filterYear});
   $('cp-open-jv').href=mitPaymentForms.jv;$('cp-open-btr').href=mitPaymentForms.btr;updatePreparation();$('cp-preparation').hidden=false;$('cp-preparation').scrollIntoView({block:'start',behavior:'smooth'});void suggestions.prepare(current);
  }catch(e){$('cp-status').textContent=e.message;}
 }
@@ -79,5 +82,11 @@ $('cp-prev').onclick=()=>{page--;render();};$('cp-next').onclick=()=>{page++;ren
 $('cp-clear').onclick=()=>{for(const [key,id] of Object.entries(ids))$(id).value=key==='amount_basis'?'total':key==='status'?'not-closed':'';sort={key:'total',direction:'desc'};page=1;render();};
 $('cp-export').onclick=()=>{const url=URL.createObjectURL(new Blob([processorCsv(matching,$('cp-payment-year').value)],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=url;a.download='SoE-commitments.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 paymentWorkflow=setupPaymentWorkflow({onConfirmed:async result=>{await load();$('cp-status').textContent='Submission recorded as Actual in QuickBase payment #'+result.paymentId+'. This is your confirmation, not an independent check of MIT posting.';}});
-suggestions=setupCommitmentSuggestions({getAmount:()=>{try{return paymentWorkflow.value().from.reduce((n,r)=>n+r.amount,0);}catch{return null;}},onSelected:account=>{if(!preparing||!account&&!selectedSource)return;try{paymentWorkflow.chooseSource(account);selectedSource=account;}catch(e){$('cp-preparation-status').textContent=e.message;return false;}}});
+suggestions=setupCommitmentSuggestions({getAmount:()=>{try{return paymentWorkflow.fundingAmount();}catch{return null;}},onSelected:account=>{if(!preparing||!account&&!selectedSource)return;try{paymentWorkflow.chooseSource(account);selectedSource=account;}catch(e){$('cp-preparation-status').textContent=e.message;return false;}}});
 load();
+
+$('cp-method').addEventListener('change',()=>{if(preparing){requestedMethod=$('cp-method').value;$('cp-preparation-title').textContent='Prepare '+requestedMethod+' · '+(preparing.title||'#'+preparing.id);}});
+
+// Optional account research and source text stay available without dominating review.
+const accountResearch=el('details'),accountResearchTitle=el('summary','Change funding account (optional)');accountResearch.className='cp-optional';accountResearch.append(accountResearchTitle);$('cp-suggestion-status').before(accountResearch);for(const id of ['cp-suggestion-status','cp-suggestion-retry','account-suggestions','cp-suggestion-selection','cp-suggestion-anchor'])if($(id))accountResearch.append($(id));
+const recordedDetails=el('details');recordedDetails.className='cp-optional';recordedDetails.append(el('summary','Recorded payment details'));const recordedLabel=$('cp-preparation-text').parentElement;recordedLabel.before(recordedDetails);recordedDetails.append(recordedLabel);

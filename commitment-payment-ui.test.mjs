@@ -5,24 +5,26 @@ import {setupPaymentWorkflow} from './public/commitment-payment-ui.mjs';
 // Small event-driven form fixture: no MIT forms, network requests or saved payments.
 function form(){
  const elements=new Map();
- const element=id=>{if(!elements.has(id))elements.set(id,{id,value:'',textContent:'',hidden:false,checked:false,listeners:{},parentElement:{before(){}},addEventListener(name,fn){this.listeners[name]=fn;},emit(name){this.listeners[name]?.({target:this});}});return elements.get(id);};
- const doc={getElementById:element,createElement(){return {addEventListener(){},set innerHTML(html){for(const match of html.matchAll(/id="([^"]+)"/g))element(match[1]);}};}};
+ const node=()=>({value:'',textContent:'',hidden:false,checked:false,children:[],attrs:{},listeners:{},parentElement:{before(){}},append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){this.children=nodes;},setAttribute(k,v){this.attrs[k]=v;},addEventListener(name,fn){this.listeners[name]=fn;},emit(name){this.listeners[name]?.({target:this});},set innerHTML(html){for(const match of html.matchAll(/id="([^"]+)"/g))element(match[1]);}});
+ const element=id=>{if(!elements.has(id))elements.set(id,{...node(),id});return elements.get(id);};
+ const doc={getElementById:element,createElement:node};
  const controller=setupPaymentWorkflow({doc,onConfirmed(){throw Error('No saves in this fixture');}});
- controller.prepare({commitment_id:1,payment_id:null,year:2027,amount:100,from:[{account:'1900001',amount:100}],to:[],to_splits:[]},{payments:[]});
- return {controller,element,edit(id,value){element(id).value=value;element(id).emit('change');}};
+ controller.prepare({commitment_id:1,payment_id:null,title:'Fictional funding',year:2027,amount:100,from:[{account:'1900001',amount:100}],to:[],to_splits:[]},{payments:[]});
+ const walk=e=>[e,...e.children.flatMap(walk)];
+ return {controller,element,edit(id,value){element(id).value=value;element(id).emit('change');},allocation(side,field,value,index=1){const input=walk(element('cp-payment-allocation-editors')).find(e=>e.attrs['aria-label']===`${side} ${field} ${index}`);assert(input);input.value=value;input.emit('input');},add(side){walk(element('cp-payment-allocation-editors')).find(e=>e.textContent===`Add ${side.toLowerCase()} allocation`).emit('click');}};
 }
 
 test('preparation infers a cost-center source, starts BTR and does not warn against BTR',()=>{
- const f=form();assert.equal(f.element('cp-source-type').value,'cost-center');assert.equal(f.element('cp-method').value,'BTR');assert.equal(f.element('cp-method-warning').textContent,'');assert.match(f.element('cp-payment-from').value,/420226/);
+ const f=form();assert.equal(f.element('cp-source-type').value,'cost-center');assert.equal(f.element('cp-method').value,'BTR');assert.equal(f.element('cp-method-warning').textContent,'');assert.match(f.element('cp-gl-recommendation').textContent,/420226/);
 });
 
 test('receiving account changes refresh method, while amount-only edits retain a WBS exception',()=>{
- const f=form();f.edit('cp-payment-to','2900001 | 100');assert.equal(f.element('cp-destination-type').value,'internal-order');assert.equal(f.element('cp-method').value,'JV');
- f.edit('cp-destination-type','wbs');f.edit('cp-payment-to','2900001 | 125');assert.equal(f.element('cp-destination-type').value,'wbs');assert.equal(f.element('cp-method').value,'JV');
- f.edit('cp-payment-to','1900002 | 125');assert.equal(f.element('cp-destination-type').value,'cost-center');assert.equal(f.element('cp-method').value,'BTR');
+ const f=form();f.allocation('To','Cost object','2900001');assert.equal(f.element('cp-destination-type').value,'internal-order');assert.equal(f.element('cp-method').value,'JV');
+ f.edit('cp-destination-type','wbs');f.allocation('To','Amount $','125');assert.equal(f.element('cp-destination-type').value,'wbs');assert.equal(f.element('cp-method').value,'JV');
+ f.allocation('To','Cost object','1900002');assert.equal(f.element('cp-destination-type').value,'cost-center');assert.equal(f.element('cp-method').value,'BTR');
 });
 
 test('mixed or unknown receiving accounts do not inherit a source-only BTR default and method overrides remain allowed',()=>{
- const f=form();f.edit('cp-payment-to','1900002 | 50\n2900001 | 50');assert.equal(f.element('cp-method').value,'');assert.match(f.element('cp-method-recommendation').textContent,/unknown or mixed/);
- f.edit('cp-payment-to','1900002 | 100');f.edit('cp-method','JV');assert.equal(f.controller.value().method,'JV');assert.match(f.element('cp-method-warning').textContent,/You may continue with JV/);
+ const f=form();f.allocation('To','Cost object','1900002');f.allocation('To','Amount $','50');f.add('To');f.allocation('To','Cost object','2900001',2);f.allocation('To','Amount $','50',2);assert.equal(f.element('cp-method').value,'');assert.match(f.element('cp-method-recommendation').textContent,/unknown or mixed/);
+ f.allocation('To','Cost object','1900003',2);f.edit('cp-method','JV');assert.equal(f.controller.value().method,'JV');assert.match(f.element('cp-method-warning').textContent,/You may continue with JV/);
 });
