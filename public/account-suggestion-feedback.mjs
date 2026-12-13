@@ -7,10 +7,16 @@ export function suggestionFeedbackNote({purpose,reason,action='Exclude'}){
 }
 export const stripSuggestionFeedback=text=>plain(text).replace(pattern(),'');
 export function excludedBySuggestionFeedback(text,query,normalize){
- let decision=null,specificity=0;
- for(const match of plain(text).matchAll(pattern())){
+ const notes=plain(text);let decision=null,specificity=0,latest=null;
+ for(const match of notes.matchAll(pattern())){
   const terms=normalize(match[2]).filter(t=>!/^fy\d{2,4}$/.test(t));
-  if(terms.length&&terms.length>=specificity&&terms.every(t=>query.includes(t))){specificity=terms.length;decision=match[1];}
+  if(!terms.length||terms.length<specificity||!terms.every(t=>query.includes(t)))continue;
+  // QuickBase append-only fields may put the newest entry first. Prefer the
+  // immediately preceding server stamp, not its position in the Notes field.
+  const stamp=/(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)\s*·\s*[a-z0-9._-]+@mit\.edu\s*$/i.exec(notes.slice(0,match.index));
+  const parsed=stamp?Date.parse(stamp[1]):NaN,time=Number.isFinite(parsed)?parsed:null;
+  const newer=decision===null||terms.length>specificity||time!==null&&(latest===null||time>latest)||time===null&&latest===null;
+  if(newer){specificity=terms.length;decision=match[1];latest=time;}
  }
  return decision==='Exclude';
 }
