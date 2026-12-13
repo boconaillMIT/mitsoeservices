@@ -3,7 +3,7 @@ import {accountNoteRequest} from './public/report-account-notes.mjs';
 const row={key:'9900001',account_record_id:'25'},response=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
 const detail={unit:'school',account:{id:'25',account:'9900001',notes:'Existing fictional note'},version:'17',canWrite:true};
 test('loads the exact School QuickBase record and rejects mismatched identities, units and missing versions',async()=>{
- assert.deepEqual(await accountNoteRequest(row,null,async(url,options)=>{assert.equal(url,'/.netlify/functions/account-review?unit=school&rid=25');assert.equal(options.cache,'no-store');assert.equal(options.method,undefined);return response(detail);}),detail);
+ assert.deepEqual(await accountNoteRequest(row,null,async(url,options)=>{assert.equal(url,'/.netlify/functions/report-account-notes?rid=25&account=9900001');assert.equal(options.cache,'no-store');assert.equal(options.method,undefined);return response(detail);}),detail);
  for(const data of [{...detail,unit:'other'},{...detail,account:{...detail.account,account:'9900002'}},{...detail,account:{...detail.account,id:'26'}},{...detail,version:null}])await assert.rejects(()=>accountNoteRequest(row,null,async()=>response(data)));
  await assert.rejects(()=>accountNoteRequest({...row,account_record_id:'25&rid=26'},null,()=>{throw Error('Must not fetch');}));
 });

@@ -1,7 +1,7 @@
 const valid=row=>/^\d{7}$/.test(row?.key||'')&&/^[1-9]\d{0,12}$/.test(String(row?.account_record_id||''));
 export async function accountNoteRequest(row,body=null,fetcher=fetch){
  if(!valid(row))throw Error('A verified QuickBase account record is required.');
- const response=await fetcher('/.netlify/functions/account-review?'+new URLSearchParams({unit:'school',rid:row.account_record_id}),{credentials:'same-origin',cache:'no-store',redirect:'manual',headers:{Accept:'application/json'},...(body?{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({action:'save',rid:String(row.account_record_id),version:body.version,noteKind:'explanation',text:body.text,flags:{},operationId:body.operationId})}:{})});
+ const response=await fetcher('/.netlify/functions/report-account-notes?'+new URLSearchParams({rid:row.account_record_id,account:row.key}),{credentials:'same-origin',cache:'no-store',redirect:'manual',headers:{Accept:'application/json'},...(body?{method:'POST',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({action:'save',rid:String(row.account_record_id),version:body.version,noteKind:'explanation',text:body.text,flags:{},operationId:body.operationId})}:{})});
  const redirected=response.type==='opaqueredirect'||response.redirected||response.status>=300&&response.status<400;
  let result=null;try{result=await response.json();}catch{/* Preserve the actual HTTP status; do not replace auth or service errors with a JSON parsing error. */}
  const needsSignIn=redirected||response.status===401;
