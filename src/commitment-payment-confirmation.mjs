@@ -1,3 +1,4 @@
+import {closePaidCommitment} from './commitment-payment-close.mjs';
 import {createHash} from 'node:crypto';
 import {createQbTransport} from './budget-hq-qb.mjs';
 import {processorPayment,processorCommitment,processorQueryAll} from './commitments-processor.mjs';
@@ -29,7 +30,7 @@ export function createSubmissionConfirmation({transport=createQbTransport(),oper
  const list=await processorQueryAll((p,b)=>query(p,{...b,where:`{42.EX.'${value.commitmentId}'}`}),PAYMENTS_TABLE,fields);
  const duplicate=list.filter(r=>String(r[44]?.value||'').includes(marker));if(duplicate.length>1)throw fault(409,'Multiple confirmation records exist. Review in QuickBase.');
  const matches=r=>{const p=processorPayment(r);return p.status==='Actual'&&p.reference===value.reference&&p.type===(value.method==='JV'?'Journal Voucher':'Budget Transfer')&&p.date===value.date&&p.year===value.year&&JSON.stringify(p.from)===JSON.stringify(value.from.map(({account,amount})=>({account,amount})))&&JSON.stringify(p.to_splits)===JSON.stringify(value.to.map(({account,amount})=>({account,amount})));};
- if(duplicate.length){if(!prior||!matches(duplicate[0])||value.paymentId&&String(duplicate[0][3]?.value)!==value.paymentId)throw fault(409,'A saved confirmation differs. Review in QuickBase.');return {saved:true,paymentId:String(duplicate[0][3].value),idempotent:true};}
+ if(duplicate.length){if(!prior||!matches(duplicate[0])||value.paymentId&&String(duplicate[0][3]?.value)!==value.paymentId)throw fault(409,'A saved confirmation differs. Review in QuickBase.');return {saved:true,paymentId:String(duplicate[0][3].value),idempotent:true,...await closePaidCommitment({transport,commitmentId:value.commitmentId})};}
  const parentResult=await query('records/query',{from:COMMITMENTS_TABLE,select:[3,2,6,11,12,14,16,26,28,30,31,42,13],where:`{3.EX.'${value.commitmentId}'}`,options:{top:2}});if(parentResult.data?.length!==1)throw fault(409,'The commitment is no longer available.');
  const commitment=processorCommitment(parentResult.data[0],list.map(processorPayment));if(commitment.direction!=='Outgoing'||!['Active','Pending'].includes(commitment.status))throw fault(409,'The commitment is no longer Active/Pending outgoing.');
  if(commitment.remaining===null||cents(value.amount)>cents(commitment.remaining))throw fault(409,'Payment exceeds the verified remaining commitment, or its remaining amount is incomplete. Review QuickBase.');
@@ -47,5 +48,5 @@ export function createSubmissionConfirmation({transport=createQbTransport(),oper
  if(!current){values[42]=value.commitmentId;values[15]='Submitted commitment payment '+marker;}
  try{await transport.native(PAYMENTS_TABLE,current?'API_EditRecord':'API_AddRecord',(current?`<rid>${value.paymentId}</rid><update_id>${xml(version)}</update_id>`:'')+Object.entries(values).map(([k,v])=>`<field fid="${k}">${xml(v)}</field>`).join(''));}catch(e){if(e.qbCode==='31')throw fault(409,'Someone changed the payment. Their edit was preserved.');throw fault(503,'The save could not be confirmed. Retry this same confirmation; do not submit another MIT payment.');}
  const verified=await processorQueryAll((p,b)=>query(p,{...b,where:`{42.EX.'${value.commitmentId}'}`}),PAYMENTS_TABLE,fields),saved=verified.filter(r=>String(r[44]?.value||'').includes(marker));if(saved.length!==1||!matches(saved[0]))throw fault(503,'The QuickBase save could not be verified. Retry this same confirmation; do not submit another MIT payment.');
- return {saved:true,paymentId:String(saved[0][3].value),idempotent:false};
+ return {saved:true,paymentId:String(saved[0][3].value),idempotent:false,...await closePaidCommitment({transport,commitmentId:value.commitmentId})};
 };}
