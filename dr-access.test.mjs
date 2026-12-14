@@ -81,3 +81,9 @@ test('a former staff creator cannot retrieve someone else’s request through a 
  const prior=record();prior.createdBy='formerwriter';const h=harness({login:'formerwriter',records:[prior]});
  assert.equal((await h.handler(event('data',{action:'create',id:prior.id}))).statusCode,404);
 });
+test('SOLE recognition and the consolidated activity answer persist without losing an earlier connection narrative',async()=>{
+ const h=harness(),r=[...h.rows.values()][0];r.request.soeConnection='Earlier SoE connection answer';
+ const result=await h.handler(event('data',{action:'save',id:r.id,revision:r.revision,request:{soleRecognition:'no',beneficiaries:'SoE students and local school participants will work together.'}}));assert.equal(result.statusCode,200);
+ const saved=JSON.parse(result.body).record;assert.equal(saved.request.soleRecognition,'no');assert.equal(saved.request.soeConnection,'Earlier SoE connection answer');assert.match(saved.request.beneficiaries,/local school participants/);
+ assert.equal(JSON.parse((await h.handler(event())).body).records[0].request.soleRecognition,'no');
+});
