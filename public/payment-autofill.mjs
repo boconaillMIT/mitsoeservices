@@ -1,5 +1,10 @@
 import {paymentHelperId} from './payment-helper-config.mjs';
-export async function downloadJvPreparation(preparation){const response=await fetch('/.netlify/functions/commitments-processor',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'jv-upload',preparation}),signal:AbortSignal.timeout(60000)});if(!response.ok){const error=await response.json();throw Error(error.error||'JV preparation unavailable.');}return response.blob();}
+export async function readPaymentJson(response){
+ if(response.status===401)throw Object.assign(Error('Your SoE Services sign-in has expired. Use Sign in again below in a separate tab, then return here and retry the same confirmation. Your entered details are still on this page. Do not submit another JV or BTR.'),{code:'AUTH_REQUIRED'});
+ if(response.status===403)throw Error('Your account is not authorized for this operation. School-wide Write or Administrator access is required. Your entered details are retained.');
+ try{return await response.json();}catch{throw Error('The payment service did not return a valid confirmation. Your entered details are retained. Retry the same confirmation; do not submit another JV or BTR.');}
+}
+export async function downloadJvPreparation(preparation){const response=await fetch('/.netlify/functions/commitments-processor',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'jv-upload',preparation}),signal:AbortSignal.timeout(60000)});if(!response.ok){const error=await readPaymentJson(response);throw Error(error.error||'JV preparation unavailable.');}return response.blob();}
 export async function openPaymentAutofill(p){
  if(!globalThis.chrome?.runtime?.sendMessage)throw Error('Automatic filling needs the MIT SoE form helper in Chrome or Edge. Use the helper setup link below, or download the JV upload and use the MIT form directly.');
  if(p.method==='BTR')await new Promise((resolve,reject)=>chrome.runtime.sendMessage(paymentHelperId,{action:'capabilities'},result=>{const error=chrome.runtime.lastError;if(error||!result?.wholeDollarBtr)return reject(Error('Update the MIT SoE form helper to version 0.1.1 or later before BTR autofill: download the current helper, replace its files and click Reload on the browser Extensions page.'));resolve();}));
