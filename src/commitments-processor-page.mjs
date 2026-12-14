@@ -3,7 +3,7 @@ import {hubLayout} from './unit-hub.mjs';
 const columns=[['title','Commitment'],['recipient','Commitment person'],['department','DLC'],['start_year','Start FY'],['total','Total committed'],['paid','Paid · Actual'],['remaining','Remaining commitment'],['scheduled','Scheduled · Projected'],['status','Status']];
 export function createProcessorPage(authorize=access.authorize){return async event=>{
  if(event.httpMethod!=='GET')return {statusCode:405,headers:access.noStore,body:'GET required.'};
- const auth=await authorize(event,{scope:'school',minimum:'admin',audience:'full'});
+ const auth=await authorize(event,{scope:'school',minimum:'write',audience:'full'});
  if(auth.statusCode===401)return {statusCode:302,headers:{...access.noStore,Location:'/.netlify/functions/auth-login?returnTo='+encodeURIComponent('/soe-hq/commitments-processor')},body:''};
  if(!auth.user)return auth;
  const body=`<p><a href="/soe-hq">← SoE HQ</a> · <a href="/soe-hq/commitments">Existing commitments &amp; payments report</a></p>

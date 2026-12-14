@@ -1,3 +1,4 @@
+import access from './src/access.cjs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createProcessorHandler,loadProcessor,processorPayment,processorCommitment,processorQueryAll} from './src/commitments-processor.mjs';
 import {createProcessorPage} from './src/commitments-processor-page.mjs';
@@ -25,7 +26,7 @@ test('split payments sum once and retain source account and payment links',()=>{
  const p=processorPayment(payment({12:125.01,30:'9900002',35:25.02}));assert.equal(p.amount,150.03);assert.equal(p.from.length,2);assert.match(p.source_url,/bs2mgyyvx\?a=dr&rid=11$/);
 });
 test('permission and method checks happen before any QuickBase query',async()=>{
- let calls=0;for(const statusCode of [401,403]){const handler=createProcessorHandler({authorize:async(e,options)=>{assert.equal(options.scope,'school');assert.equal(options.minimum,'admin');return {statusCode};},query:async()=>{calls++;}});assert.equal((await handler({httpMethod:'GET'})).statusCode,statusCode);}
+ let calls=0;for(const statusCode of [401,403]){const handler=createProcessorHandler({authorize:async(e,options)=>{assert.equal(options.scope,'school');assert.equal(options.minimum,'write');return {statusCode};},query:async()=>{calls++;}});assert.equal((await handler({httpMethod:'GET'})).statusCode,statusCode);}
  const handler=createProcessorHandler({authorize:allow,query:async()=>{calls++;}});assert.equal((await handler({httpMethod:'POST'})).statusCode,403);assert.equal(calls,0);
 });
 test('incomplete pagination, duplicate IDs and concurrent edits fail without partial data',async()=>{
@@ -50,7 +51,7 @@ test('unknown amounts sort last in either direction and CSV never invents zero a
  const rows=[...sample(),{...sample()[0],id:'3',total:null}];for(const direction of ['asc','desc'])assert.equal(filterCommitments(rows,{}, {key:'total',direction}).at(-1).id,'3');
  assert.equal(commitmentSummary(rows).missing,1);assert.match(processorCsv([rows[2]]),/"","0","1000"/);
 });
-test('new menu and page retain administrator scope and resource visibility',async()=>{
+test('new menu and page require school-wide writing access and retain resource visibility',async()=>{
  assert.equal(features.featureFor({path:'/soe-hq/commitments'}),'commitments');
  for(const path of ['/soe-hq/commitments-processor','/.netlify/functions/commitments-processor','/.netlify/functions/commitments-processor-page'])assert.equal(features.featureFor({path}),null);
  assert.doesNotMatch(navigation.mainNavigation({schoolAccess:true,schoolAdmin:false}),/Commitments processor/);assert.match(navigation.mainNavigation({schoolAdmin:true}),/Commitments processor/);assert.match(navigation.mainNavigation({schoolAdmin:true,visibility:{features:{commitments:false}}}),/Commitments processor/);
@@ -70,4 +71,14 @@ test('default view hides Closed statuses but keeps zero-balance Active and Pendi
  const base=sample()[0],rows=[{...base,id:'1',remaining:0,status:'Active'},{...base,id:'2',remaining:0,status:'Pending'},{...base,id:'3',remaining:0,status:'Closed'},{...base,id:'4',remaining:100,status:'Closed - canceled'},{...base,id:'5',remaining:null,status:'Active'}];
  const visible=filterCommitments(rows);assert.deepEqual(visible.map(r=>r.id),['1','2','5']);assert.equal(commitmentSummary(visible).count,3);assert.equal(processorCsv(visible).split('\r\n').length,4);
  assert.equal(filterCommitments(rows,{status:''}).length,5);assert.equal(filterCommitments(rows,{status:'Closed'}).length,1);assert.equal(filterCommitments(rows,{status:'not-closed',payment_year:2027}).length,3);
+});
+
+test('school-wide writers and admins can use processor GET/POST while read, limited and department grants are denied before data access',async()=>{
+ for(const [scope,role,allowed]of [['school','admin',true],['school','write',true],['school','read',false],['school','limited_write',false],['aeroastro','admin',false],['aeroastro','write',false],['budget:eecs','read',false]]){
+  const authorize=(event,options)=>access.authorize(event,{...options,reader:async()=>({kerberos:'fictional_user'}),load:async()=>({data:{schema:2,grants:[{username:'fictional_user',scope,role}],audit:[]}}),loadFeatures:async()=>({data:{features:{}}})});
+  const auth=await authorize({},{scope:'school',minimum:'write',audience:'full'});assert.equal(Boolean(auth.user),allowed,scope+'/'+role);
+  for(const httpMethod of ['GET','POST']){let queried=false;const response=await createProcessorHandler({authorize,query:async()=>{queried=true;throw Error('Fictional test query');}})({httpMethod});assert.equal(response.statusCode,allowed?(httpMethod==='GET'?503:403):403);if(!allowed)assert.equal(queried,false);}
+  assert.equal((await createProcessorPage(authorize)({httpMethod:'GET'})).statusCode,allowed?200:403);
+  if(allowed)assert.match(navigation.mainNavigation({schoolAdmin:auth.admin,schoolAccess:auth.schoolAccess,visibility:auth.navigation}),/Commitments processor/);
+ }
 });
