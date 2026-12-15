@@ -21,3 +21,19 @@ export function evaluateAccountGuidance(reference,account,description,{inventory
  const broad=!rule.only?.length&&broadDepartmentEvidence(rule);
  return {allowed:true,purposes,matchKind:broad&&purposes.length?'broad-discretionary':null,matchReason:broad&&purposes.length?'The account-specific handover permits broad departmental discretion. This is a broader funding option for the described Institute purpose.':null,conditions,evidence:(rule.evidence||[]).map(e=>({label:e.label,text:e.text})),conditional:!!rule.conditional};
 }
+
+// School guidance is already scoped to the selected, authorized report inventory.
+export function evaluateSchoolAccountGuidance(reference,account,description,{inventoryAccount}={}){
+ const entries=reference?.accounts?.find(r=>r.account===account)?.entries||[],intent=accountPurposeIntent(description);
+ const restricted=entries.filter(e=>/\b(?:only (?:for|to)|restricted to|solely for|exclusively for)\b/i.test(e.text||''));
+ for(const entry of restricted){
+  const clause=/\b(?:only (?:for|to)|restricted to|solely for|exclusively for)\s+([^.;\n]+)/i.exec(entry.text)?.[1]||'';
+  const allowed=Object.keys(patterns).filter(k=>patterns[k].test(clause));
+  if(allowed.length&&!allowed.some(k=>intent.purposes.includes(k)||patterns[k].test(description)))return {allowed:false};
+ }
+ const broad=!restricted.length&&broadDepartmentEvidence({evidence:entries},{school:true});
+ const gib=relatedGibPurpose(inventoryAccount,intent);
+ return {allowed:true,purposes:intent.purposes,evidence:[],conditions:broad?[{label:'QuickBase discretionary purpose',text:broad.text}]:[],conditional:!broad&&!!gib,
+  matchKind:broad&&intent.purposes.length?'broad-discretionary':gib?'related-gib':null,
+  matchReason:broad&&intent.purposes.length?'QuickBase guidance identifies broad School or Dean discretion for this account. Confirm the proposed use against its remaining conditions.':gib};
+}

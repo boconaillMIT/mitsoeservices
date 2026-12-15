@@ -1,7 +1,7 @@
 import {accountPurposeIntent} from './account-purpose-intent.mjs';
 import {uniqueSuggestionEvidence} from './account-suggestion-evidence.mjs';
 import {checkAccountPurpose} from './account-purpose-check.mjs';
-import {evaluateAccountGuidance} from './account-guidance.mjs';
+import {evaluateAccountGuidance,evaluateSchoolAccountGuidance} from './account-guidance.mjs';
 import {moneyNumber} from './aeroastro-finance-model.mjs';
 import {excludedBySuggestionFeedback,stripSuggestionFeedback} from './account-suggestion-feedback.mjs';
 
@@ -19,12 +19,12 @@ function prohibited(text,query){
 }
 export function suggestAccounts(data,reference,description,{unit='aeroastro',includeFaculty=false,today=new Date().toISOString().slice(0,10),amount=null}={}){
  if(checkAccountPurpose(description).flagged)return [];
- const intent=accountPurposeIntent(String(description).slice(0,2000)),needed=moneyNumber(amount),query=terms(unit==='aeroastro'?intent.expanded:String(description).slice(0,2000));
+ const intent=accountPurposeIntent(String(description).slice(0,2000)),needed=moneyNumber(amount),query=terms(intent.expanded);
  if(needed===null||needed<=0)return [];
  if(data?.unit!==unit||data.kind!=='accounts'||!query.length||!data.currentAvailable)return [];
  const background=new Map((reference?.accounts||[]).map(a=>[a.account,a.entries]));
  return data.rows.filter(a=>moneyNumber(a.currentBalance)!==null&&moneyNumber(a.currentBalance)>=needed&&/^\d{7}$/.test(a.account)&&a.status==='Open'&&(a.control==='DP'||includeFaculty&&a.control==='FC')&&(!a.endDate||a.endDate>=today)).flatMap(a=>{
-  const guidance=unit==='aeroastro'?evaluateAccountGuidance(reference,a.account,description,{inventoryAccount:a}):null;
+  const guidance=unit==='aeroastro'?evaluateAccountGuidance(reference,a.account,description,{inventoryAccount:a}):unit==='school'?evaluateSchoolAccountGuidance(reference,a.account,description,{inventoryAccount:a}):null;
   if(guidance&&!guidance.allowed)return [];
   let sources=[{label:'Account name',text:a.name||''},{label:'Budget Office purpose',text:a.classification||''},
    ...(background.get(a.account)||[]).map(e=>({label:(reference?.sourceLabel||'Handover')+' · '+e.section,text:[...(guidance?[e.section]:[]),e.text,...(e.fields||[]).map(([k,v])=>k+': '+v)].filter(Boolean).join('\n')})),
@@ -41,7 +41,7 @@ export function suggestAccounts(data,reference,description,{unit='aeroastro',inc
    if(!namedHolder||!salary&&!permitted)return [];
    sources.push({label:'Professorship restriction',text:'Only the current holder’s salary and benefits, and explicitly permitted expenses directly linked to that holder. Confirm the fund terms before charging.'});
   }
-  if(sources.some(s=>(!guidance||s.label.startsWith('Shared note'))&&prohibited(s.text,query)))return [];
+  if(sources.some(s=>(unit==='school'||!guidance||s.label.startsWith('Shared note'))&&prohibited(s.text,query)))return [];
   if(guidance)sources.push(...guidance.evidence);
   const evidence=uniqueSuggestionEvidence(sources).map(s=>({...s,matches:query.filter(t=>terms(s.text).includes(t))})).filter(s=>s.matches.length);
   const matched=[...new Set(evidence.flatMap(s=>s.matches))];if(!matched.length&&guidance?.matchReason)matched.push(...(guidance.purposes||[]));if(!matched.length)return [];
@@ -71,7 +71,7 @@ export function setupAccountSuggestions({doc=document,getData,getReference,openA
   reset();const purpose=checkAccountPurpose(input.value);if(purpose.flagged){status.textContent=purpose.message;return;}const data=getData();if(!data?.currentAvailable){status.textContent='Current '+unitLabel+' accounts must load before suggestions are available.';return;}
   const needed=moneyNumber(getAmount?getAmount():amountInput.value);if(getAmount)amountInput.value=needed??'';if(needed===null||needed<=0){status.textContent='Enter the amount needed before requesting suggestions. Only accounts with a verified posted balance covering that amount are eligible.';return;}
   const matches=suggestAccounts(data,getReference(),input.value,{unit,includeFaculty:faculty.checked,amount:needed});
-  status.textContent=matches.length?`${matches.length} potential ${matches.length===1?'match':'matches'} · open accounts only · figures as of ${data.source?.asOf||'the latest account refresh'}. These are text matches, not funding approval.`:'No eligible account match with a verified balance covering the amount was found. Check the amount, purpose and fund conditions.';
+  status.textContent=matches.length?`${matches.length} potential ${matches.length===1?'match':'matches'} · open accounts only · figures as of ${data.source?.asOf||'the latest account refresh'}. These are purpose matches, not funding approval.`:'No eligible account match with a verified balance covering the amount was found. Check the amount, purpose and fund conditions.';
   if(unit==='aeroastro'&&getReference()?.suggestionGuidance?.version!==1)status.textContent+=' Verified fund restrictions must load before AeroAstro suggestions are available.';
   if(!getReference())status.textContent+=' '+referenceLabel+' is unavailable.';
   if(data.notesAvailable===false)status.textContent+=' Shared notes are unavailable.';

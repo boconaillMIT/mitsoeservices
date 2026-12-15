@@ -13,11 +13,12 @@ export function accountPurposeIntent(description){
  return {purposes:[...purposes],reasons,expanded:[description,...purposes].join(' ')};
 }
 
-export function broadDepartmentEvidence(rule){
+export function broadDepartmentEvidence(rule,{school=false}={}){
  // Only account-specific source passages establish broad discretion. General
  // cross-fund notes, current balances and user request words cannot establish it.
  return (rule?.evidence||[]).find(e=>{
   const text=String(e.text||'');
+  if(school)return !/\b(?:not|isn.t|is not)\s+(?:an?\s+)?(?:unrestricted|(?:school|dean.s?)\s+discretionary)\b/i.test(text)&&/\b(?:unrestricted|(?:school|dean.s?)\s+discretionary|discretion of (?:the )?(?:school|dean)|(?:school|dean).s discretion)\b/i.test(text);
   return !/\bnot\s+(?:a\s+)?(?:department(?:al)?\s+)?discretionary\b/i.test(text)&&/\b(?:discretion of (?:the )?department|department(?:al)? discretionary|(?:fully|completely|entirely) discretionary|department(?:'s)? discretion)\b/i.test(text);
  });
 }
