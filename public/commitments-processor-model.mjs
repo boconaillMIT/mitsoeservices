@@ -1,3 +1,8 @@
+export function currentMitFiscalYear(now=new Date()){
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'numeric'}).formatToParts(now);
+ const year=Number(parts.find(p=>p.type==='year').value),month=Number(parts.find(p=>p.type==='month').value);
+ return year+(month>=7?1:0);
+}
 export const paymentSum=payments=>payments.some(p=>p.amount===null)?null:payments.reduce((n,p)=>n+Math.round(p.amount*100),0)/100;
 export const mitPaymentForms=Object.freeze({jv:'https://atlas.mit.edu/atlas/Main.action?tab=home&sapSystemId=PS1&sub=group_jourvouch',btr:'https://adminappsts.mit.edu/vpfforms/BudgetTransactionRequest.jsp'});
 export function paymentPreparation(commitment,paymentId=''){

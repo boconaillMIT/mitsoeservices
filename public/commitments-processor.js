@@ -1,11 +1,11 @@
 import {setupPreparationsWorkspace} from './commitment-preparations-ui.mjs';
 import {preparationPayment} from './commitment-preparation-selection.mjs';
 import {setupPaymentWorkflow} from './commitment-payment-ui.mjs';
-import {filterCommitments,commitmentSummary,paymentSum,processorCsv,paymentPreparation,mitPaymentForms} from './commitments-processor-model.mjs';
+import {currentMitFiscalYear,filterCommitments,commitmentSummary,paymentSum,processorCsv,paymentPreparation,mitPaymentForms} from './commitments-processor-model.mjs';
 import {setupCommitmentSuggestions,proposedSource} from './commitment-account-suggestions.mjs';
 const $=id=>document.getElementById(id),el=(tag,value)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;return n;};
 const money=v=>v===null?'Not entered':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(v);
-let data=null,matching=[],page=1,generation=0,sort={key:'total',direction:'desc'},preparing=null,selectedSource=null,suggestions=null,paymentWorkflow=null,requestedMethod=null,workspace=null;
+let paymentYearInitialized=false,data=null,matching=[],page=1,generation=0,sort={key:'total',direction:'desc'},preparing=null,selectedSource=null,suggestions=null,paymentWorkflow=null,requestedMethod=null,workspace=null;
 const ids={search:'cp-search',recipient:'cp-recipient',department:'cp-department',payment_year:'cp-payment-year',start_year:'cp-start-year',status:'cp-source-status',direction:'cp-direction',amount_basis:'cp-amount-basis',min:'cp-min',max:'cp-max'};
 $('cp-source-status').append(new Option('Not closed (default)','not-closed'));$('cp-source-status').value='not-closed';
 const filters=()=>Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,$(id).value]));
@@ -50,7 +50,7 @@ async function load(){
   const response=await fetch('/.netlify/functions/commitments-processor',{credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(90000)});if(!response.ok)throw Error(response.status===401?'Please sign in again.':response.status===403?'This page requires school-wide Write or Administrator access.':'QuickBase commitments are unavailable. Use Refresh to retry.');
   const result=await response.json();if(run!==generation)return;if(!Array.isArray(result.commitments)||!result.checked_at)throw Error('The commitments response is incomplete.');data=result;
   const unique=key=>[...new Set(result.commitments.map(c=>c[key]).filter(v=>v!==null&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
-  populate('cp-department',unique('department'),'All DLCs');populate('cp-start-year',unique('start_year').reverse(),'All start years');populate('cp-payment-year',[...new Set(result.commitments.flatMap(c=>c.payments.map(p=>p.year)).filter(Boolean))].sort((a,b)=>b-a),'All payment years');
+  populate('cp-department',unique('department'),'All DLCs');populate('cp-start-year',unique('start_year').reverse(),'All start years');const currentYear=currentMitFiscalYear();populate('cp-payment-year',[...new Set([currentYear,...result.commitments.flatMap(c=>c.payments.map(p=>p.year)).filter(Boolean)])].sort((a,b)=>b-a),'All payment years');if(!paymentYearInitialized){$('cp-payment-year').value=String(currentYear);paymentYearInitialized=true;}
   const status=$('cp-source-status').value;populate('cp-source-status',unique('status'),'All statuses');$('cp-source-status').append(new Option('Not closed (default)','not-closed'),new Option('Active + Pending','open'));$('cp-source-status').value=status;
   $('cp-checked').textContent='QuickBase checked '+new Date(result.checked_at).toLocaleString('en-US',{timeZone:'America/New_York',dateStyle:'medium',timeStyle:'short'})+' ET. Refresh to load subsequent changes.';
   $('cp-status').textContent=`${result.commitments.length} commitments loaded. All statuses and directions are available.`;page=1;render();workspace?.render();
@@ -80,7 +80,7 @@ $('cp-copy-preparation').onclick=async()=>{try{const p=paymentWorkflow.value();$
 $('cp-filters').addEventListener('submit',e=>e.preventDefault());for(const id of Object.values(ids))$(id).addEventListener('input',()=>{page=1;render();});
 for(const button of document.querySelectorAll('[data-sort]'))button.addEventListener('click',()=>{sort={key:button.dataset.sort,direction:sort.key===button.dataset.sort&&sort.direction==='asc'?'desc':'asc'};page=1;render();});
 $('cp-prev').onclick=()=>{page--;render();};$('cp-next').onclick=()=>{page++;render();};$('cp-refresh').onclick=load;
-$('cp-clear').onclick=()=>{for(const [key,id] of Object.entries(ids))$(id).value=key==='amount_basis'?'total':key==='status'?'not-closed':'';sort={key:'total',direction:'desc'};page=1;render();};
+$('cp-clear').onclick=()=>{for(const [key,id] of Object.entries(ids))$(id).value=key==='amount_basis'?'total':key==='status'?'not-closed':key==='payment_year'?String(currentMitFiscalYear()):'';sort={key:'total',direction:'desc'};page=1;render();};
 $('cp-export').onclick=()=>{const url=URL.createObjectURL(new Blob([processorCsv(matching,$('cp-payment-year').value)],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=url;a.download='SoE-commitments.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 paymentWorkflow=setupPaymentWorkflow({onSave:p=>workspace.save(p),onOpened:()=>workspace.opened(),onComplete:p=>workspace.complete(p),onDraftChange:()=>workspace?.changed(),onConfirmed:async result=>{await load();await workspace.completed(result);$('cp-status').textContent='Submission recorded as Actual in QuickBase payment #'+result.paymentId+'. '+(result.commitmentClosed?'The fully paid commitment is now Closed. ':result.closeWarning?result.closeWarning+' ':'')+'This is your confirmation, not an independent check of MIT posting.';}});
 suggestions=setupCommitmentSuggestions({getAmount:()=>{try{return paymentWorkflow.fundingAmount();}catch{return null;}},onSelected:account=>{if(!preparing||!account&&!selectedSource)return;try{paymentWorkflow.chooseSource(account);selectedSource=account;workspace?.changed();}catch(e){$('cp-preparation-status').textContent=e.message;return false;}}});
