@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {suggestAccounts} from './public/account-suggestions.mjs';
+import {suggestAccounts as suggest} from './public/account-suggestions.mjs';
+const suggestAccounts=(data,reference,description,options={})=>suggest(data,reference,description,{amount:25,...options});
 const row=(account,name)=>({account,name,status:'Open',control:'DP',currentBalance:100});
 const data={unit:'aeroastro',kind:'accounts',currentAvailable:true,rows:[row('9000001','Student teaching research fellowship'),row('9000002','Student teaching research fellowship')]};
 const rule=(account,extra={})=>({account,entries:[],suggestionRule:{account,evidence:[{label:'Documented purpose',text:'Student teaching research fellowship'}],conditions:[{label:'General rule',text:'Approval required for the specified use.'}],...extra}});
