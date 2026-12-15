@@ -26,6 +26,21 @@ An approval records a decision, not payment. No messages or notifications are se
 
 ## Intake and history
 
+December 14 changes add `soleRecognition` (Yes / No / Not sure / Not applicable)
+as a self-reported affiliation question. This is not a verification of recognition
+or good standing and does not automatically exclude an applicant. Group type stays
+explicit; the draft proposal to restrict the program to student organizations has
+not yet been adopted as a portal eligibility rule.
+
+The separate editable SoE-connection question is retired. The participants and
+beneficiaries prompt now asks how MIT / SoE students and external communities are
+involved. Membership headcounts and the calculated SoE percentage remain separate.
+Earlier `soeConnection` answers are retained in records and history, preserved by
+draft saves, and labelled as earlier answers when reviewing submitted requests.
+New submissions do not require that retired answer. See
+`DONATION-POLICY-REVIEW.md` for the supplied draft policy's remaining differences;
+its award cap, eligibility gates and review authority are not silently enforced.
+
 December 1 refinements add an optional contact phone, activity classification
 (first-time, annual, one-time, ongoing or other), a separate decision deadline,
 other timing requirements, and an independent prior-award question. The original

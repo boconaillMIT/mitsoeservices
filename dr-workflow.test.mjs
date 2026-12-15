@@ -80,3 +80,18 @@ test('new fields reject invalid dates, amounts, choices and overlarge collection
  for(const input of [{decisionDeadline:'2027-02-30'},{collateralDeadline:'2027-13-01'},{activityType:'invalid'},{previousFunded:'maybe'},{recognitionApplicable:'maybe'},{requesterPhone:'1'.repeat(81)},{mitFundingRequests:[{unit:'Test',requested:-1}]},{mitFundingRequests:[{unit:'Test',received:1.001}]},{mitFundingRequests:[{unit:'Test',status:'invented'}]},{mitFundingRequests:Array(31).fill({unit:'Test'})},{mitFundingRequests:'not an array'}])assert.throws(()=>cleanRequest(input));
  assert.equal(cleanRequest({mitFundingRequests:[{unit:'Test',requested:0,received:null}]}).mitFundingRequests[0].requested,0);
 });
+test('SOLE recognition is self-reported, validates choices and remains unknown on legacy requests',()=>{
+ assert.equal(cleanRequest({}).soleRecognition,'unknown');
+ for(const soleRecognition of ['yes','no','unknown','not_applicable'])assert.equal(cleanRequest({soleRecognition}).soleRecognition,soleRecognition);
+ for(const soleRecognition of ['verified',true,'__proto__'])assert.throws(()=>cleanRequest({soleRecognition}),/SOLE recognition/);
+ const record=fixture({status:'draft'}),saved=apply(record,{action:'save',request:{soleRecognition:'yes'}},owner);assert.equal(saved.request.soleRecognition,'yes');assert.equal(saved.history.at(-1).snapshot.request.soleRecognition,'yes');assert.equal(visibleRecord(saved,false).request.soleRecognition,'yes');
+ const olderClient=apply(saved,{action:'save',request:{title:'New title from an older client'}},owner);assert.equal(olderClient.request.soleRecognition,'yes');
+});
+test('new requests no longer need a separate SoE connection answer; old answers are retained',()=>{
+ const record=fixture({status:'draft'});record.request.soeConnection='';assert.deepEqual(submissionErrors(record),[]);assert.equal(apply(record,{action:'submit'},owner).status,'submitted');
+ record.request.soeConnection='Earlier connection narrative';const saved=apply(record,{action:'save',request:{beneficiaries:'MIT / SoE students will mentor community participants.'}},owner);assert.equal(saved.request.soeConnection,'Earlier connection narrative');assert.equal(saved.history.at(-1).snapshot.request.soeConnection,'Earlier connection narrative');
+});
+test('collecting SOLE recognition does not silently implement the draft student-only eligibility or award cap',()=>{
+ for(const soleRecognition of ['no','unknown','not_applicable']){const record=fixture();record.request.soleRecognition=soleRecognition;record.request.organizationType='Other organization';assert.deepEqual(submissionErrors(record),[]);}
+ const record=fixture();record.request.requested=2500;record.request.budget[0].amount=2500;record.files=[{kind:'budget'}];const valid=apply(record,{action:'validity'});assert.equal(apply(valid,{action:'finance',amount:2500,costObject:'TEST',message:'Fictional approval'},second).finance.amount,2500);
+});

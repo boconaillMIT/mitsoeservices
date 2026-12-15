@@ -14,6 +14,7 @@ export function cleanRequest(input={}){
  const out={};
  for(const key of ['requesterName','requesterEmail','department','organization','organizationType','teamRole','teamEmail','website','title','purpose','beneficiaries','soeConnection','fundUse','previousDetails','otherFunding','otherDeadlines','recognitionDetails','recognitionMaterials','correspondence'])out[key]=text(input[key]??'',key==='correspondence'?16000:key==='purpose'||key==='previousDetails'?8000:4000);
  out.requesterPhone=text(input.requesterPhone??'',80);
+ out.soleRecognition=input.soleRecognition??'unknown';if(!['yes','no','unknown','not_applicable'].includes(out.soleRecognition))fail('Choose Yes, No, Not sure or Not applicable for SOLE recognition.');
  for(const key of ['requesterEmail','teamEmail'])if(out[key]&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out[key]))fail('Enter a valid contact email.');
  if(out.website){let url;try{url=new URL(out.website);}catch{fail('Enter a full website address.');}if(!['https:','http:'].includes(url.protocol)||url.username||url.password)fail('Enter a valid website address.');}
  for(const key of ['activityStart','activityEnd','deadline','decisionDeadline','collateralDeadline']){out[key]=text(input[key]??'',10);if(out[key]){const date=new Date(out[key]+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(out[key])||!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==out[key])fail('Enter a valid date.');}}
@@ -34,7 +35,7 @@ export function cleanRequest(input={}){
 }
 export function submissionErrors(record){
  const r=record.request,errors=[];
- for(const [key,label] of Object.entries({requesterName:'Requester name',requesterEmail:'Requester email',department:'Department',organization:'Organization',organizationType:'Organization type',teamRole:'Your role',title:'Request title',purpose:'Purpose',beneficiaries:'Beneficiaries',soeConnection:'SoE connection',fundUse:'Use of SoE funds',activityStart:'Activity start',activityEnd:'Activity end',deadline:'Funding deadline'}))if(!r[key])errors.push(label+' is required.');
+ for(const [key,label] of Object.entries({requesterName:'Requester name',requesterEmail:'Requester email',department:'Department',organization:'Organization',organizationType:'Organization type',teamRole:'Your role',title:'Request title',purpose:'Purpose',beneficiaries:'Participants and beneficiaries',fundUse:'Use of SoE funds',activityStart:'Activity start',activityEnd:'Activity end',deadline:'Funding deadline'}))if(!r[key])errors.push(label+' is required.');
  if(!(r.requested>0))errors.push('Enter the amount specifically requested from SoE.');
  if(!(r.members>0)||r.soeMembers===null)errors.push('Enter total membership and SoE membership counts.');
  if(!r.budget.length||r.budget.some(line=>!line.description||line.amount===null)||totalBudget(r)<=0)errors.push('Complete the basic expense budget.');
