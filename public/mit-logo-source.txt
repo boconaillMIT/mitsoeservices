@@ -1,0 +1,5 @@
+Official, unmodified black MIT logo extracted from the public MIT Brand Guide's
+.icon-logo SVG asset, retrieved December 16, 2026:
+https://brand.mit.edu/logos-marks/mit-logo
+Guidelines: https://brand.mit.edu/logos-marks/mit-logo#digital
+The site serves its own copy; no third-party tracking or asset request is needed.

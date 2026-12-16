@@ -89,6 +89,14 @@ caused a 503 once. Long uploads need generous timeouts (scripts allow 20 minutes
 
 ## 6. Gotchas already hit
 
+- **MIT domain readiness / site-wide standards**: `netlify/edge-functions/site-standards.js`
+  adds official MIT branding, a contact/accessibility footer and a keyboard skip link after
+  the existing authorization runs. All future releases must preserve its edge bundle and
+  `.netlify/internal/edge-functions/*` manifest/assets. CLI releases must bundle the edge
+  source; API releases must carry the live `edge_functions` digests as well as backend digests.
+  Never remove this layer accidentally or add a page that bypasses these footer requirements.
+  See `MIT-DOMAIN-READINESS.md` for the pending MIT hostname, SSO, accessibility and hosting review.
+
 - **Netlify passes the original address to rewritten functions.** `/soe-hq/budget/fy28/eecs` arrives
   as that path, not as the `to = ...?cycle=:cycle&unit=:unit` query. Parse `event.path` first, query
   second (see `budget-hq-pages.mjs`, `unit-page.mjs`).
