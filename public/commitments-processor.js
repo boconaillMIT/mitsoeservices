@@ -8,7 +8,8 @@ const money=v=>v===null?'Not entered':new Intl.NumberFormat('en-US',{style:'curr
 let paymentYearInitialized=false,data=null,matching=[],page=1,generation=0,sort={key:'total',direction:'desc'},preparing=null,selectedSource=null,suggestions=null,paymentWorkflow=null,requestedMethod=null,workspace=null;
 const ids={search:'cp-search',recipient:'cp-recipient',department:'cp-department',payment_year:'cp-payment-year',start_year:'cp-start-year',status:'cp-source-status',direction:'cp-direction',amount_basis:'cp-amount-basis',min:'cp-min',max:'cp-max'};
 $('cp-source-status').append(new Option('Not closed (default)','not-closed'));$('cp-source-status').value='not-closed';
-const filters=()=>Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,$(id).value]));
+const hidePaidYears=el('input');hidePaidYears.id='cp-hide-paid-years';hidePaidYears.type='checkbox';hidePaidYears.checked=true;hidePaidYears.title='Hide commitments already paid for the selected fiscal year. Uncheck to include their payment history.';const hidePaidLabel=el('label');hidePaidLabel.className='cp-attestation';hidePaidLabel.append(hidePaidYears,document.createTextNode('Hide fully paid years'));$('cp-payment-year').parentElement.after(hidePaidLabel);
+const filters=()=>({...Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,$(id).value])),hide_paid_years:hidePaidYears.checked});
 function link(text,url){const a=el('a',text);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
 function fieldCell(text,numeric=false){const td=el('td',text);if(numeric)td.className='cp-money';return td;}
 function paymentDetails(commitment,year){
@@ -26,7 +27,7 @@ function paymentDetails(commitment,year){
  td.append(details);if(commitment.direction==='Outgoing'&&['Active','Pending'].includes(commitment.status)&&(commitment.remaining===null||commitment.remaining>0)){const actions=el('div');actions.className='cp-prepare-actions';for(const method of ['BTR','JV']){const button=el('button','Prepare '+method);button.type='button';button.setAttribute('aria-label','Prepare '+method+' for '+(commitment.title||'commitment '+commitment.id));button.addEventListener('click',()=>prepare(commitment.id,{method}));actions.append(button);}td.append(actions);}return td;
 }
 function render(){
- if(!data)return;const f=filters();matching=filterCommitments(data.commitments,f,sort);const count=Math.max(1,Math.ceil(matching.length/50));page=Math.min(page,count);
+ if(!data)return;const f=filters();hidePaidYears.disabled=!f.payment_year;matching=filterCommitments(data.commitments,f,sort);const count=Math.max(1,Math.ceil(matching.length/50));page=Math.min(page,count);
  $('cp-results-title').textContent=`${matching.length} matching commitments`;
  const sections=['Outgoing','Incoming',''];$('cp-summary').replaceChildren(...sections.flatMap(direction=>{
   const rows=matching.filter(r=>direction?r.direction===direction:!['Outgoing','Incoming'].includes(r.direction));if(!rows.length)return [];
@@ -82,7 +83,8 @@ $('cp-copy-preparation').onclick=async()=>{try{const p=paymentWorkflow.value();$
 $('cp-filters').addEventListener('submit',e=>e.preventDefault());for(const id of Object.values(ids))$(id).addEventListener('input',()=>{page=1;render();});
 for(const button of document.querySelectorAll('[data-sort]'))button.addEventListener('click',()=>{sort={key:button.dataset.sort,direction:sort.key===button.dataset.sort&&sort.direction==='asc'?'desc':'asc'};page=1;render();});
 $('cp-prev').onclick=()=>{page--;render();};$('cp-next').onclick=()=>{page++;render();};$('cp-refresh').onclick=load;
-$('cp-clear').onclick=()=>{for(const [key,id] of Object.entries(ids))$(id).value=key==='amount_basis'?'total':key==='status'?'not-closed':key==='payment_year'?String(currentMitFiscalYear()):'';sort={key:'total',direction:'desc'};page=1;render();};
+hidePaidYears.addEventListener('input',()=>{page=1;render();});
+$('cp-clear').onclick=()=>{hidePaidYears.checked=true;for(const [key,id] of Object.entries(ids))$(id).value=key==='amount_basis'?'total':key==='status'?'not-closed':key==='payment_year'?String(currentMitFiscalYear()):'';sort={key:'total',direction:'desc'};page=1;render();};
 $('cp-export').onclick=()=>{const url=URL.createObjectURL(new Blob([processorCsv(matching,$('cp-payment-year').value)],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=url;a.download='SoE-commitments.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 paymentWorkflow=setupPaymentWorkflow({onSave:p=>workspace.save(p),onOpened:()=>workspace.opened(),onComplete:p=>workspace.complete(p),onDraftChange:()=>workspace?.changed(),onConfirmed:async result=>{await load();await workspace.completed(result);$('cp-status').textContent='Submission recorded as Actual in QuickBase payment #'+result.paymentId+'. '+(result.commitmentClosed?'The fully paid commitment is now Closed. ':result.closeWarning?result.closeWarning+' ':'')+'This is your confirmation, not an independent check of MIT posting.';}});
 suggestions=setupCommitmentSuggestions({getAmount:()=>{try{return paymentWorkflow.fundingAmount();}catch{return null;}},onSelected:account=>{if(!preparing||!account&&!selectedSource)return;try{paymentWorkflow.chooseSource(account);selectedSource=account;workspace?.changed();}catch(e){$('cp-preparation-status').textContent=e.message;return false;}}});

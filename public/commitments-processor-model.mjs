@@ -23,6 +23,7 @@ export function filterCommitments(rows,filters={},sort={key:'title',direction:'a
   if(filters.department&&r.department!==filters.department)return false;
   if(filters.start_year&&r.start_year!==Number(filters.start_year))return false;
   if(filters.payment_year&&!selectedPayments(r,filters.payment_year).length)return false;
+  if(filters.payment_year&&filters.hide_paid_years===true){const payments=selectedPayments(r,filters.payment_year);if(payments.some(p=>p.status==='Actual')&&payments.every(p=>['Actual','Cancelled','closed during cleanup'].includes(p.status)))return false;}
   if(status==='open'&&!['Active','Pending'].includes(r.status))return false;
   if(status&&status!=='open'&&status!=='not-closed'&&r.status!==status)return false;
   if(filters.direction&&r.direction!==filters.direction)return false;
