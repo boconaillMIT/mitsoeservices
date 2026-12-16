@@ -20,49 +20,57 @@ async function fillPaymentDraft(p){
   return {status:'filled',message:'BTR fields filled. Review cost-object/GL lookups and amounts, then complete MIT submission yourself.'};
  }
  if(p.method==='JV'){
-  // The worker creates a new Atlas tab for this job. Never open an existing JV.
-  const progress=message=>({status:'progress',message});
-  const marker=document.documentElement.dataset;
-  if(p.jobId&&document.getElementById('inputCostObject-0')){
-   const lines=[...p.from.map(r=>({...r,side:'from'})),...p.to.map(r=>({...r,side:'to'}))],number=el=>Number(String(el?.value??'').replaceAll(',',''));
-   for(let i=0;i<lines.length;i++){const r=lines[i],debit=(p.purpose==='cost-transfer'?r.side==='to':r.side==='from');if(document.getElementById('inputCostObject-'+i)?.value!==r.account||!document.getElementById('edit-gl-'+i)?.textContent.includes(r.gl)||number(document.getElementById('debit-input-'+i))!==(debit?r.amount:0)||number(document.getElementById('credit-input-'+i))!==(debit?0:r.amount))return {status:'needs-review',message:'Atlas imported lines differ from the preparation. Review the draft; nothing was submitted.'};}
-   if(document.getElementById('inputCostObject-'+lines.length))return {status:'needs-review',message:'Atlas has additional lines. Review the draft; nothing was submitted.'};
-   const details=document.getElementById('details');if(!details)return {status:'needs-review',message:'The JV lines are imported. Add the explanation and review the draft in Atlas.'};
-   const current=String(details.value??details.textContent??'').trim();if(current&&current!==p.explanation)return {status:'needs-review',message:'The JV explanation already contains different text. It was preserved.'};
-   if('value' in details)details.value=p.explanation;else details.textContent=p.explanation;for(const event of ['input','change'])details.dispatchEvent(new Event(event,{bubbles:true}));
-   return {status:'filled',message:'Populated Atlas JV draft ready for your review. Check all details, including the partial-transfer question. Nothing has been submitted.'};
+  const progress=message=>({status:'progress',message}),review=message=>({status:'needs-review',message}),marker=document.documentElement.dataset;
+  if(!p.jobId)return review('Open this preparation from SoE Services to start a new native JV draft.');
+  const category=p.purpose==='funding'?'revenue':p.purpose==='cost-transfer'?'expense':'general';
+  const changed=(el,value)=>{el.focus?.();el.value=String(value);for(const event of ['input','change','keyup'])el.dispatchEvent(new Event(event,{bubbles:true}));el.blur?.();};
+  const value=el=>String(el?.value??'').trim(),number=el=>Number(value(el).replaceAll(',','').replaceAll('$',''));
+  const formatDate=d=>{const [y,m,day]=String(d).split('-');return m+'/'+day+'/'+y;};
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(p.date||'')||Number(p.date.slice(0,4))+(Number(p.date.slice(5,7))>=7?1:0)!==p.year)return review('Return to SoE Services and review the JV date and fiscal year.');
+  const posting=document.getElementById('postingDate');if(posting&&value(posting)!==formatDate(p.date))return review('The Atlas posting date differs from the preparation. Review the date in Atlas before continuing.');
+  if(document.getElementById('inputCostObject-0')){
+   const inputs=[...document.querySelectorAll('input[id^="inputCostObject-"]')];
+   const rowInfo=inputs.map(el=>{const i=el.id.split('-').at(-1),debit=document.getElementById('debit-input-'+i),credit=document.getElementById('credit-input-'+i);return {i,account:el,debit,credit,gl:document.getElementById('glInputBox-'+i),resolved:document.getElementById('edit-gl-'+i),description:document.getElementById('lineitemtext-'+i)};});
+   let lines;
+   if(category==='revenue'){
+    const from=rowInfo.filter(r=>r.debit&&!r.credit),to=rowInfo.filter(r=>r.credit&&!r.debit);
+    if(from.length>p.from.length||to.length>p.to.length||from.length+to.length!==rowInfo.length)return review('Atlas has a different allocation layout. Review the draft; no lines were removed.');
+    for(const [side,rows,wanted]of [['From',from,p.from],['To',to,p.to]])if(rows.length<wanted.length){const add=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===`Add 1 '${side}'`);if(!add)return review('Add the required '+side+' allocation rows in Atlas, then click the helper again.');add.click();return progress('Adding a '+side+' allocation row…');}
+    lines=[...from.map((row,i)=>({row,r:p.from[i],side:'from'})),...to.map((row,i)=>({row,r:p.to[i],side:'to'}))];
+   }else{
+    const wanted=[...p.from.map(r=>({r,side:'from'})),...p.to.map(r=>({r,side:'to'}))];if(rowInfo.length!==wanted.length)return review('Review the original transaction and add the required allocation rows in Atlas, then click the helper again.');lines=rowInfo.map((row,i)=>({row,...wanted[i]}));
+   }
+   const details=document.getElementById('details');if(!details)return review('The JV entry fields are incomplete. Review the draft in Atlas.');
+   if(value(details)&&value(details)!==p.explanation)return review('The JV explanation already contains different text. It was preserved.');
+   for(const {row,r,side}of lines){const debit=category==='expense'?side==='to':side==='from',amount=debit?row.debit:row.credit,other=debit?row.credit:row.debit;
+    if(value(row.account)&&value(row.account)!==r.account||value(amount)&&number(amount)!==0&&number(amount)!==r.amount||other&&number(other)!==0)return review('Atlas already contains different accounts or amounts. The helper did not overwrite them.');
+    if(row.resolved&&!row.resolved.textContent.includes(r.gl)||row.gl&&value(row.gl)&&value(row.gl)!==r.gl)return review('Atlas already contains a different G/L. The helper did not overwrite it.');
+    const description=p.explanation.slice(0,row.description?.maxLength>0?row.description.maxLength:50);if(row.description&&value(row.description)&&value(row.description)!==description)return review('A JV line already contains different text. It was preserved.');
+    if(!amount||!row.gl&&!row.resolved)return review('The expected native JV line controls are unavailable. Review the form.');
+   }
+   for(const {row,r,side}of lines){const amount=(category==='expense'?side==='to':side==='from')?row.debit:row.credit;
+    if(!value(row.account)){changed(row.account,r.account);return progress('Filling a cost object and waiting for MIT validation…');}
+    if(row.account.getAttribute?.('aria-invalid')==='true')return review('MIT did not accept a cost object. Review the highlighted field.');
+    if(!row.resolved){if(!value(row.gl)){changed(row.gl,r.gl);return progress('Looking up the G/L in Atlas…');}const matches=[...document.querySelectorAll('[role="option"],.ui-menu-item a,.ui-menu-item-wrapper')].filter(e=>e.getClientRects().length&&new RegExp('\\b'+r.gl+'\\b').test(e.textContent));if(matches.length===1){matches[0].click();return progress('Confirming the G/L lookup…');}return review('Choose the matching G/L from Atlas’s lookup, then click the helper again. Your entered details are preserved.');}
+    if(number(amount)!==r.amount){changed(amount,r.amount.toFixed(2));return progress('Filling a JV amount…');}
+    const description=p.explanation.slice(0,row.description?.maxLength>0?row.description.maxLength:50);if(row.description&&!value(row.description)){changed(row.description,description);return progress('Filling the JV line description…');}
+   }
+   if(!value(details))changed(details,p.explanation);
+   return {status:'filled',message:'Native Atlas JV draft filled. Review the category, accounts, G/Ls, dates and amounts. Nothing has been submitted.'};
   }
-  const uploadYes=document.getElementById('uploadYes');
-  const files=[...document.querySelectorAll('input[type=file]')].filter(e=>e.getClientRects().length);
-  if(!uploadYes&&!files.length&&p.jobId){
-   const create=[...document.querySelectorAll('a')].find(a=>a.textContent.trim()==='Create New');
-   if(create){create.click();return progress('Opening a new Atlas JV upload form…');}
-  }
-  if(uploadYes&&!uploadYes.checked&&p.jobId){uploadYes.click();return progress('Selecting the Atlas spreadsheet-upload option…');}
-  const inputs=[...document.querySelectorAll('input[type=file]')].filter(e=>e.getClientRects().length);
-  if(!inputs.length&&p.jobId)return progress('Waiting for Atlas’s new JV upload form…');
-  if(inputs.length!==1)return {status:'needs-review',message:'Open a new Atlas JV and its spreadsheet-upload option, then click the helper. No existing JV has been changed.'};
-  if(p.jobId&&marker.soeJvJob===p.jobId){
-   if(marker.soeJvContinued==='yes')return progress('Waiting for Atlas to import the workbook. Review any validation messages in Atlas.');
-   if(Date.now()-Number(marker.soeJvAttached)<1200||!document.body.textContent.includes('MIT-JV-preparation.xlsx'))return progress('Waiting for Atlas to finish attaching the workbook…');
-   const next=document.getElementById('continue-button');if(!next||next.disabled)return progress('Waiting for Atlas’s import control…');
-   marker.soeJvContinued='yes';next.click();return progress('Importing the workbook into a JV draft for review…');
-  }
-  if(inputs[0].files.length)return {status:'needs-review',message:'An upload is already selected. The helper did not replace it.'};
-  if(p.jobId){
-   const type=document.getElementById('general-type'),posting=document.getElementById('postingDate');
-   if(!type||!posting)return {status:'needs-review',message:'Atlas’s expected General JV upload controls are unavailable. Review the form; nothing was uploaded.'};
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(p.date||''))return {status:'needs-review',message:'Return to SoE Services and review the JV date.'};
-   const [year,month,day]=p.date.split('-'),expected=month+'/'+day+'/'+year;
-   if(posting.value!==expected||Number(year)+(Number(month)>=7?1:0)!==p.year)return {status:'needs-review',message:'The Atlas posting date or fiscal year differs from the preparation. Review it before uploading.'};
-   if(type.value!=='noneselected'&&type.value!==''&&type.value!=='05')return {status:'needs-review',message:'Atlas already has a different General JV reason selected. The helper did not change it.'};
-   const original=document.getElementById('generalDate');if(!original)return {status:'needs-review',message:'Atlas’s original transaction date control is unavailable.'};
-   if(original.value&&original.value!==expected)return {status:'needs-review',message:'Atlas already has a different original transaction date. It was preserved.'};
-   if(p.purpose!=='funding'&&!original.value)return {status:'needs-review',message:'Enter the original transaction date for this cost correction in Atlas, then click the helper again.'};
-   if(!original.value){original.value=expected;for(const event of ['input','change'])original.dispatchEvent(new Event(event,{bubbles:true}));}
-   type.value='05';type.dispatchEvent(new Event('change',{bubbles:true}));
-  }
-  const bytes=Uint8Array.from(atob(p.workbook),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],'MIT-JV-preparation.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));inputs[0].files=dt.files;inputs[0].dispatchEvent(new Event('change',{bubbles:true}));if(p.jobId){marker.soeJvJob=p.jobId;marker.soeJvAttached=String(Date.now());return progress('Workbook attached. Preparing the populated Atlas draft…');}return {status:'filled',message:'Workbook attached. Review it in Atlas; nothing has been submitted.'};
+  if(document.getElementById('documentNumber'))return review('Expense transfer selected. Enter the original MIT document number and choose its line in Atlas, then click the helper again. No original transaction was invented.');
+  const no=document.getElementById('uploadNo');
+  if(!no){const create=[...document.querySelectorAll('a')].find(a=>a.textContent.trim()==='Create New');if(create){create.click();return progress('Opening a new native Atlas JV form…');}return progress('Waiting for the new Atlas JV form…');}
+  const attached=[...document.querySelectorAll('input[type=file]')].some(e=>e.files?.length);if(attached)return review('A spreadsheet is already attached. It was preserved; start a new JV for native entry.');
+  if(!no.checked){no.click();return progress('Selecting No for JV upload…');}
+  const reason=document.getElementById(category);if(!reason)return review('The expected JV category is unavailable. Review the form.');
+  const other=['expense','revenue','cashiers-deposits','internal-billing','general'].map(id=>document.getElementById(id)).find(e=>e?.checked&&e!==reason);if(other)return review('A different JV category is already selected. It was preserved.');
+  if(!reason.checked){reason.click();return progress('Selecting '+(category==='revenue'?'Revenue Transfer':category==='expense'?'Expense (Cost) Transfer':'General')+'…');}
+  if(category==='revenue'){const original=document.getElementById('revenueOriginalTransactionDate');if(!original)return progress('Waiting for the Revenue Transfer date field…');if(value(original)&&value(original)!==formatDate(p.date))return review('The original transaction date differs. Review it in Atlas.');if(!value(original)){changed(original,formatDate(p.date));return progress('Filling the funding transfer date…');}}
+  if(category==='expense'){const type=document.getElementById('expense-type');if(!type)return progress('Waiting for the expense type field…');if(!['','noneselected','03'].includes(type.value))return review('An expense type is already selected. It was preserved.');if(type.value!=='03'){changed(type,'03');return progress('Selecting Other expense transfer…');}}
+  if(category==='general')return review('Review the appropriate General JV reason and original date in Atlas. Salary corrections may require MIT’s salary distribution workflow.');
+  if(marker.soeNativeJvContinued===p.jobId)return progress('Waiting for Atlas’s native entry form. Review any validation messages.');
+  const next=document.getElementById('continue-button');if(!next||next.disabled)return progress('Waiting for the native JV Continue control…');marker.soeNativeJvContinued=p.jobId;next.click();return progress('Opening the native JV draft for review…');
  }
  return {status:'needs-review',message:'Unsupported preparation.'};
 }
