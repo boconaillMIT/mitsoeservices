@@ -5,7 +5,7 @@ function validate(p){if(!p||!urls[p.method]||!Number.isInteger(p.year)||p.year<2
 const running=new Set();
 async function fill(tabId,interactive=false){const key=String(tabId);if(running.has(key))return;running.add(key);try{
  const saved=(await chrome.storage.session.get(key))[key];if(!saved)return;if(Date.now()-saved.at>10*60*1000){await chrome.storage.session.remove(key);await chrome.action.setTitle({tabId,title:'Preparation expired. Return to SoE Services and click Open MIT form & autofill again.'});return;}
- for(let attempt=0;attempt<(saved.payload.method==='JV'?80:1);attempt++){
+ for(let attempt=0;attempt<(saved.payload.method==='JV'?160:1);attempt++){
   let frames=[];try{frames=await chrome.scripting.executeScript({target:{tabId,allFrames:true},func:fillPaymentDraft,args:[saved.payload]});}catch{/* Navigation or MIT sign-in may temporarily remove a frame. */}
   const success=frames.find(r=>r.result?.status==='filled');if(success){await chrome.storage.session.remove(key);await chrome.action.setBadgeText({tabId,text:'CHECK'});await chrome.action.setTitle({tabId,title:success.result.message});return;}
   const result=(frames.find(r=>r.result?.status==='needs-review')||frames.find(r=>r.result?.message))?.result;await chrome.action.setBadgeText({tabId,text:'FILL'});await chrome.action.setTitle({tabId,title:result?.message||'Finish MIT sign-in and open the draft, then click to fill.'});

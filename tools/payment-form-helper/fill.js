@@ -23,8 +23,9 @@ async function fillPaymentDraft(p){
   const progress=message=>({status:'progress',message}),review=message=>({status:'needs-review',message}),marker=document.documentElement.dataset;
   if(!p.jobId)return review('Open this preparation from SoE Services to start a new native JV draft.');
   const category=p.purpose==='funding'?'revenue':p.purpose==='cost-transfer'?'expense':'general';
-  const changed=(el,value)=>{el.focus?.();el.value=String(value);for(const event of ['input','change','keyup'])el.dispatchEvent(new Event(event,{bubbles:true}));el.blur?.();};
+  const changed=(el,value)=>{el.focus?.();el.value=String(value);for(const event of ['input','change'])el.dispatchEvent(new Event(event,{bubbles:true}));el.blur?.();};
   const value=el=>String(el?.value??'').trim(),number=el=>Number(value(el).replaceAll(',','').replaceAll('$',''));
+  const waiting=(key,message,problem)=>{const stamp='soeLookup'+key;if(!marker[stamp])marker[stamp]=String(Date.now());return Date.now()-Number(marker[stamp])<15000?progress(message):review(problem);};
   const formatDate=d=>{const [y,m,day]=String(d).split('-');return m+'/'+day+'/'+y;};
   if(!/^\d{4}-\d{2}-\d{2}$/.test(p.date||'')||Number(p.date.slice(0,4))+(Number(p.date.slice(5,7))>=7?1:0)!==p.year)return review('Return to SoE Services and review the JV date and fiscal year.');
   const posting=document.getElementById('postingDate');if(posting&&value(posting)!==formatDate(p.date))return review('The Atlas posting date differs from the preparation. Review the date in Atlas before continuing.');
@@ -50,8 +51,8 @@ async function fillPaymentDraft(p){
    }
    for(const {row,r,side}of lines){const amount=(category==='expense'?side==='to':side==='from')?row.debit:row.credit;
     if(!value(row.account)){changed(row.account,r.account);return progress('Filling a cost object and waiting for MIT validation…');}
-    if(row.account.getAttribute?.('aria-invalid')==='true')return review('MIT did not accept a cost object. Review the highlighted field.');
-    if(!row.resolved){if(!value(row.gl)){changed(row.gl,r.gl);return progress('Looking up the G/L in Atlas…');}const matches=[...document.querySelectorAll('[role="option"],.ui-menu-item a,.ui-menu-item-wrapper')].filter(e=>e.getClientRects().length&&new RegExp('\\b'+r.gl+'\\b').test(e.textContent));if(matches.length===1){matches[0].click();return progress('Confirming the G/L lookup…');}return review('Choose the matching G/L from Atlas’s lookup, then click the helper again. Your entered details are preserved.');}
+    if(!row.account.classList?.contains('has-success')||row.account.getAttribute?.('aria-invalid')==='true'){const error=document.getElementById('inputCostObject-validation-'+row.i)?.textContent.trim();return waiting('Account'+row.i,'Waiting for Atlas to validate cost object '+r.account+'…','Atlas has not validated cost object '+r.account+(error?': '+error:'. Review its lookup before continuing.'));}
+    if(!row.resolved||row.gl?.getAttribute?.('aria-invalid')==='true'){const started='soeGlStarted'+row.i;if(!marker[started]){marker[started]='1';changed(row.gl,r.gl);return progress('Looking up the G/L after cost-object validation…');}const matches=[...document.querySelectorAll('[role="option"],.ui-menu-item a,.ui-menu-item-wrapper')].filter(e=>e.getClientRects().length&&new RegExp('\\b'+r.gl+'\\b').test(e.textContent));if(matches.length===1){matches[0].click();return progress('Confirming the G/L lookup…');}const error=document.getElementById('glInputBox-validation-'+row.i)?.textContent.trim();return waiting('Gl'+row.i,'Waiting for Atlas to validate G/L '+r.gl+'…','Atlas has not validated G/L '+r.gl+(error?': '+error:'. Choose its matching lookup entry in Atlas, then click the helper again.'));}
     if(number(amount)!==r.amount){changed(amount,r.amount.toFixed(2));return progress('Filling a JV amount…');}
     const description=p.explanation.slice(0,row.description?.maxLength>0?row.description.maxLength:50);if(row.description&&!value(row.description)){changed(row.description,description);return progress('Filling the JV line description…');}
    }
