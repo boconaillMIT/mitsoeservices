@@ -7,4 +7,5 @@ import {displayDate} from './report-dates.mjs';
  }catch(error){if(run===generation)$('#allocation-status').textContent=error.message;}}
  $('#allocation-year').addEventListener('change',load);load();})();
 
-if(document.body.dataset.fileUnit==='nse'&&document.body.dataset.fileAudience==='full')import('/unit-startups.js');
+if(document.body.dataset.fileAudience==='full')import('/startup-view-units.mjs').then(({STARTUP_VIEW_UNITS})=>{if(STARTUP_VIEW_UNITS.includes(document.body.dataset.fileUnit))import('/unit-startups.js');});
+
