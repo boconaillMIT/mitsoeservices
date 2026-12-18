@@ -19,3 +19,15 @@ export function decorateHtml(html) {
     .replace(main, opening + masthead)
     .replace(/<\/main>/i, siteFooter + '</main>');
 }
+
+// Navigation only: add this entry only to an already rendered SoE HQ menu.
+// The destination independently enforces the current school Full read grant.
+export function startupSummaryNavigation(html,path=''){
+ if(typeof html!=='string')return html;
+ let result=html.replace(/<aside\b[^>]*>[\s\S]*?<\/aside>/i,aside=>{
+  if(aside.includes('href="/soe-hq/startups"'))return aside;
+  return aside.replace(/(<a\b[^>]*href="\/soe-hq"[^>]*>[\s\S]*?<\/a>)/i,'$1<a class="nav nav-sub'+(path.replace(/\/$/,'')==='/soe-hq/startups'?' active':'')+'" href="/soe-hq/startups">Faculty startups</a>');
+ });
+ if(path.replace(/\/$/,'')==='/soe-hq'&&!result.includes('data-startup-summary-card'))result=result.replace(/(<h1>SoE HQ<\/h1>[\s\S]*?<div class="unit-directory">)/i,'$1<section class="card" data-startup-summary-card><h2>Faculty startups</h2><p>School-wide packages, department contributions, proposed and declined offers, and verified joint hires.</p><a class="desktop" href="/soe-hq/startups">Faculty startup summary →</a></section>');
+ return result;
+}
