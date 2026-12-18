@@ -18,7 +18,7 @@ export function createAllocationsHandler({authorize=access.authorize,query=qbReq
    const modified=record['2']?.value,updated_at=typeof modified==='string'&&Number.isFinite(Date.parse(modified))?modified:null;
    return {updated_at,unit:id,name:unit.name,year:fy,rewards:amount('Rewards and Recognition'),underrecovery:amount('Underrecovery'),raTuition:amount('RA Tuition Subsidy'),notes:String(v('Notes')||'').slice(0,12000),status:String(v('Allocation Status')||'Pending data').slice(0,100)};
   }).sort((a,b)=>a.name.localeCompare(b.name));
-  return reply(200,{scope:requested,year,rows,tableUrl:auth.admin?'https://mit.quickbase.com/db/'+config.table:null});
+  return reply(200,{scope:requested,year,rows,tableUrl:auth.admin===true&&auth.schoolAccess===true?'https://mit.quickbase.com/db/'+config.table:null});
  }catch{return reply(503,{error:'Allocations could not be verified. No other unit data was substituted.'});}
 };}
 export const handler=createAllocationsHandler();
