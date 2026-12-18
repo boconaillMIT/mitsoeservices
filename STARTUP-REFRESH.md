@@ -8,7 +8,7 @@ Missing source requests are retained and flagged for review. Declined offers rem
 
 ## Developer connection setup (still required)
 
-The existing website credential returned HTTP 401 from Provost table `buitdcr8q` on December 18, 2026. No dedicated source credential was configured. Consequently the deployed refresh button is disabled with a connection explanation; a successful live source refresh has not been verified.
+The existing website credential returned HTTP 401 from Provost table `buitdcr8q` on December 18, 2026. No dedicated source credential was configured. The refresh control is hidden at Brian’s request until MIT hosting and the direct feed with Maxwell are ready. A successful live source refresh has not been verified. Restore the control only after that agreed setup; configuring a token alone does not reveal it.
 
 1. Obtain an approved read-only Quickbase connection for app `buibgg4f8`, table `buitdcr8q`. It must see all relevant department requests and funding-summary fields for the ten intended departments, including pending and declined requests. Do not place a token in chat, Git, public assets or logs.
 2. Configure the secret `PROVOST_STARTUP_QB_TOKEN` for the production `unit-startups` function. This is separate from the existing destination snapshot credential. Use the hosting platform's secret configuration process and normal approval for new source access.
