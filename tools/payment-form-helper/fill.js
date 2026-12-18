@@ -30,7 +30,7 @@ async function fillPaymentDraft(p){
   const posting=document.getElementById('postingDate');if(posting&&value(posting)!==formatDate(p.date))return review('The Atlas posting date differs from the preparation. Review the date in Atlas before continuing.');
   if(document.getElementById('inputCostObject-0')){
    const inputs=[...document.querySelectorAll('input[id^="inputCostObject-"]')];
-   const rowInfo=inputs.map(el=>{const i=el.id.split('-').at(-1),debit=document.getElementById('debit-input-'+i),credit=document.getElementById('credit-input-'+i);return {i,account:el,debit,credit,gl:document.getElementById('glInputBox-'+i),resolved:document.getElementById('edit-gl-'+i),description:document.getElementById('lineitemtext-'+i)};});
+   const rowInfo=inputs.map(el=>{const i=el.id.split('-').at(-1),debit=document.getElementById('debit-input-'+i),credit=document.getElementById('credit-input-'+i);return {i,account:el,debit,credit,gl:document.getElementById('glInputBox-'+i),resolved:(()=>{const el=document.getElementById('edit-gl-'+i);return el&&/\b\d{6}\b/.test(el.textContent)?el:null;})(),description:document.getElementById('lineitemtext-'+i)};});
    let lines;
    if(category==='revenue'){
     const from=rowInfo.filter(r=>r.debit&&!r.credit),to=rowInfo.filter(r=>r.credit&&!r.debit);
