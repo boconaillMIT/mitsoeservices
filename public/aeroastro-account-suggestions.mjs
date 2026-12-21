@@ -32,7 +32,7 @@ export function setupAccountSuggestions({doc=document,getData,getReference,openA
  const anchor=doc.getElementById(anchorId);if(!anchor)return null;
  const box=node(doc,'section');box.className='card account-suggestions';box.id='account-suggestions';
  box.setAttribute('aria-labelledby','account-suggestions-title');
- const title=node(doc,'h2','Find an account for a request');title.id='account-suggestions-title';
+ const title=node(doc,'h2','Suggest an Account');title.id='account-suggestions-title';
  const intro=node(doc,'p',introText||'Describe the purpose, who benefits and any relevant program or faculty member. Potential matches use account names, handover guidance and shared notes. Check fund terms before charging.');
  const form=node(doc,'form'),label=node(doc,'label','Request description'),input=node(doc,'textarea');input.id='account-request-description';input.rows=3;input.maxLength=2000;input.required=true;input.placeholder='For example: conference travel for a '+unitLabel+' graduate student';label.htmlFor=input.id;label.append(input);
  const facultyLabel=node(doc,'label'),faculty=node(doc,'input');faculty.type='checkbox';facultyLabel.append(faculty,doc.createTextNode(' Include faculty-controlled accounts (requires the account holder’s approval)'));

@@ -20,7 +20,7 @@ export function setupReportWorkspace({doc=document,getResult,openNotes,money,onI
   active=id;for(const e of entries.values())if(e.panel){e.panel.hidden=e.id!==id;e.button.setAttribute('aria-expanded',String(e.id===id));}
   if(id==='income'&&selectedIncomeKey)showIncome(selectedIncomeKey);const e=entries.get(id);if(e?.panel&&focus){e.heading.focus({preventScroll:true});e.panel.scrollIntoView({behavior:'smooth',block:'start'});}
  }
- const find=add('find','Find an account','Describe a request and see potential accounts, reasons and conditions.');find.panel.append(suggestions);suggestions.classList.remove('card');
+ const find=add('find','Suggest an Account','Describe a request and see potential accounts, reasons and conditions.');find.panel.append(suggestions);suggestions.classList.remove('card');
  const list=add('accounts','Browse accounts','Search, sort, filter and compare balances, commitments and projections.');list.panel.append(content);
  const noteTask=add('notes','Account notes','Read account notes or append a new note to QuickBase.');
  function picker(parent,labelText,onSelect){
