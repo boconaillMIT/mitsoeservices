@@ -7,8 +7,6 @@ const $=id=>document.getElementById(id),el=(tag,value)=>{const n=document.create
 const money=v=>v===null?'Not entered':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(v);
 let paymentYearInitialized=false,data=null,matching=[],page=1,generation=0,sort={key:'total',direction:'desc'},preparing=null,selectedSource=null,suggestions=null,paymentWorkflow=null,requestedMethod=null,workspace=null;
 const ids={search:'cp-search',recipient:'cp-recipient',department:'cp-department',payment_year:'cp-payment-year',start_year:'cp-start-year',status:'cp-source-status',direction:'cp-direction',amount_basis:'cp-amount-basis',min:'cp-min',max:'cp-max'};
-// Temporary opening filter requested by Brian; Clear filters still shows other commitments.
-$('cp-search').value='TMP122226';
 $('cp-source-status').append(new Option('Not closed (default)','not-closed'));$('cp-source-status').value='not-closed';
 const hidePaidYears=el('input');hidePaidYears.id='cp-hide-paid-years';hidePaidYears.type='checkbox';hidePaidYears.checked=true;hidePaidYears.title='Hide commitments already paid for the selected fiscal year. Uncheck to include their payment history.';const hidePaidLabel=el('label');hidePaidLabel.className='cp-attestation';hidePaidLabel.append(hidePaidYears,document.createTextNode('Hide fully paid years'));$('cp-payment-year').parentElement.after(hidePaidLabel);
 const filters=()=>({...Object.fromEntries(Object.entries(ids).map(([key,id])=>[key,$(id).value])),hide_paid_years:hidePaidYears.checked});
