@@ -23,3 +23,8 @@ Immediately after publishing, call checkStartupRelease with origin, releaseId, p
 This guard is installed in the checked-in release scripts and the existing main-checkout menu, presentation, accounts, budget and startup maintenance entry points. A local installation audit is kept outside Git. New release scripts must retain it; AGENTS.md and the wiring regression test enforce that requirement. Ad hoc deployments must use the shared gate too. Netlify is not Git-linked, so merely pushing a branch does not execute these laptop release checks.
 
 These are endpoint availability and access-control checks. They do not retrieve private candidate data or certify financial totals. Tests use fictional responses and mocked restore callbacks; no failing release is deliberately published to production for testing.
+
+
+## Across Codex conversations
+
+The rule is also recorded in the user-wide Codex AGENTS.md and the shared CodexWork AGENTS.md, scoped specifically to this Netlify site. The main website checkout and both existing website worktrees have the same guard and release requirements. Shared release-script edits apply when another conversation next runs those scripts. A newly generated or ad hoc deployment still must explicitly use this guard; written instructions are not a Netlify platform lock. Existing conversations must read the current shared requirement before creating a different release path.
