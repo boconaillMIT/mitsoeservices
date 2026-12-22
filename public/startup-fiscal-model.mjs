@@ -5,8 +5,9 @@ export function aggregateStartupYears(packages,mode='recorded'){
  if(!['recorded','outlook'].includes(mode))throw Error('Unknown fiscal year basis.');
  const groups=new Map(),seen=new Set(),commitments=new Map();
  for(const p of packages){if(seen.has(p.id))continue;seen.add(p.id);const stage=fiscalOfferStage(p),record=p.commitmentRecord,year=mode==='recorded'?fundingFiscalYear(record?.fundingYear):startFiscalYear(p.proposedStart),key=year===null?'unassigned':String(year);
-  if(!groups.has(key))groups.set(key,{key,year,packages:[],current:{cents:0,count:0,missing:0},proposed:{cents:0,count:0,missing:0},declined:{cents:0,count:0,missing:0},other:{cents:0,count:0,missing:0}});
+  if(!groups.has(key))groups.set(key,{key,year,packages:[],current:{cents:0,count:0,missing:0,sccCents:0,sccMissing:0},proposed:{cents:0,count:0,missing:0,sccCents:0,sccMissing:0},declined:{cents:0,count:0,missing:0,sccCents:0,sccMissing:0},other:{cents:0,count:0,missing:0,sccCents:0,sccMissing:0}});
   const group=groups.get(key);group.packages.push(p);const bucket=group[stage];bucket.count++;
+  const scc=p.funders?.SCC??0;if(typeof scc!=='number'||!Number.isFinite(scc)||scc<0)bucket.sccMissing++;else bucket.sccCents+=Math.round(scc*100);
   const amount=mode==='recorded'?record?.total:p.funders.SoE||0;
   if(typeof amount!=='number'||!Number.isFinite(amount)||amount<0){bucket.missing++;continue;}
   if(mode==='recorded'){

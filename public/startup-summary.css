@@ -2,3 +2,5 @@
 body.startup-summary-page main{min-width:0;flex:1}#startup-summary{min-width:0}#startup-summary .card{min-width:0}
 
 #startup-summary .fiscal-chart-row{margin:1.4rem 0;padding-bottom:1rem;border-bottom:1px solid #dce4e1}#startup-summary .fiscal-line{margin:.55rem 0;font-size:.85rem}#startup-summary .fiscal-line>span:first-child{display:block}#startup-summary .fiscal-bar{display:block;min-height:10px;max-width:100%;background:#23655c;border-radius:3px;margin-top:4px}#startup-summary .fiscal-bar.proposed{background:#b28a49}#startup-summary .fiscal-bar.declined{background:#a64743}#startup-summary .fiscal-bar.other{background:#81759b}
+
+#startup-summary .fiscal-bar.scc{opacity:.65;border:1px dashed #203f39}#startup-summary #fiscal-table thead tr:first-child th{text-align:center}#startup-summary #fiscal-table thead tr:nth-child(2) th{font-size:.85rem}
