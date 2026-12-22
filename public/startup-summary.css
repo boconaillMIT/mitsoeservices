@@ -4,3 +4,21 @@ body.startup-summary-page main{min-width:0;flex:1}#startup-summary{min-width:0}#
 #startup-summary .fiscal-chart-row{margin:1.4rem 0;padding-bottom:1rem;border-bottom:1px solid #dce4e1}#startup-summary .fiscal-line{margin:.55rem 0;font-size:.85rem}#startup-summary .fiscal-line>span:first-child{display:block}#startup-summary .fiscal-bar{display:block;min-height:10px;max-width:100%;background:#23655c;border-radius:3px;margin-top:4px}#startup-summary .fiscal-bar.proposed{background:#b28a49}#startup-summary .fiscal-bar.declined{background:#a64743}#startup-summary .fiscal-bar.other{background:#81759b}
 
 #startup-summary .fiscal-bar.scc{opacity:.65;border:1px dashed #203f39}#startup-summary #fiscal-table thead tr:first-child th{text-align:center}#startup-summary #fiscal-table thead tr:nth-child(2) th{font-size:.85rem}
+
+/* One header row and one offer stage per row keep funders and amounts aligned. */
+#startup-summary #fiscal-table .fiscal-annual{min-width:660px;table-layout:fixed}
+#startup-summary #fiscal-table .fiscal-annual thead th{text-align:left;white-space:normal;background:#e8efec;color:#213d34;font-size:.9rem;padding:14px 16px;vertical-align:bottom}
+#startup-summary #fiscal-table .fiscal-annual thead th:first-child{width:25%}
+#startup-summary #fiscal-table .fiscal-annual thead th:nth-child(2){width:29%}
+#startup-summary #fiscal-table .fiscal-annual thead th:nth-child(n+3){width:23%;text-align:right}
+#startup-summary #fiscal-table .fiscal-annual tbody th{background:transparent;white-space:normal;font-weight:600;color:#30483e}
+#startup-summary #fiscal-table .fiscal-annual tbody th,#startup-summary #fiscal-table .fiscal-annual td{padding:15px 16px;vertical-align:middle;line-height:1.5}
+#startup-summary #fiscal-table .fiscal-annual tbody tr:nth-child(even){background:#f7f9f8}
+#startup-summary #fiscal-table .fiscal-annual td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums}
+#startup-summary .fiscal-amount{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+#startup-summary .fiscal-amount strong{font-size:1rem;color:#203d33;font-weight:650}
+#startup-summary .fiscal-amount-note{display:block;font-size:.78rem;color:#596b62;line-height:1.4}
+#startup-summary .fiscal-stage{display:inline-block;border-radius:5px;padding:4px 8px;background:#e8f0ec;color:#23543d;font-size:.83rem;font-weight:600;line-height:1.5}
+#startup-summary .fiscal-stage.proposed{background:#fbf0d9;color:#735112}
+#startup-summary .fiscal-stage.declined{background:#f8e8e6;color:#893c35}
+#startup-summary .fiscal-stage.other{background:#eeeaf4;color:#5c4977}

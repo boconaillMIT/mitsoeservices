@@ -16,6 +16,20 @@
     Content-Security-Policy = "default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'"
 
 # Claude connector (remote MCP, read-only)
+# Startup summary uses its standard function endpoint so manual deploys
+# cannot drop the public URL by omitting function-route metadata.
+[[redirects]]
+  from = "/soe-hq/startups"
+  to = "/.netlify/functions/startup-summary"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/soe-hq/startups/"
+  to = "/.netlify/functions/startup-summary"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/mcp"
   to = "/.netlify/functions/mcp"

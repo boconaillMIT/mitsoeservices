@@ -31,3 +31,32 @@ export function startupSummaryNavigation(html,path=''){
  if(path.replace(/\/$/,'')==='/soe-hq'&&!result.includes('data-startup-summary-card'))result=result.replace(/(<h1>SoE HQ<\/h1>[\s\S]*?<div class="unit-directory">)/i,'$1<section class="card" data-startup-summary-card><h2>Faculty startups</h2><p>School-wide packages, department contributions, proposed and declined offers, and verified joint hires.</p><a class="desktop" href="/soe-hq/startups">Faculty startup summary →</a></section>');
  return result;
 }
+
+// Reorganize only links the application has already rendered for this user.
+// Personal Account view keeps its existing authenticated endpoint and settings.
+export function consolidateSettingsNavigation(html,path=''){
+ if(typeof html!=='string')return html;
+ const current=path.replace(/\/$/,'')||'/';
+ let result=html.replace(/<aside\b[^>]*>[\s\S]*?<\/aside>/i,aside=>{
+  const personal=/<a\b[^>]*href=["']\/my-settings["'][^>]*>[\s\S]*?<\/a>/i;
+  if(!personal.test(aside)||aside.includes('data-personal-account-view'))return aside;
+  let menu=aside.replace(personal,'');
+  const link='<a class="nav nav-sub'+(current==='/my-settings'?' active':'')+'" href="/my-settings" data-personal-account-view'+(current==='/my-settings'?' aria-current="page"':'')+'>Account view</a>';
+  const group=/(<details\b[^>]*>\s*<summary\b[^>]*>\s*Settings\s*<\/summary>)/i;
+  return group.test(menu)?menu.replace(group,'$1'+link):menu.replace(/<\/aside>/i,'<details class="nav-group"><summary class="nav">Settings</summary>'+link+'</details></aside>');
+ });
+ result=result.replace(/<aside\b[^>]*>[\s\S]*?<\/aside>/i,aside=>{
+  const authorizations=/<a\b[^>]*href=["']\/my-authorizations["'][^>]*>[\s\S]*?<\/a>/i;
+  if(!authorizations.test(aside)||aside.includes('data-personal-authorizations'))return aside;
+  const menu=aside.replace(authorizations,'');
+  const link='<a class="nav nav-sub'+(current==='/my-authorizations'?' active':'')+'" href="/my-authorizations" data-personal-authorizations'+(current==='/my-authorizations'?' aria-current="page"':'')+'>My authorizations</a>';
+  const account=/(<a\b[^>]*data-personal-account-view[^>]*>[\s\S]*?<\/a>)/i;
+  if(account.test(menu))return menu.replace(account,'$1'+link);
+  const group=/(<details\b[^>]*>\s*<summary\b[^>]*>\s*Settings\s*<\/summary>)/i;
+  return group.test(menu)?menu.replace(group,'$1'+link):menu.replace(/<\/aside>/i,'<details class="nav-group"><summary class="nav">Settings</summary>'+link+'</details></aside>');
+ });
+ if(current==='/settings'&&!result.includes('data-account-view-setting'))result=result.replace(/(<div\b[^>]*class=["']home-links["'][^>]*>)/i,'$1<a href="/my-settings" data-account-view-setting><span>Account view<small>Choose Simple or Advanced as your default account view.</small></span><span>→</span></a>');
+ if(current==='/settings'&&result.includes('data-personal-authorizations')&&!result.includes('data-authorizations-setting'))result=result.replace(/(<div\b[^>]*class=["']home-links["'][^>]*>)/i,'$1<a href="/my-authorizations" data-authorizations-setting><span>My authorizations<small>Review your current access to school and unit resources.</small></span><span>→</span></a>');
+ if(current==='/my-settings')result=result.replace(/<h1>My settings<\/h1>/i,'<h1>Account view</h1>').replace(/<title>My settings ·/i,'<title>Account view ·');
+ return result;
+}
