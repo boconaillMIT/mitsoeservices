@@ -17,3 +17,5 @@ Fiscal-year view: the summary adds a recorded-commitment view using each linked 
 MIT FY date convention was verified against https://vpf.mit.edu/glossary/f (July through June). Tests in startup-fiscal-model.test.mjs cover the boundary, distinct recorded/start years, stage separation, missing records/years, joint packages, repeated commitment IDs, cents and conflicting classifications. Live verification included all departments, NSE, FY2028 and the declined amount. Browser-assisted refresh remains the interim source-update process.
 
 Route incident: a later manual deployment kept the summary function digest but omitted its custom routes, causing 404. Restoring functions_config routes repaired the existing page without data changes. Deployment code must preserve available_functions[].ro as described above; copying only function digests and build metadata is insufficient.
+
+The faculty table and offer-stage summary display separate SoE and SCC package-allocation columns. Both use named-funder values from the normalized source snapshot; SCC is not added to SoE's fiscal-year totals.
