@@ -1,3 +1,4 @@
+import {assertStartupEndpoints,checkStartupRelease} from '../scripts/startup-deployment-check.mjs';
 // Budget Explorer visuals release (asset-only change).
 // Run from the netlify-space folder:  node .runtime/budget-visuals-release.mjs
 // 1. Copies every public file from the CURRENT production deploy, replacing only the three budget files.
@@ -35,6 +36,7 @@ if(proc.status!==0)throw Error('Draft deploy failed: '+redact(proc.stderr||proc.
 const draftId=JSON.parse(proc.stdout).deploy_id;assert(draftId,'No draft deploy ID returned.');
 let draft=await api('deploys/'+draftId);for(let i=0;i<30&&draft.state!=='ready';i++){if(draft.state==='error')throw Error('Draft failed to build.');await new Promise(r=>setTimeout(r,2000));draft=await api('deploys/'+draftId);}
 assert.equal(draft.state,'ready','Draft not ready.');
+await assertStartupEndpoints({origin:draft.deploy_ssl_url,preview:true});
 assert.equal((await api('sites/'+siteId)).published_deploy.id,previous,'Production changed while staging; stop and recheck.');
 const live=await api('deploys/'+previous),fnLive=live.available_functions.map(f=>f.n).sort(),fnDraft=draft.available_functions.map(f=>f.n).sort();
 assert.deepEqual(fnDraft,fnLive,'The draft would add or drop a backend function. Nothing was published.');
@@ -44,6 +46,8 @@ step(`Draft ${draftId} verified: ${fnDraft.length} functions unchanged, other pu
 
 // 3. Publish the verified draft, verify, roll back on failure
 async function verify(){
+ await checkStartupRelease({origin,releaseId:releaseId,previousId:previous,getPublishedId:async()=>(await api('sites/'+siteId)).published_deploy.id,restore:id=>api('sites/'+siteId+'/deploys/'+id+'/restore',{})});
+
  const get=p=>fetch(origin+p,{redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(20000)});
  let r=await get('/soe-hq/budget-explorer');assert.equal(r.status,302,'Budget page sign-in check failed');assert.match(r.headers.get('location')||'',/auth-login/);
  r=await get('/.netlify/functions/budget-explorer');assert.equal(r.status,401,'Budget API protection check failed');
@@ -65,6 +69,6 @@ try{
  const receipt={published:releaseId,verifiedDraft:draftId,previous,functions:fnDraft.length,publicFilesPreserved:copied,changed};fs.writeFileSync('.runtime/budget-visuals-receipt.json',JSON.stringify(receipt,null,2));
  step('Live and verified. Previous deploy (for manual rollback): '+previous);console.log(JSON.stringify(receipt));
 }catch(error){
- try{const now=(await api('sites/'+siteId)).published_deploy.id;if(now===previous)console.error('Previous working deployment remains live.');else{await api('sites/'+siteId+'/deploys/'+previous+'/restore',{});console.error('Check failed; restored the previous working deployment '+previous+'.');}}catch{console.error('Could not verify or restore production automatically. Restore '+previous+' in the Netlify dashboard.');}
+ try{const now=(await api('sites/'+siteId)).published_deploy.id;if(now===previous)console.error('Previous working deployment remains live.');else if(now===releaseId){await api('sites/'+siteId+'/deploys/'+previous+'/restore',{});console.error('Check failed; restored the previous working deployment '+previous+'.');}else console.error('A newer deployment is current; it was left untouched.');}catch{console.error('Could not verify or restore production automatically. Restore '+previous+' in the Netlify dashboard.');}
  throw error;
 }

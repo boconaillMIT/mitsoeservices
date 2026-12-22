@@ -1,0 +1,25 @@
+# Startup availability check for every website release
+
+The startup summary previously disappeared when unrelated manual API deployments omitted optional function-route metadata. Its stable routing now uses the standard protected endpoint. The deployment gate protects the working route, its data authorization and required browser modules.
+
+Run the read-only live check:
+
+    npm run check:startup-deployment
+
+Run regression tests, including deployment-script wiring:
+
+    npm run test:deployment
+
+For a complete candidate preview:
+
+    node scripts/startup-deployment-check.mjs --origin https://DEPLOY--mitsoeservices.netlify.app --preview
+
+Checks use anonymous requests without following redirects or retaining cookies. Both public URL forms must reach the same-origin MIT sign-in entry point. Both data URL forms and the standard function endpoint must return the expected 401, with no-store caching. Four required startup JavaScript modules must load as JavaScript. A 404, wrong redirect, public JSON, cacheable private response or non-JavaScript asset fails the check. Preview mode accepts only the exact existing missing sign-in configuration 503; it does not accept generic failures. Production never accepts that preview exception.
+
+A complete draft must pass assertStartupEndpoints before publication. Some legacy scripts assemble production from isolated function-build previews; those partial build artifacts are not complete candidate websites. Their production still runs the same mandatory gate.
+
+Immediately after publishing, call checkStartupRelease with origin, releaseId, previousId, getPublishedId and restore callbacks. It checks ownership of the currently published deployment before testing and again before rollback. A failed release is restored only when it is still the current release; a newer independent deployment is left untouched. Existing release try/catch guards remain in place. Failure always throws rather than reporting success.
+
+This guard is installed in the checked-in release scripts and the existing main-checkout menu, presentation, accounts, budget and startup maintenance entry points. A local installation audit is kept outside Git. New release scripts must retain it; AGENTS.md and the wiring regression test enforce that requirement. Ad hoc deployments must use the shared gate too. Netlify is not Git-linked, so merely pushing a branch does not execute these laptop release checks.
+
+These are endpoint availability and access-control checks. They do not retrieve private candidate data or certify financial totals. Tests use fictional responses and mocked restore callbacks; no failing release is deliberately published to production for testing.

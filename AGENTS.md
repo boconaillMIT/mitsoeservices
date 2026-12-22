@@ -73,6 +73,9 @@ plus labs/centers in `src/units.cjs`; department names map via `src/unit-name-ma
 
 ## 5. Releasing (read carefully)
 
+Startup deployment gate (all releases): use `scripts/startup-deployment-check.mjs`. Check every complete candidate preview with `await assertStartupEndpoints({origin:draft.deploy_ssl_url,preview:true})` before publishing; isolated artifact-only builds are not complete candidates. After publication, call `checkStartupRelease` inside the rollback-protected verification path. It must receive the new and previous production IDs, a current-deployment lookup and a restore callback. Never restore over an independently published newer deployment. A missing startup URL, wrong sign-in target, public/cached data, missing required script or unexplained error must fail the release. Run `npm run test:deployment` and `npm run check:startup-deployment`. Preserve the shared startup routing/branding edge bundle and the standard protected startup-summary endpoint. See `DEPLOYMENT-CHECKS.md`.
+
+
 Netlify is **not** linked to GitHub. Releases run from the laptop with a guarded script in
 `.runtime/` (latest: `.runtime/budget-hq-qb-release.mjs`). Copy the latest one for a new release
 and adjust `changed` (public files that change) and `ADDED` (new function names). Each script:

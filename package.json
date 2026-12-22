@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "check:startup-deployment": "node scripts/startup-deployment-check.mjs",
+    "test:deployment": "node --test startup-deployment-check.test.mjs deployment-guard-wiring.test.mjs"
   },
   "devDependencies": {
     "netlify-cli": "^27.13.0"
