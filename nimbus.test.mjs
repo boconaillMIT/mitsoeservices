@@ -21,7 +21,7 @@ test('Nimbus unit and legacy endpoints reject cross-unit and limited access befo
   assert.equal((await f.handler(user)(get('be',{source:'legacy'}))).statusCode,user?403:401);
  }
  assert.equal(f.reads(),0);
- for(const user of ['unitadmin','writer','reader','oconaill'])assert.equal((await f.handler(user)(get('be',{action:'status'}))).statusCode,200);
+ for(const user of ['unitadmin','writer','reader','exampleadmin'])assert.equal((await f.handler(user)(get('be',{action:'status'}))).statusCode,200);
  for(const user of ['limited','other'])assert.equal((await f.handler(user)(get('be',{action:'status'}))).statusCode,403);
  assert.equal((await createNimbusPageHandler(f.authorize('unitadmin'))({httpMethod:'GET',path:'/units/aeroastro/nimbus',queryStringParameters:{unit:'be'}})).statusCode,403);
  assert.equal((await createNimbusPageHandler(f.authorize('limited'))({httpMethod:'GET',path:'/units/be/nimbus'})).statusCode,403);

@@ -49,7 +49,7 @@ test('targets are recomputed from live grants and URL parameters cannot select a
  data.grants=data.grants.filter(g=>g.username!=='testuser');assert.equal((await handler(event)).headers.Location,'/donation-requests');
 });
 test('DAF test view keeps the school admin restricted to SOE Fake',async()=>{
- const {handler}=fixture([],'oconaill');const r=await handler({...event,headers:{cookie:'__Host-soe_fake_daf_view=1'}});assert.equal(r.headers.Location,'/units/soe-fake/full');
+ const {handler}=fixture([],'exampleadmin');const r=await handler({...event,headers:{cookie:'__Host-soe_fake_daf_view=1'}});assert.equal(r.headers.Location,'/units/soe-fake/full');
  assert.equal((await fixture([['be','admin']]).handler({...event,headers:{cookie:'__Host-soe_fake_daf_view=1'}})).statusCode,403);
 });
 test('POST is not accepted and both slash variants have explicit function rewrites',async()=>{

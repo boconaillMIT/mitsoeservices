@@ -11,20 +11,20 @@ test('security page and API deny every non-school-admin before reading any metad
  }
 });
 test('unit review calculates effective full and limited access, including school inheritance',()=>{
- const rows=reviewAccess(data(),'aeroastro');assert(!rows.some(r=>r.username==='other'));assert.equal(rows.find(r=>r.username==='junior').full,'No access');assert.equal(rows.find(r=>r.username==='dual').full,'Read-only (unit-wide)');assert.equal(rows.find(r=>r.username==='dual').limited,'Write (limited)');assert(rows.find(r=>r.username==='oconaill').inherited);
+ const rows=reviewAccess(data(),'aeroastro');assert(!rows.some(r=>r.username==='other'));assert.equal(rows.find(r=>r.username==='junior').full,'No access');assert.equal(rows.find(r=>r.username==='dual').full,'Read-only (unit-wide)');assert.equal(rows.find(r=>r.username==='dual').limited,'Write (limited)');assert(rows.find(r=>r.username==='exampleadmin').inherited);
 });
 test('school review is read-only, scoped, uncached and fails closed on incomplete file verification',async()=>{
- const d=data();d.audit=[{actor:'oconaill',username:'daf',scope:'aeroastro',action:'add',role:'admin',at:'2026-10-28T12:00:00Z'},{actor:'oconaill',username:'other',scope:'be',action:'add',role:'admin',at:'2026-10-28T12:00:00Z'}];let reads=0;
- const h=createSecurityReviewHandler({authorize:auth('oconaill',d),files:async options=>{reads++;assert.deepEqual(options.scopes,['aeroastro']);return [];},visibility:async()=>({data:{audit:[]}})});
+ const d=data();d.audit=[{actor:'exampleadmin',username:'daf',scope:'aeroastro',action:'add',role:'admin',at:'2026-10-28T12:00:00Z'},{actor:'exampleadmin',username:'other',scope:'be',action:'add',role:'admin',at:'2026-10-28T12:00:00Z'}];let reads=0;
+ const h=createSecurityReviewHandler({authorize:auth('exampleadmin',d),files:async options=>{reads++;assert.deepEqual(options.scopes,['aeroastro']);return [];},visibility:async()=>({data:{audit:[]}})});
  const r=await h(event('aeroastro'));assert.equal(r.statusCode,200);assert.match(r.headers['Cache-Control'],/no-store/);const body=JSON.parse(r.body);assert.equal(body.permissions.length,1);assert(!body.access.some(a=>a.username==='other'));
  assert.equal((await h(event('../be'))).statusCode,400);assert.equal((await h({...event(),httpMethod:'POST'})).statusCode,405);assert.equal(reads,1);
- const failed=createSecurityReviewHandler({authorize:auth('oconaill'),files:async()=>{throw Error('bad signature');},visibility:async()=>({data:{audit:[]}})});assert.equal((await failed(event())).statusCode,503);
+ const failed=createSecurityReviewHandler({authorize:auth('exampleadmin'),files:async()=>{throw Error('bad signature');},visibility:async()=>({data:{audit:[]}})});assert.equal((await failed(event())).statusCode,503);
 });
 test('restricted DAF test view cannot expose the security dashboard through the real administrator',async()=>{
  const h=createSecurityReviewHandler({authorize:async()=>({user:{},admin:true,testView:true}),files:async()=>{throw Error('Must not read.');}});assert.equal((await h(event())).statusCode,403);
 });
 test('security dashboard navigation respects resources hidden for school roles',async()=>{
- const authorize=(e,o)=>access.authorize(e,{reader:async()=>({kerberos:'oconaill'}),load:async()=>({data:data(),etag:'1'}),loadFeatures:async()=>({data:{features:{nimbus:{school:false,units:false}}}}),...o});
+ const authorize=(e,o)=>access.authorize(e,{reader:async()=>({kerberos:'exampleadmin'}),load:async()=>({data:data(),etag:'1'}),loadFeatures:async()=>({data:{features:{nimbus:{school:false,units:false}}}}),...o});
  const h=createSecurityReviewHandler({authorize});const r=await h({...event(),path:'/settings/security-review'});assert.equal(r.statusCode,200);assert(!r.body.includes('Nimbus Search'));assert(r.body.includes('Security review'));
 });
 test('metadata review preserves upload attribution and move history without reading file content or writing storage',async()=>{

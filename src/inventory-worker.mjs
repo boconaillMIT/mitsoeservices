@@ -7,7 +7,7 @@ export const REPORT_ID='account-inventory';
 const columns=['Cost Object','Cost Object Name','Fund Center','Profit Center','Control','Closed'];
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export async function inventoryWorker(action,owner,unit,{store=pilotStore,settings=settingsStore,key=encryptionKey,now=()=>new Date()}={}){
- if(owner!=='oconaill'||!['aeroastro','soe-fake'].includes(unit))throw Error('Local-worker inventory pilot is Brian-only.');
+ if(owner!==(process.env.SOE_PILOT_OWNER||'')||!['aeroastro','soe-fake'].includes(unit))throw Error('Local-worker inventory pilot is Brian-only.');
  const s=await store(),m=await s.get('latest-report:'+owner+':'+REPORT_ID,{type:'json'}),queueKey='manual-request:'+owner,queue=await s.getWithMetadata(queueKey,{type:'json'}),active=await s.get('active:'+owner,{type:'json'});
  if(action==='status')return {queued:queue?.data.reportId===REPORT_ID&&!queue.data.claimed&&Date.parse(queue.data.expires_at)>now(),running:active?.owner===owner&&active.reportId===REPORT_ID&&active.status==='running',saved:m?.owner===owner&&m.reportId===REPORT_ID?{rows:m.rows,at:m.published_at}:null};
  if(action==='run'){

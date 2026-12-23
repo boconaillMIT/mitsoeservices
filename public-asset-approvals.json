@@ -1,0 +1,961 @@
+{
+  "schema": 1,
+  "reviewedDeployment": "6b2bff55ffd7576e3d138cb4",
+  "reviewedOn": "2026-12-23",
+  "note": "Exact content approval. Changed or new files require a fresh privacy review; never update hashes merely to bypass a failing release. Private identity modules must remain absent from static payloads.",
+  "assets": {
+    "/worker-pilot.js": {
+      "sha1": "cf5dfa4f50e5bf4eb12f4907ac950da17ec3c80c",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "a2488ba75a9ce51da5a4b46303d210bfc34fdb9fd7c943b5b4bc472e97cd3564"
+    },
+    "/wallet.js": {
+      "sha1": "c74944408892f4e31459e819d2f4e4142cf9b7e3",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "f58421f8dcb29fe4424cd0d4904ef5badee20db978d85fe6a4fa246890f36885"
+    },
+    "/wallet-table.mjs": {
+      "sha1": "f895173c3c550444772010da764c6dd9a882de88",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "f4535f4d53889985a83d82d3a74957313af2508c26ee66b34ca5d4bbfbec818e"
+    },
+    "/wallet-reconciliation.mjs": {
+      "sha1": "7915762ec873ed61108aa1c8f38db672a1c873e5",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "418d56f59264d3c6ad8238ec61086a37cd703bbbe4c6bbd92929d445cb6a4ffc"
+    },
+    "/wallet-purpose.mjs": {
+      "sha1": "cb80b4bcf039eaf255461e5fc5ba51d3eef6af78",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "35bca0cd4fff2f1d01addbdf26dcbe4f8deb7b3eb9c28ad041df3cf52794ccb7"
+    },
+    "/wallet-purpose-view.mjs": {
+      "sha1": "a109cd6dae2ee4439237cf6eac9d0aabaf646e91",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "4cfabbf8f3a27117cc259e8fc56f1217034f7e9cb536bda47fb46fde46a944f4"
+    },
+    "/wallet-funding-details.mjs": {
+      "sha1": "c6dc93e8b5be2e143e15523bb7eec6fe963e47bf",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "20a5c43cbb4cbfc7a0c5a83c1d45aaf40e14a29fd7433ec5c75d77b029c8a573"
+    },
+    "/wallet-comparison.mjs": {
+      "sha1": "f3c75552e52adfc670152f7471c271135eff5663",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "8ae50493ad8a04ce65139d9547d79884b2e91ceb6a66df89ff193529f8d4dcf0"
+    },
+    "/wallet-comparison-model.mjs": {
+      "sha1": "295e7e844bbfc4f32743365148d2cda90cdcf241",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "ebdbfe9f455658f63b34c50bf78b0f8adb2307502dddbdd5225b340339b472b3"
+    },
+    "/wallet-charts.mjs": {
+      "sha1": "b4b70917f5b90523b9bb0231f90c876416d0ceb9",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "04b04403f72801e2b4b935b172e043b697185a5361615c1eb3341b3cd0aa52a8"
+    },
+    "/visibility.js": {
+      "sha1": "11da04302e1b835953764c983c6eee1d50d859c4",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "10d1cc816c71dba17f25f77d8b236400062c6291bb415490e09ae897c3f584c4"
+    },
+    "/vendor/jszip.min.js": {
+      "sha1": "c96375d50e72b199aa54de7b9ad908fd5a2dc7bc",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e"
+    },
+    "/unit-files.js": {
+      "sha1": "daf1ab069cecfb2897b40bd32822dd4b171a1111",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "27e8b885336b9a440320937e2f7234ce0d87e77b330eb2903e0a9f90cdb1ae75"
+    },
+    "/unit-commitments.js": {
+      "sha1": "30bec34e4f977e5e1a246c9448508e16e5964b36",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "11df174a48600de7ac0dec5b9e53744841052fcf749057e98747918ecd77b0ee"
+    },
+    "/unit-allocations.js": {
+      "sha1": "d13e264207626517437749a5dab2ae3b5ac2146d",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "c1be9f062f71953f80fb438f8c021371d8eef3c0015af290d0d86dd5088b0482"
+    },
+    "/style.css": {
+      "sha1": "57dc68476accba2714d8c8cc2ac79c0ef6347b02",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "55b1bd4370410763d0e0ff25a38c6931d5e8d688d6bf37c5c269699aaeef2e16"
+    },
+    "/settings.css": {
+      "sha1": "dd9a5f35e25a702c3b827393d4c05e099ca8b5c0",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "a06516853aa8e67f02c600daed0884357c1def87d94f27cb8aa4350cc6bc7605"
+    },
+    "/security-review.js": {
+      "sha1": "c5b90ae489d1b050ad2d9c8083254cfdf535d0e5",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "11e22730dcd604b365c51472dee876587b739b71a3338ae7de1033e0d82e6a43"
+    },
+    "/reserves.js": {
+      "sha1": "64b152f81413e1fbf425f508ba6f76d6c9a5139b",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "248329f986971efd81b3cc16e4fd95b3b258ad39bd9020a214b2704063735adb"
+    },
+    "/reserves.css": {
+      "sha1": "2c47942d33677d21e47c9a88dba1549797a70774",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "59d0d796dbdba668da8c45565f4f31977fadf6417596f9068d143ec4f8ef5ec2"
+    },
+    "/reserve-metrics.mjs": {
+      "sha1": "b2b21b2ee194cfa6c8df1f920ffad85ccc0efddb",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "fc2f94eea27714e1aa2ae568fbc807ced42492f2ccd4cfaf6feec6f19d0a8b80"
+    },
+    "/reports.js": {
+      "sha1": "00b5215b749dbe69073408918b56b423c65405b1",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "58af1dec91c3ff9a902ec3588d2cd22b38723fa46a53e909f283a3afb45c48a0"
+    },
+    "/reports.css": {
+      "sha1": "24fd367e3543aa02024cfff7bee09d03bcd54c55",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "29ba1d9ee2b6e5ec0d4a20b4610db38b1149f61bb6e0df317f12035ffa7d418a"
+    },
+    "/report-settings.js": {
+      "sha1": "43a142a506d5e9913dca50c24a490cfb4c0742cd",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "8e4c48d818762259974b235ba18e3a4a4a72f68175ed243c02fef8da8eaa6dc0"
+    },
+    "/report-dates.mjs": {
+      "sha1": "4f6708f0ecddf889bbc3d7da86a8cd7e70dd3c07",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "caeeb914ac25d32afe6edd05aaa6adfb73c4359f15ccc0cbde41b6caa3777db4"
+    },
+    "/report-comparison.mjs": {
+      "sha1": "3898cdaea1cbcb04c7c596b7998e053c162a64cd",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "4fec243254709a472d619cc48d0a4f7b5850099b13a973a59f6961a04f0bbfc7"
+    },
+    "/rct-review.css": {
+      "sha1": "6c1a40b1a8327542ed92bfd5bb4a342b2e50a872",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "cf78576472f73fe07ddd77032ec1c2623b8b0615f8d111a38fb753e8235011a5"
+    },
+    "/rct-proposal-summary.mjs": {
+      "sha1": "61cdf9c9e4774cd66aef2d4de7ee29df7b7f66d5",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "78176c2b2017dd777ecea9f05a9a4185c2d09177db9ff63eda956475a62ec90c"
+    },
+    "/rct-department-commitments.mjs": {
+      "sha1": "02a3fe46396ffbe1300cf76a6b7c23045c96b2a4",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "e31831593ebdbf262b214b42f709adac1532fe51967cd73f4dbf975f167483ba"
+    },
+    "/rct-bullet-overview.mjs": {
+      "sha1": "acb7672718e9c79c0bb6c560dd41ef58c16ce26d",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "366a0e1e90d5d0bfc8615cff3a3ce80f291b31c3eecc436c59fedcd45097ffa0"
+    },
+    "/published-report.js": {
+      "sha1": "d4f75bb4def4452a75c876ec168a1a2d443c3023",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "1ab7ae22bfede715d04ac6260dd60f37229c87dcc1729e76c51b1b24c15b8096"
+    },
+    "/nimbus.js": {
+      "sha1": "8eb0cc9bfea8399d9015322eb762a6f2ab574759",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "399aaefd6513fda5103221e19ba44606f95d9b9fa16f51a99e800965583bc1b3"
+    },
+    "/nimbus.css": {
+      "sha1": "0bc36c6ac03ce9bcbe6785b3d9c5f3d5e3439ea8",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "4c7a4abbd687e780af09869fe91571f21fb80a7c9c8c91a813fe0707fdb5a66f"
+    },
+    "/nimbus-table-model.mjs": {
+      "sha1": "24c1c0bdce9e27c34a349aaf5859c33a5f75b907",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "1264fcc5829f0372ba26b9553a1b6c4299db574ac0cb17db34ebe7da2b700e89"
+    },
+    "/my-settings.js": {
+      "sha1": "f1e6e7359eaf6bc227ceb09d7b2c8b88295e5a5e",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "13803fd404107f522233a15f05ede1bbc1806a3a235106d71cd28947871cb444"
+    },
+    "/my-settings.css": {
+      "sha1": "35d7dc9a7d4db51a4e21dd6732b875d68a490b20",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "20ff63e147d79f1aac55a9885358c2c3a67d725c6b15bf4fe2373c867292c0fe"
+    },
+    "/mit-sso.js": {
+      "sha1": "053e7f3437fecf006cadba74372faafadc9aeb33",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "c55e5cab6e21d3581d34a1c9e2dfb5b1b88c0005b6d565a54a46e700c5015035"
+    },
+    "/index.html": {
+      "sha1": "c993bf29ead7f64751e0ae384833d2be79821897",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "c6a6ee97fa183d6af9ae659550fa1e84b24f33e89337dd2cbb5097d174b3f3bc"
+    },
+    "/dr-model.mjs": {
+      "sha1": "b401e86a427893929a2a3409cbe76ccab5c2a67e",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "90e777f72edd5cc8244635129ec85b505eb8aa8a9fa8c0347d730a50d3672ce1"
+    },
+    "/donation-requests.js": {
+      "sha1": "fe14b34ed7fa7c30b030e70a941819fca3c63c4b",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "89beb4b8147419892977136942201c9257b6e22689f018eb77c13d02bf78dc61"
+    },
+    "/donation-requests.css": {
+      "sha1": "cb402abb9d9398716a71c9481f799b7fad83e7cf",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "7b4c14e52cb605401e3799a4a31abf2c2e67bfd220bf084cd532fcf6c8582e40"
+    },
+    "/budget-wallet-extract.mjs": {
+      "sha1": "23fdf4f75fe84610884984a8d14184bb32e7fb8b",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "4402c1f2258623d40fc3af4c30ac9a1ab2957162973900a6e191f19312903a06"
+    },
+    "/budget-viz.js": {
+      "sha1": "637c0e0d3a1a4e3aec18af22cce38d1cd5ac7bee",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "9728dbc6d93042637f25ff5c4b389e3d5701af5165e8339b65a2690105a47de8"
+    },
+    "/budget-viz.css": {
+      "sha1": "0848f998a0604c2053e1126690a029c1b301e837",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "f37f03641b4b4486814a0719307e2dde71e0276f9f8e7c1f4b76bd903daf867b"
+    },
+    "/budget-submission.mjs": {
+      "sha1": "cd87a7f24e8e6c90a827f38cadced4a1ba5f556b",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "3fa06404c9a47b0f720e428a728f43cd77bdc96e43c82f85db9427d14dc98124"
+    },
+    "/budget-sources.js": {
+      "sha1": "5300720671fa0a81c5f071fdb697024fda6cdf0d",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "e99dcdb607014a960ec33220c54b7a1ef6c91ffffcfb9ab88c91982d4e20e869"
+    },
+    "/budget-sources.css": {
+      "sha1": "9b6decb665fe60e19b05d85dcdbb6e9cd4a6aeee",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "99ec122553529007a98e8485e6ddd09f3478b603967a7ddf052295ae734212a0"
+    },
+    "/budget-source-math.mjs": {
+      "sha1": "27519dbc8d35f3ebea395af5b8a39eeacb07732a",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "0963ce0d5ec4ce355354ffe2aeffa17548dbe009727524d17723ae7459c81041"
+    },
+    "/budget-source-fields.mjs": {
+      "sha1": "0951ddfa76aeaacf8a34b14c55413a75261a644f",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "ba3cb27bddb2b11b2b39e6cafd0eb77b77a1845a72afe659f59f4994b01f67bd"
+    },
+    "/budget-source-editor.mjs": {
+      "sha1": "f1487b211df3decf5a59d4b24ae941b5085164ed",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "2b6c9d3d73a097d9542e01691fa9302a2414b88d605708bafa81c26a660da934"
+    },
+    "/budget-request-links.mjs": {
+      "sha1": "aa12cdec7878e8cc7c989a91259d821f8ca1a9f8",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "9468a5ea9f811c18cd023cb1070a41fa1cdf0c30b44681b51228daf6f538050e"
+    },
+    "/budget-report-review.mjs": {
+      "sha1": "bba23473d228d72634f2db5cc211ae7096270433",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "074dc74321a6a8f1a91f80296b41f4774a648e3f911dc87c1fa2d36f891c09f8"
+    },
+    "/budget-priority.mjs": {
+      "sha1": "51702884711323b42b3a9e6fc6924ba3c9e64e8d",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "eac212aca2aa6ed89e70c3c4b050503da62312f525b10a8dc61abf59de474fc0"
+    },
+    "/budget-model.mjs": {
+      "sha1": "9ba84e7f39bb23d352b36568d26f4c72ecb2bdfc",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "f063a70dd53155f9ac99392aeb446649e8c9c6bc296c0717dce4a06d781f2bd4"
+    },
+    "/budget-meeting.js": {
+      "sha1": "e0ac902c85e1e351a984fb8d9d4750de6e9e3004",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "c0d2e516af096ce516592aa75e409eb54acd5ee974b19f790958019d7e1b6ebc"
+    },
+    "/budget-meeting.css": {
+      "sha1": "b20a74a0d8e1b5212f4ecb33ca21a2c00576eb3d",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "16eaa41f3fa81ea82cd8c62ddc9da073e63cf851c7c4b6ebe85b6916074fcec8"
+    },
+    "/budget-meeting-model.mjs": {
+      "sha1": "c6e03bbbda359d0b22ffbd47be14cc3b1e05cd66",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "cedf576d81ab76b0df786eaeb659307cb0f651c0ec7f79ffd59b435daba853c5"
+    },
+    "/budget-hq.js": {
+      "sha1": "535cf3c68e9c0dd85f062790870b8a9bf5070004",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "e0c9a43645a03dc6620d4c2da7d4fb91351feab9d48c0068bed7792943af4066"
+    },
+    "/budget-hq.css": {
+      "sha1": "53648f962d3bdb67ba89f2b9ed2cc112c736b968",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "0596687b5df8ad3832a26ade4cd06ef5f98cfdc7a1c23de5a98fce4ccf790c53"
+    },
+    "/budget-history.mjs": {
+      "sha1": "0e45aeb9db8ad67c9c235dc79845f2939ae4d57e",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "19b70bc25662c1debdcb26735dcce35d086e092e465dbb6f49b9acf94148fea5"
+    },
+    "/budget-explorer.js": {
+      "sha1": "f283858b69e534ccb6adbe92c4ab98f30694791e",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "f165c33452b709f1df01316c8ddd74d879c0d6291a5317c7c40383c3670a6475"
+    },
+    "/budget-explorer.css": {
+      "sha1": "13db8e9493ea355e1c7f09a0e6570aa070d3e721",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "63083580809d3845c5447f37ab8c2dfb8a1a3a9c90978cb6e7675cfdec3e49e2"
+    },
+    "/budget-documents.mjs": {
+      "sha1": "4560cbe8def2ebcae81b679bc012181b5d32d35c",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "761bb143f716c73fe5f5b71e33db6df72da89e1c74a08e92f173c6bbc713516b"
+    },
+    "/budget-document-reports.js": {
+      "sha1": "f6983cc3af765f43f3152df5fcd0e4a00dc648c6",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "1f3133bb0f16b5c03d51a723538470da6c548518d5cf58e519f63616af2efaee"
+    },
+    "/budget-document-reports.css": {
+      "sha1": "aec808742b8237455fec138c85aac3ba879e387d",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "625c4f2cb39dbbd48f6fe38b5edcad762acd05acba7d14710aa6eaf1d736b47e"
+    },
+    "/budget-document-model.mjs": {
+      "sha1": "5495542b3e31b89a8ba82a5fdef275420947a2e3",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "95cd702a018978fc6878aac52172d85a8f0fd2188afb22ba246b92c63de5c918"
+    },
+    "/budget-declines.mjs": {
+      "sha1": "980e07985a32ae709ad850136a34c61b0c580bbb",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "8f7dee17bbb2cfbf5540fea3f53a39e1579e81e6f138a61f223d51acfd83f383"
+    },
+    "/budget-decision-amounts.mjs": {
+      "sha1": "4e48ad37eea1f5332a2de70af8d6143e42e75d83",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "01c774b8b033b84798d5e565428c1f746b640f3498eef0f1759702decb2e68fb"
+    },
+    "/app.js": {
+      "sha1": "3ad94145ee5c1088d307beb62e60607baf20e8dd",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "28d65bb016268e56e9945495f0476d8da54e11baafea2d1c229b0f0b4b9e02a9"
+    },
+    "/aeroastro-warehouse-ui.mjs": {
+      "sha1": "beb3d086f15aa6ef8dc701949fede9fcb7d455de",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "1112138a06870e8ae6c40f91387d0016080fe7260af41044944e6a919e4f246c"
+    },
+    "/aeroastro-seasonal-model.mjs": {
+      "sha1": "e45e21d59e0cce1d45c855ddccbc1e831cb37c4b",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "2b329802f1944c102ac94ef1e3f0d55cdac2c437ee14ea4350c9769a43d0d52c"
+    },
+    "/aeroastro-refresh-model.mjs": {
+      "sha1": "876f83aa744b0ec99d08f0802e4c0f971d5a772c",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "153300830491a36cb4d2b84652d15912abb27fc0e06b55e6473afde7d937308d"
+    },
+    "/aeroastro-private-notes.mjs": {
+      "sha1": "c88bfb73c9123d77fd0a084db53e24083d729ff8",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "b5ac801195f7222afa0dc192fdef4c01ef27293db49aacbe6886e907338de644"
+    },
+    "/aeroastro-private-crypto.mjs": {
+      "sha1": "a85af29d732f6ddae3954461edad375c66df10ac",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "1a689180fae4dfcee6facb531e339435d214d427ce71bb4734a2e875a2d52a80"
+    },
+    "/aeroastro-personnel-refresh-ui.mjs": {
+      "sha1": "e9df4fc96ced218e212c47464c5e2a755a3b4b9a",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "cf79eb20fed97c23b55f69cfc995466004121a4301c9f64d0a1a442e132a59a6"
+    },
+    "/aeroastro-personnel-refresh-model.mjs": {
+      "sha1": "c5b87cd308a638f3b77877ca7e83f6ae75adb8b9",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "2b9d515d1d0c54367c4487858affc0a86d5e82b9d506123817fcbd41ab502c3d"
+    },
+    "/aeroastro-personnel-profiles.mjs": {
+      "sha1": "cc63db0817f578f028e87e8db7b642dde8e80779",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "1beb99610645ef3a700a60e302c502e70a9a2076c7e66e7f767d571bb2f34b6b"
+    },
+    "/aeroastro-personnel-fields.mjs": {
+      "sha1": "a28f76cec3f7c1ef72944c82bce1b7a96debd5a2",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "e033f0bb505c9641165f583a95b953d3a27db55c7e117d0e413cf8ddd1aebd63"
+    },
+    "/aeroastro-person-comparison.mjs": {
+      "sha1": "bfc7b2a7f020e86e46cfc7e12dfd511b6dcab999",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "c488cbdef4bb5e1126669273ff895dcf7f2e02124b8924a6682dcacf986dc0a4"
+    },
+    "/aeroastro-person-charges.mjs": {
+      "sha1": "ccb0fcac5bfec06396def70a6f457b28ca3e1427",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "7dd93077663a87c4115f9e96d30a60c8f3c38d5571d6ce6499f4cf8f26335b1a"
+    },
+    "/aeroastro-former-roster.mjs": {
+      "sha1": "efa160b521f2b9ed1d64951cc2b1e4af332b0a6e",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "c11474f50cb03985e0c892c8e202f3b31c7b00ec774d24325fa85094ed9689d7"
+    },
+    "/aeroastro-finance.js": {
+      "sha1": "f1925e16ea752550a953109d7405299f2c44260b",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "c41bf29ba39ceb03788de7c98e86c837bd243eddfeb4efdc5ef00b0ba503488e"
+    },
+    "/aeroastro-finance.css": {
+      "sha1": "a36a8f1d63d8e4a69344d61fd505394450c11cd8",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "089d3211c249110669285f06dcc1c615b8175deb27abf6be486c8d32ff4ae710"
+    },
+    "/aeroastro-finance-model.mjs": {
+      "sha1": "486b186ab92338d8947c02ca4833b9cf068b58ad",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "b3dad73780d17495d3a2783c38b98aeb70e4b3f3579ac916fb5286992241bc85"
+    },
+    "/aeroastro-account-reports.mjs": {
+      "sha1": "6d9d8d4e55bb1d6886c661c3c7a92f21c788ee73",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "869ce3246514350eddce13c865e226450ee599401fe3cc0d8ac1cede68002a11"
+    },
+    "/aeroastro-account-reports-model.mjs": {
+      "sha1": "f45115500fc551e577de1d478a991435dff973e5",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "04f12f0a20fd77f466d23e5248fcefd9a9a91024ccad7794f8e491eec15b0922"
+    },
+    "/aeroastro-account-refresh-ui.mjs": {
+      "sha1": "c997506afd2334c936574408b8ed98c206e86b5a",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "e200ed7ea88004b518ec35fb5d20a096a76564ba942aa0b1eea0f56cc667ef0a"
+    },
+    "/aeroastro-account-charges.mjs": {
+      "sha1": "2d7f612b4a5f4daf44e0282f00458f09e7c956fb",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "c65852ab0ff78a8fd65ee0fbe80362f97ce0adf74e1a72a834789d5f1a3db6c1"
+    },
+    "/aeroastro-account-background.mjs": {
+      "sha1": "22ff0bd2ed0538d6c6934cdff1fa3fee9cde36cf",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "2990217ca80c828c3b1fc4c0669287a2de6f9ca211414a606a6f038eee903a82"
+    },
+    "/admin.js": {
+      "sha1": "0b58568342bacc71826a5bc62b7d15f6818dea61",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "4f3ee9ce512bbf1c1d41f595958fdc4e0b124ddc1f7eaed4288bb91c0bb1a615"
+    },
+    "/account-view-settings.mjs": {
+      "sha1": "5e515e8fdafb914aac072027c22246df384fdd16",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "f7a7e9e6bc14ceae86a07b23c62fbc50ef3b4814163128e4e6dbb3ef32db7bff"
+    },
+    "/account-review.js": {
+      "sha1": "6548a5e7fbbcaa3e590952b8c3df8ad68f87e474",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "fbd0fff69cad2ecd12c7826371a6281317ca0688f20e7640f75925e34d3dce8b"
+    },
+    "/account-inventory.js": {
+      "sha1": "58b4dbe2217ef7f6a34614367273b08da3b38b63",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "85f73b62a4ddc71c887c1f5469a2fc85eb7a4f9410c463053a9668ee0a33ecb3"
+    },
+    "/account-inventory-parser.mjs": {
+      "sha1": "d8b676762641d7bfe1e4cf769a84f27a93e99474",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "ae3f800232294f7341cfe083103508bd6a61d8622af6cdbcdffdd0022f02be5b"
+    },
+    "/netlify.toml": {
+      "sha1": "b4d00836cf2d31e7b93bf057d3d001ddbf8431ce",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23"
+    },
+    "/account-quick-refresh.mjs": {
+      "sha1": "a7e7b3e1094c8f00c75986a262cf0f457f65fcb3",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "ffa4183b9df4258c244d920dbe29235d140c4e86686fe187dd3b0c0c8e29d8e3"
+    },
+    "/nimbus-quick-refresh.mjs": {
+      "sha1": "2c6823614f1aa128bd54ce150ebd1e8fb0b3d166",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "f69e1f9c8978be01037891b88c24543bb85eb00488db3f0167f51c2e42126d12"
+    },
+    "/report-table.mjs": {
+      "sha1": "b9806e3cb55e51791bbf63467f9a7f73d0ba3013",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "743bc6c1fe796f63b6875f41d492d1e62c4cdc89af295cd7cf50b6d362e06254"
+    },
+    "/report-links.mjs": {
+      "sha1": "feffe7ee8069ef8e8bd76d8fb0d127c7b9c1c3cc",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "16dd7c7e0a881bedde3b265f0572c44ebd5444dddbb830e8d0f5649f14802148"
+    },
+    "/report-expected-income.mjs": {
+      "sha1": "b8fbfe51e8496f299d616f165d6e5aaff7fa2dc8",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "858eec36709aa4ad4542442f69ba8707fec256ae77bc0c37092b50edec1d0327"
+    },
+    "/account-change-alerts.mjs": {
+      "sha1": "5f18a04face57b79c716340d76d8f663f787c5fb",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "83c291366d16d6aef3fc35a8e371f8099d3d18bd8f85019a1821d384aded12fd"
+    },
+    "/budget-sync.mjs": {
+      "sha1": "bde41308abb73ba79bf7ad077ed38ec2c69918fb",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "7901a6c88872f0a38db0d8454cadf655507ef6f50296d554b1c6c87491d5ec5f"
+    },
+    "/report-payments.mjs": {
+      "sha1": "0ca22f23d2343543d69b2ee7c84d7fced365e202",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "0ba98d3d34f60601e10cd11d33275b249becf235e4646f527da1cdea2aae4108"
+    },
+    "/aeroastro-account-suggestions.mjs": {
+      "sha1": "e9a60e88ad44341658e054e1c8c294b79479c010",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "d156ab1b0a364723003dafbc51bf78f896004542fbbb2600d35167d9b3ff8002"
+    },
+    "/school-account-suggestions.mjs": {
+      "sha1": "5edbd75ab1db28bfa0959839976ffd59819da994",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "fb025fd027027d9079fe285f03049bfdf652438222ad24c8bd2aa8014af53b6f"
+    },
+    "/report-account-notes.mjs": {
+      "sha1": "0fb5d575fe9a42418f87073e44376f2d20a5da98",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "9b197ac6a4f4996a1ab470edcddd2f5b655026e20b5f271cbc48f1c6530d87d4"
+    },
+    "/commitments-processor.js": {
+      "sha1": "eaa26bcaaf0cc9d8f1be3741a264dd07ff4c8715",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "1587f474d6d971f9121b175fdaa8760d1a1b0b38b73c8802c3e66a424fa181c5"
+    },
+    "/commitments-processor-model.mjs": {
+      "sha1": "db6408b5a2ed9a5834920ab36fd5919e06ceee18",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "b9393094951f14bec4804938110cb17a6b343b6439f25e67c4c4f57997272742"
+    },
+    "/commitments-processor.css": {
+      "sha1": "c436560f1b742a90082d240dbd3f882a98ad7170",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "89adace20b3bddb53389ca81f3642cf4f8c803d314ea80bb64942d4174ff83c7"
+    },
+    "/commitment-account-suggestions.mjs": {
+      "sha1": "b3e53b6a2a6c90f6c719020aa96e93208cd03d3a",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "78d80133da0a715506615c2830c85be7b0e03760ae486727534053f8dfc6f149"
+    },
+    "/account-suggestion-feedback.mjs": {
+      "sha1": "3f4ee19ad37c9bd3e91febd0e12a68cc5a7aa36d",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "6a267130d384935badc7a4f4e743d28d6e3bc96c291c1a0539134c107fb7f160"
+    },
+    "/_redirects": {
+      "sha1": "92406d4c8f163df337f4c404f872c4689169a192",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23"
+    },
+    "/account-suggestions.mjs": {
+      "sha1": "81021d23172b133f5f66374f314c1b1d961f29c9",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "365f1c3b8c52ab1b12eacc32b822a60072b2380b1d161045829350c24b42d6b0"
+    },
+    "/account-suggestions.css": {
+      "sha1": "e568571e5da0493aee8b095f1435920dcab31a7f",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "0dadf46c3cc1eff47d268321aa0e35dcdd435dcd13d88685979f3c2959f9568a"
+    },
+    "/account-suggestion-notes.mjs": {
+      "sha1": "3471613f20fc66a300c3879d8faa799e1709e6a1",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "2107e2aa3e1b7e020d928b2b4a51421f90e7be4310e6cc971d103dd18e3942c6"
+    },
+    "/report-workspace.mjs": {
+      "sha1": "694d863dd7eb05ec8745f9f683505461858336dd",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "870de99445b7d3c9aa338915915a555f79fd42db5fad0b796a1cb3995302f3fb"
+    },
+    "/aeroastro-account-workspace.mjs": {
+      "sha1": "a496cd9aff5dd775f8acf51af131d0b47cad9a1c",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "3a787f4b94605ea6ababb0aaae96f7a6df1feff5814eb16409c799b200d00025"
+    },
+    "/account-guidance.mjs": {
+      "sha1": "873f068fbe739f431fc4a7b69369f3e9ee17d22d",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "2555a61230d4cd39608d4a02711d21d4aa5d4137da52dd4c8b15aa941a664d7f"
+    },
+    "/account-purpose-check.mjs": {
+      "sha1": "6393238b15d3d720dbdc631c9c0836c382539ce4",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "05a3ad62072e5ba1207aeee2f6f5c8ac91cfb099a682cde7f8e8e9613e9ebec8"
+    },
+    "/account-suggestion-evidence.mjs": {
+      "sha1": "c95accc09fb9985c7fe5330aea5b7213ad3baf9e",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "54ed021af770c76c1933403d83871e9006afad0c73f0d29cbf5f2a596179d4a8"
+    },
+    "/commitment-payment-ui.mjs": {
+      "sha1": "9fbde0acf6baa652f0adf737d3cc3625e924254a",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "713c7a9020cad030b5560395c3e553d9c4842cdec3a55642273bbd8817201a30"
+    },
+    "/payment-method.mjs": {
+      "sha1": "0aede5e9e68c142f05df25f5a26e5143934c604c",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "605ac16f0bd26c9064a96db6e65262ed5735956409f62da22103ce26e1e7185a"
+    },
+    "/payment-autofill.mjs": {
+      "sha1": "06153d2590dbd5efee9cc0bea4b4f113fb50d11d",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "d41c1e9c19af04be7ed91ea64a34f534873fdda575dab4ad854f112e388b6ae0"
+    },
+    "/payment-helper-config.mjs": {
+      "sha1": "35f6e57412a59745c66c1593a90e5b8f626cf383",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "4141b3ed48edf365eb24a7fe14fc522d56327d738b6590bd85efe5934ae2e293"
+    },
+    "/payment-form-helper.html": {
+      "sha1": "16564b1ac9415bf642239ddb1d96fb0e5b3957c1",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "1ee946086dca5fb54ef77e141723ba4aff8ce39d05824d55da94978a63885444"
+    },
+    "/mit-soe-payment-form-helper.zip": {
+      "sha1": "57bae2a537147516464a524386d640d4d74c417f",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "b6fac1843d394a67cf4e07966dba638cc59a86ef5790f3927f9611926926e674",
+      "archiveMembers": [
+        "manifest.json",
+        "background.js",
+        "fill.js"
+      ]
+    },
+    "/commitment-preparation-selection.mjs": {
+      "sha1": "af98d0d457ff6ce029e0a2cf0445cefdba30c1e5",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "50c9459fa53c823b7646ccc906d08355a5f45e0c60a3da0eca06b442702cbf37"
+    },
+    "/payment-allocation-editor.mjs": {
+      "sha1": "f4b096288184fbd5992bc7129362dca5a8acdf4a",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "37651b3d58643f11c7395499fd7fd46373e884e1687e478df2a70b7395973b20"
+    },
+    "/rct-commitment-registration.mjs": {
+      "sha1": "6671bd001926524fa4001761acddb00966a9bd92",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "9445259939fe66d7828057d06f7bae7c477a3cda7ba7cd398ef5bd5810aecf07"
+    },
+    "/commitment-preparations-ui.mjs": {
+      "sha1": "78383fbe3615bc6fb7ccdcb4e6c8ccb9d6e25e06",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "de510179839810509e87ead24f31a06c35390778e8a680741c76c81a6a1d6f1e"
+    },
+    "/commitment-completed-payments.mjs": {
+      "sha1": "60448505ec22b9174dbd2a66dd0b690f40a44d9c",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "73db55282c1fd6b2f9308d017a5bbd5f924997af6fdb9ab803d48bf5fffbccb9"
+    },
+    "/account-purpose-intent.mjs": {
+      "sha1": "84b1a83fb4c035f7bb72f264c2b95c76da62e745",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "9899620f8b56854c8bfd666740c7ffff0d3bebd18ea50691b88681dc2c9323e9"
+    },
+    "/site-standards.css": {
+      "sha1": "ee20392e76051067a801efde8bfbc11251da96ea",
+      "review": "Generic HQ layout and Warehouse helper instructions; no financial records, credentials or user directory."
+    },
+    "/mit-logo.svg": {
+      "sha1": "572468f3b49b13dd4d50d0a6e76f22aa11c749de",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "837d72fb16989d02791518eacaad526d92d02467ef4d2934c62ced1f22b4b381"
+    },
+    "/mit-logo-source.txt": {
+      "sha1": "021d7a8690133e085b7213057c991fb245bf9b05",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "7c0efc77f7dae87df7abe2d08e1f5a5953f1dcdf75096195b1f6c61e42fd149b"
+    },
+    "/404.html": {
+      "sha1": "d2c9626d31150d7b979a0de59995657a38523a09",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "e3fd7e9f4727de8cb23f101c766a5d3ccec33dd0d4a1adb4ed63dd30dbf69dc2"
+    },
+    "/unit-startups.js": {
+      "sha1": "bb90eee8b58143d76ab3b45ffeb9978131691268",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "e3142c0118d94d034744f2e1a8552fbf64a7ab9a8ceb69dce137ae41150267f8"
+    },
+    "/tuition-review.js": {
+      "sha1": "7097521a94d0de6ecfc5491106ac30dd75ada12f",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "67106078fc2dafc82581acf461428641e726abbe36f15f14adb1fba1e8104ad0"
+    },
+    "/tuition-review.css": {
+      "sha1": "860942da0bd3135018721d3cd49cf6bd6790b398",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "576ab6430cd77de196fd702b9aae21c09589c9923a01b25b460e67bc9105387a"
+    },
+    "/startup-view.css": {
+      "sha1": "e130b9ce4c1ec1984da40dac3aa1f809a3bd3af7",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "ebff846862e6fa7e76e2d00deeb39b545b82e78f59be1ac1a38656bb5fd7f0ec"
+    },
+    "/startup-view-model.mjs": {
+      "sha1": "c2f2d33a7d0b72241cda59d03eb09281eb848730",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "28f58faf4cbf3254c6fe6bbbd67bc4223d5e3ea2dc5d3b2001a8683e01806ecd"
+    },
+    "/startup-view-units.mjs": {
+      "sha1": "ab1bbc9f9143683e514f178c5de1cb23dc25f94a",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "d4cf86ebc8f608212434069933c10fd72e6626b1c6e189db780167e4cbe858b6"
+    },
+    "/tuition-table.mjs": {
+      "sha1": "6e3f3da7230eb7ae14f536251b99ccff1e43849e",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "c2fec13304041522b22e00b0db1fd3fe6720730a58b252dca8f6aeca0f6d48fd"
+    },
+    "/startup-summary.js": {
+      "sha1": "94186bbad348378b95bcab40d95f5433ae52f94e",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "bd8b53d4bbc71af871de0b9efc14a898d24c293a8af56cef59759bc28dbd1dde"
+    },
+    "/startup-summary.css": {
+      "sha1": "c66bae55298ff3da850c690f3549ee0f25fe4128",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "1cba930e76375292b4adc640f5364090e8b13c41884e40b438937a0c3b86cfc6"
+    },
+    "/tuition-dlc-links.mjs": {
+      "sha1": "106fe51d07ba122d51277d4fdd14154db6cb6188",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "72a8ebb82bc654fa9166a25be7be9e797596ab3de9676464f16306bbe6e4e66a"
+    },
+    "/startup-fiscal-model.mjs": {
+      "sha1": "e6ab75e1e9d7f7f05df2798847e44e035389f417",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "5af2955a071ed653fb27b20260e581b65b51c567a172d8914c61033483c2de68"
+    },
+    "/unit-overview.js": {
+      "sha1": "0bcb4ef52016faac36c91efa59a1fa846eac4c87",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "a8167e576eb47061724b396af593209ebe1174223b211513abcb8aab9064a90d"
+    },
+    "/unit-overview.css": {
+      "sha1": "13dfd97d5e393a5dcff57c157dc215b642a66cdf",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "32de0ed5e41e33b483b3d5cf6018d14b537c4c50a6875aba2b5690375070049e"
+    },
+    "/faculty-balances.js": {
+      "sha1": "c42cc3bd46b5a66f271ce4526c5ccc1dcf9ffd38",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "2b25ca60326b92e207b40a71f7a43b3bc7c43b7fef1961fb8f95b1be8da02e0d"
+    },
+    "/faculty-balances-model.mjs": {
+      "sha1": "6b03ddd88cd06b13717c71f73021cf909581ba2c",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "f76a94cefd5df95918e3221547e655b0c22e5e5af007b3ecfea81493074fc04d"
+    },
+    "/faculty-balances.css": {
+      "sha1": "c402e974ac934cbc19a3c127c2ace089d2c8b8bc",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "4c71ed69323801971eb80889c335df6670b85b2db3686537ec52c1086df000b9"
+    },
+    "/cost-share.js": {
+      "sha1": "07f0941c8c55f2149173f7d6d605edfa47885aae",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "7b61afc2274a029869d5445d30a31fbb912d4b5931ad567f1b0f17886189eb47"
+    },
+    "/cost-share.css": {
+      "sha1": "6d0a8391551034db5144cbd74dddbdefd9d7a47d",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "aea93099031f15a5abb40701d69893bb6447812f0d0efaff8a795bcf771befd3"
+    },
+    "/cost-share-model.mjs": {
+      "sha1": "54d9412f556b56de1bf813e680da96a2b829a3db",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "35a82106a1e2a3f6f50ee06a7dbfc80a908b9c084e57ed08a11579d9e14aa3e4"
+    },
+    "/faculty-worker-connect.html": {
+      "sha1": "10179458a968346d8d5d7e124b0129dbb33b4664",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "b88e9b3caa7b341f4220c79ac19eacba277e4060aca6b7124e58ce49fa3adf4c"
+    },
+    "/faculty-worker-connect.js": {
+      "sha1": "91274cf9994a067916f55cdb8fffc3927d906356",
+      "reviewedAs": "browser-code",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "a472aad570190b9c5d4d2bfc717968eeadc4851ac513097047d22302b6911d42"
+    },
+    "/faculty-worker-connect.css": {
+      "sha1": "127d554edd404032a636ab447480b441feb4d121",
+      "reviewedAs": "public-static-asset",
+      "reviewedOn": "2026-12-23",
+      "servedSha256": "274b4cdd98f4b2f1bc7073d66f5d8fc1829abf0e48f8f3799c41f5afc1c6e525"
+    },
+    "/warehouse-helper-setup.html": {
+      "sha1": "3f114aeb20fcf90bff5b13cec535f4e25949c998",
+      "review": "Generic HQ layout and Warehouse helper instructions; no financial records, credentials or user directory."
+    }
+  }
+}

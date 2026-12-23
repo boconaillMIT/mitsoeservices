@@ -4,8 +4,8 @@ import {createRctHandler} from './src/rct-review.mjs';
 const record={id:'FY27-RCT2|example',source:{pi:'Example PI',title:'Fictional research continuity'},review:{finalVersion:null}};
 test('RCT invitations distinguish the Dean, retain the proposal link and use Eastern deadlines',()=>{
  const normal=invitationDraft(record,{name:'Example reviewer'},'https://example.test');
- assert.match(normal.body,/Dean Hammond would appreciate/);assert.match(normal.body,/Monday, November 23, 2026 at 5pm Eastern/);assert.match(normal.body,/1 = highest priority and 5 = lowest priority/);assert.match(normal.body,/\?proposal=FY27-RCT2%7Cexample/);
- assert.match(invitationDraft(record,{name:'Paula',dean:true},'https://example.test').body,/We would appreciate/);
+ assert.match(normal.body,/Dean reviewerone would appreciate/);assert.match(normal.body,/Monday, November 23, 2026 at 5pm Eastern/);assert.match(normal.body,/1 = highest priority and 5 = lowest priority/);assert.match(normal.body,/\?proposal=FY27-RCT2%7Cexample/);
+ assert.match(invitationDraft(record,{name:'reviewerone',dean:true},'https://example.test').body,/We would appreciate/);
  assert.equal(deadlineText('2026-11-24T09:30'),'Tuesday, November 24, 2026 at 9:30am Eastern');assert.throws(()=>deadlineText('2026-02-30T17:00'));
 });
 test('RCT PDF links follow the saved final version without changing original proposal access',()=>{

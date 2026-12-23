@@ -17,7 +17,7 @@ test('uploads preserve each version and record server-trusted uploader, name and
  const f=fixture(),a=await f.handler('writer')(upload()),b=await f.handler('writer')(upload());assert.equal(a.statusCode,201);assert.equal(b.statusCode,201);
  const files=decode(await f.handler('reader')(get())).files;assert.equal(files.length,2);assert.notEqual(files[0].id,files[1].id);assert.equal(files[0].uploaded_by,'writer');assert.equal(files[0].uploader_name,'Unit Writer');assert.equal(files[0].uploaded_at,'2026-10-26T20:05:00.000Z');
  assert.ok(!Buffer.from(f.entries.get('file:aeroastro:full:'+files[0].id).data).includes(Buffer.from('synthetic test file')));
- const spoof=upload();const body=JSON.parse(spoof.body);body.uploaded_by='oconaill';spoof.body=JSON.stringify(body);assert.equal((await f.handler('writer')(spoof)).statusCode,400);
+ const spoof=upload();const body=JSON.parse(spoof.body);body.uploaded_by='exampleadmin';spoof.body=JSON.stringify(body);assert.equal((await f.handler('writer')(spoof)).statusCode,400);
 });
 test('every unit and permission level enforces its own full and limited file lists and upload rights',async()=>{
  for(const unit of Object.keys(units.ALL_UNITS))for(const role of Object.keys(policy.ROLES)){
@@ -30,7 +30,7 @@ test('every unit and permission level enforces its own full and limited file lis
  }
 });
 test('school administrators can upload to both audiences; unit users cannot access another unit',async()=>{
- const f=fixture();for(const unit of ['aeroastro','be','ctl'])for(const audience of ['limited','full'])assert.equal((await f.handler('juliekuk')(upload(audience,'Test.txt',Buffer.from('test').toString('base64'),unit))).statusCode,201);
+ const f=fixture();for(const unit of ['aeroastro','be','ctl'])for(const audience of ['limited','full'])assert.equal((await f.handler('exampleadmin2')(upload(audience,'Test.txt',Buffer.from('test').toString('base64'),unit))).statusCode,201);
  const before=f.reads();assert.equal((await f.handler('admin')(get('be'))).statusCode,403);assert.equal((await f.handler('admin')(upload('full','Test.txt',Buffer.from('test').toString('base64'),'be'))).statusCode,403);assert.equal(f.reads(),before);
  assert.equal((await f.handler(null)(get())).statusCode,401);
 });
@@ -52,7 +52,7 @@ test('foreign origins, invalid JSON, unsafe names, unknown scope and oversize up
  for(const name of ['../secret.txt','script.html','run.exe','bad\r\nname.txt','.hidden.txt','file\u202etxt.pdf']){assert.equal(validFilename(name),false);assert.equal((await f.handler('writer')(upload('full',name))).statusCode,400);}
  for(const content of ['not base64','====','AB=='])assert.equal((await f.handler('writer')(upload('full','Test.txt',content))).statusCode,400);
  assert.equal((await f.handler('writer')(upload('full','Test.txt',Buffer.alloc(MAX_FILE_BYTES+1).toString('base64')))).statusCode,413);
- for(const [unit,audience]of [['school','full'],['__proto__','full'],['archaeology','full'],['aeroastro','wallet']])assert.equal((await f.handler('oconaill')(get(unit,audience))).statusCode,404);
+ for(const [unit,audience]of [['school','full'],['__proto__','full'],['archaeology','full'],['aeroastro','wallet']])assert.equal((await f.handler('exampleadmin')(get(unit,audience))).statusCode,404);
  assert.equal((await f.handler('writer')({...upload(),body:'{'})).statusCode,400);
 });
 test('tampered metadata, ciphertext and cross-audience indexes fail closed',async()=>{
@@ -70,10 +70,10 @@ test('mixed school read and unit limited-write grants do not allow full uploads'
  assert.equal(decode(await f.handler('mixed')(get('aeroastro','full'))).canUpload,false);assert.equal(decode(await f.handler('mixed')(get('aeroastro','limited'))).canUpload,true);
 });
 test('unit pages expose separate file areas and upload forms only to their permitted writers',async()=>{
- const f=fixture();for(const user of ['reader','writer','junior','limited','admin','oconaill'])for(const audience of ['full','limited']){
+ const f=fixture();for(const user of ['reader','writer','junior','limited','admin','exampleadmin'])for(const audience of ['full','limited']){
   const result=await createUnitHandler(f.authorize(user))({httpMethod:'GET',path:'/units/aeroastro/'+audience});if(result.statusCode!==200)continue;
   assert.ok(result.body.includes('data-file-audience="'+audience+'"'));assert.ok(result.body.includes('Uploaded by'));assert.ok(result.body.includes('Uploaded (Eastern Time)'));
-  const canWrite=['writer','admin','oconaill'].includes(user)||user==='junior'&&audience==='limited';assert.equal(result.body.includes('id="unit-file-upload"'),canWrite);
+  const canWrite=['writer','admin','exampleadmin'].includes(user)||user==='junior'&&audience==='limited';assert.equal(result.body.includes('id="unit-file-upload"'),canWrite);
   if(audience==='full')assert.ok(result.body.includes('href="/units/aeroastro/wallet"'));
  }
 });

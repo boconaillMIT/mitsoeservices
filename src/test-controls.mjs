@@ -6,7 +6,7 @@ export function createTestControlsHandler(authorize=access.authorize){return asy
  const auth=await authorize(event,{scope:'any',audience:'limited'});
  if(auth.statusCode===401)return {statusCode:302,headers:{...access.noStore,Location:'/.netlify/functions/auth-login?returnTo=%2Ftesting%2Fsoe-fake'},body:''};
  if(!auth.user)return auth;
- if(auth.kerberos!=='oconaill'||policy.effectiveRole((auth.actualPolicy||auth.policy).data,'oconaill','school')!=='admin')return {statusCode:403,headers:access.noStore,body:'This private DAF test control is available to Brian only.'};
+ if(auth.kerberos!==(process.env.SOE_PILOT_OWNER||'')||policy.effectiveRole((auth.actualPolicy||auth.policy).data,(process.env.SOE_PILOT_OWNER||''),'school')!=='admin')return {statusCode:403,headers:access.noStore,body:'This private DAF test control is available to Brian only.'};
  if(event.httpMethod==='POST'){
   const h=Object.fromEntries(Object.entries(event.headers||{}).map(([k,v])=>[k.toLowerCase(),v]));
   if(!process.env.APP_ORIGIN||h.origin!==process.env.APP_ORIGIN||h['content-type']?.split(';')[0]!=='application/x-www-form-urlencoded')return {statusCode:403,headers:access.noStore,body:'Same-origin form required.'};

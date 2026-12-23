@@ -50,13 +50,13 @@ test('access: school readers view, school writers/admins decide; unit admins and
  assert.equal((await get(handler('school_writer'),{unit:'aeroastro'})).json.can_edit,true);
 });
 test('writes require a same-origin JSON request',async()=>{
- const h=handler('oconaill');
+ const h=handler('exampleadmin');
  assert.equal((await put(h,{unit:'aeroastro',record_id:'1',decision:'decline'},{origin:'https://evil.example','content-type':'application/json'})).statusCode,403);
  assert.equal((await put(h,{unit:'aeroastro',record_id:'1',decision:'decline'},{origin:ORIGIN,'content-type':'text/plain'})).statusCode,403);
  assert.equal((await put(h,{unit:'aeroastro',record_id:'1',decision:'decline'})).statusCode,200);
 });
 test('until the QuickBase tables are configured, pages load read-only and saves are refused',async()=>{
- const h=handler('oconaill',memoryStore(false));const r=await get(h,{unit:'aeroastro'});
+ const h=handler('exampleadmin',memoryStore(false));const r=await get(h,{unit:'aeroastro'});
  assert.equal(r.statusCode,200);assert.equal(r.json.storage_ready,false);assert.equal(r.json.can_edit,false);assert.equal(r.json.lines.length,2);
  assert.equal((await put(h,{unit:'aeroastro',record_id:'1',decision:'decline'})).statusCode,503);
 });
@@ -83,7 +83,7 @@ test('briefing and documents folder link save with version checks',async()=>{
  assert.equal((await put(h,{action:'notes',unit:'not-a-unit',section:'talking',text:'x'})).statusCode,404);
 });
 test('cycle roll-up lists every academic unit plus unmapped request groups; CSV export is safe',async()=>{
- const h=handler('oconaill');
+ const h=handler('exampleadmin');
  await put(h,{unit:'eecs',record_id:'3',decision:'support',support_pct:100,soe_pct:25,note:'=HYPERLINK("x")'});
  const r=await get(h,{});const eecs=r.json.units.find(u=>u.key==='eecs'),mystery=r.json.units.find(u=>u.label==='Mystery Lab');
  assert.deepEqual([eecs.supported,eecs.soe,eecs.provost],[400000,100000,300000]);assert.equal(mystery.has_wallet,false);assert.ok(r.json.units.some(u=>u.key==='nse'&&u.lines===0));assert.equal(r.json.totals.requested,760000);
@@ -125,7 +125,7 @@ function fakeQB(){
 test('QuickBase store: adds, edits with version + update_id checks, blocks duplicates, writes the change log',async()=>{
  const q=fakeQB(),store=createBudgetHqStore({transport:q.transport,config:q.cfg,now:()=>new Date('2026-11-18T12:00:00Z')});
  assert.equal(store.configured(),true);
- const a=await store.saveDecision('fy28','eecs','1234',{decision:'support',support_pct:50,soe_pct:40,note:'Ask Provost'},null,'oconaill','TA support');
+ const a=await store.saveDecision('fy28','eecs','1234',{decision:'support',support_pct:50,soe_pct:40,note:'Ask Provost'},null,'exampleadmin','TA support');
  assert.equal(a.decision.decision,'support');assert.equal(a.decision.support_pct,50);assert.ok(a.decision.version);
  const key=q.rows[q.tables.dec][0][q.fids[q.tables.dec].Key];assert.equal(key,'FY28|eecs|1234');
  assert.deepEqual(await store.saveDecision('fy28','eecs','1234',{decision:'decline',note:''},null,'x','TA'),{conflict:true},'creating an existing row is refused');
@@ -135,8 +135,8 @@ test('QuickBase store: adds, edits with version + update_id checks, blocks dupli
  const log=q.rows[q.tables.log];assert.equal(log.length,2);const lf=q.fids[q.tables.log];
  assert.equal(log[1][lf.Change],'Support 50% (SoE 40%) → Decline · note updated');assert.equal(log[1][lf['Changed By']],'school_writer');
  const u=await store.unit('fy28','eecs');assert.equal(u.decisions['1234'].decision,'decline');assert.equal(u.log.length,2);assert.equal(u.sections.talking.text,'');
- const s=await store.saveBriefing('fy28','eecs','talking','- One',null,'oconaill');assert.equal(s.section.text,'- One');
- const l=await store.saveLink('fy28','eecs','https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp',null,'oconaill');assert.match(l.link.url,/drive/);
+ const s=await store.saveBriefing('fy28','eecs','talking','- One',null,'exampleadmin');assert.equal(s.section.text,'- One');
+ const l=await store.saveLink('fy28','eecs','https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp',null,'exampleadmin');assert.match(l.link.url,/drive/);
  assert.deepEqual(Object.keys(await store.cycleDecisions('fy28')),['eecs']);
  await assert.rejects(()=>store.unit('fy28',"x'}OR{3.GT.'0"),/Invalid value/,'query injection is refused');
 });
@@ -146,7 +146,7 @@ test('QuickBase store reports a missing field by name',async()=>{
 });
 
 test('pages read cycle and unit from the original address, as Netlify passes it to rewritten functions',async()=>{
- const p=createBudgetHqPageHandler(authorize(state(),'oconaill'));
+ const p=createBudgetHqPageHandler(authorize(state(),'exampleadmin'));
  const unit=await p({httpMethod:'GET',path:'/soe-hq/budget/fy28/eecs',queryStringParameters:{}});assert.match(unit.body,/data-view="unit"/);assert.match(unit.body,/data-unit="eecs"/);
  assert.match((await p({httpMethod:'GET',path:'/soe-hq/budget/fy28',queryStringParameters:{}})).body,/data-view="cycle"/);
  assert.equal((await p({httpMethod:'GET',path:'/soe-hq/budget/2028',queryStringParameters:{}})).statusCode,404);
@@ -155,11 +155,11 @@ test('pages read cycle and unit from the original address, as Netlify passes it 
 
 test('QuickBase store: repeated edits to the same section and line succeed (JSON API reports seconds, XML API milliseconds)',async()=>{
  const q=fakeQB(),store=createBudgetHqStore({transport:q.transport,config:q.cfg});
- let s=await store.saveBriefing('fy28','eecs','talking','first',null,'oconaill');
- for(const text of ['second','','third with more points']){const n=await store.saveBriefing('fy28','eecs','talking',text,s.section.version,'oconaill');assert.ok(!n.conflict,'edit "'+text+'" refused');s=n;}
+ let s=await store.saveBriefing('fy28','eecs','talking','first',null,'exampleadmin');
+ for(const text of ['second','','third with more points']){const n=await store.saveBriefing('fy28','eecs','talking',text,s.section.version,'exampleadmin');assert.ok(!n.conflict,'edit "'+text+'" refused');s=n;}
  assert.equal((await store.unit('fy28','eecs')).sections.talking.text,'third with more points');
- let d=await store.saveDecision('fy28','eecs','7',{decision:'decline',note:''},null,'oconaill','x');
- d=await store.saveDecision('fy28','eecs','7',{decision:'support',support_pct:50,soe_pct:50,note:''},d.decision.version,'oconaill','x');assert.ok(!d.conflict);
+ let d=await store.saveDecision('fy28','eecs','7',{decision:'decline',note:''},null,'exampleadmin','x');
+ d=await store.saveDecision('fy28','eecs','7',{decision:'support',support_pct:50,soe_pct:50,note:''},d.decision.version,'exampleadmin','x');assert.ok(!d.conflict);
  let l=await store.saveLink('fy28','eecs','https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp',null,'o');l=await store.saveLink('fy28','eecs','',l.link.version,'o');assert.ok(!l.conflict);
  const stale=await store.saveBriefing('fy28','eecs','talking','stale',null,'x');assert.deepEqual(stale,{conflict:true});
 });

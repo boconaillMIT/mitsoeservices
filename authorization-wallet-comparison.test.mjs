@@ -18,17 +18,17 @@ test('personal summary distinguishes explicit budget, RCT and limited finance pe
 });
 test('school access is inherited, RCT remains separate, and recovery admins appear in RCT audience',()=>{
  const entries=summary.authorizationSummary(state(),'wide');assert(!entries.some(e=>e.scope==='rct'||e.scope.startsWith('budget:')));assert.equal(entries.find(e=>e.scope==='cee').source,'School-wide access');
- const audience=pageAudience(state(),'rct');assert(audience.some(p=>p.username==='oconaill'));assert(audience.some(p=>p.username==='reader'));assert(!audience.some(p=>p.username==='wide'));
+ const audience=pageAudience(state(),'rct');assert(audience.some(p=>p.username==='exampleadmin'));assert(audience.some(p=>p.username==='reader'));assert(!audience.some(p=>p.username==='wide'));
 });
 test('lookup exposes all authorizations only to school admins and filters unit managers',async()=>{
  const lookup=(who,username)=>createAdminHandler({authorize:auth(who)})(new Request('https://example.test/.netlify/functions/admin-access?username='+username));
- let response=await lookup('oconaill','reader@mit.edu');assert.equal(response.status,200);assert.equal((await response.json()).authorizations.length,3);
+ let response=await lookup('exampleadmin','reader@mit.edu');assert.equal(response.status,200);assert.equal((await response.json()).authorizations.length,3);
  response=await lookup('manager','reader');let data=await response.json();assert.equal(data.limitedToManagedAreas,true);assert.deepEqual(data.authorizations,[]);
  response=await lookup('manager','wide');data=await response.json();assert.deepEqual(data.authorizations.map(e=>e.scope),['cee']);assert.equal(data.authorizations[0].source,'School-wide access');
- assert.equal((await lookup('reader','wide')).status,403);assert.equal((await lookup('oconaill','bad%3Cscript%3E')).status,400);
+ assert.equal((await lookup('reader','wide')).status,403);assert.equal((await lookup('exampleadmin','bad%3Cscript%3E')).status,400);
 });
 test('personal authorizations page exposes only signed-in user permissions',async()=>{
- const handler=createDashboardHandler(auth('reader'));const page=await handler({httpMethod:'GET',path:'/my-authorizations',queryStringParameters:{username:'oconaill'}});assert.equal(page.statusCode,200);assert.match(page.body,/reader@mit.edu/);assert.match(page.body,/Budget viewer/);assert.doesNotMatch(page.body,/oconaill@mit.edu/);
+ const handler=createDashboardHandler(auth('reader'));const page=await handler({httpMethod:'GET',path:'/my-authorizations',queryStringParameters:{username:'exampleadmin'}});assert.equal(page.statusCode,200);assert.match(page.body,/reader@mit.edu/);assert.match(page.body,/Budget viewer/);assert.doesNotMatch(page.body,/exampleadmin@mit.edu/);
 });
 const payload=scope=>({schema:1,scope,statement:{id:'fake',unit:units.WALLETS[scope].source,status:'Verified',cycle:2028},rows:[{statement_id:'fake',unit:units.WALLETS[scope].source,cycle:2028,type:'GIB Carryforward',year:2027,admin:'DP',amount:100,account:'FAKE-PRIVATE',period:'202612'}]});
 test('wallet comparison requires school finance access before reading any wallets',async()=>{

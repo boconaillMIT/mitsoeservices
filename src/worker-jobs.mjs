@@ -23,7 +23,7 @@ export function approvedDefinition(report){
  const definition={runner:report.runner,sql,bindings,max_rows:limit};
  if(report.definition.output){
   if(report.validation!=='verified')throw Error('Nimbus source comparison must be verified before activation.');
-  checkNimbusPilot({owner:'oconaill',reportId:report.id,id:'00000000-0000-0000-0000-000000000000',definition:report.definition});definition.output=clone(report.definition.output);
+  checkNimbusPilot({owner:(process.env.SOE_PILOT_OWNER||''),reportId:report.id,id:'00000000-0000-0000-0000-000000000000',definition:report.definition});definition.output=clone(report.definition.output);
  }
  return definition;
 }

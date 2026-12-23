@@ -158,26 +158,26 @@ test('edited shared and reviewer comments retain previous text; stale clients ca
  const f=transportFixture(original),store=createRctStore({transport:f.transport,table:'exampletable'});
  const legacy={...Object.fromEntries(MONEY_FIXTURE.map(k=>[k,null])),decision:'',notes:'Updated shared note'};
  const updated=await store.save(row().id,legacy,'v1','reviewer');assert.equal(updated.row.review.reviewers[0].comments,'Original reviewer comment');assert.equal(updated.row.review.priority,2);assert.equal(updated.row.review.gradStudents,true);assert.equal(updated.row.review.notesHistory[0].text,'Original shared note');
- const changed=await store.save(row().id,{...original,reviewers:original.reviewers.map((v,i)=>i? v:{...v,comments:'New comment'}),notesHistory:[]},'v1','reviewer');assert(changed.row.review.notesHistory.some(n=>n.text==='Hammond: Original reviewer comment'));
+ const changed=await store.save(row().id,{...original,reviewers:original.reviewers.map((v,i)=>i? v:{...v,comments:'New comment'}),notesHistory:[]},'v1','reviewer');assert(changed.row.review.notesHistory.some(n=>n.text==='reviewerone: Original reviewer comment'));
 });
 const MONEY_FIXTURE=['award','provost','evpt','school','department','pi','vpr'];
 test('older invitation pages cannot remove reviewers they could not display',async()=>{
- const original={...emptyReview(),assignments:['hammond','email-example']};let f=transportFixture(original),store=createRctStore({transport:f.transport,table:'exampletable'});const old=await store.save(row().id,{...original,assignments:['hamsa']},'v1','example_editor');assert.deepEqual(old.row.review.assignments,['hamsa','email-example']);
- f=transportFixture(original);store=createRctStore({transport:f.transport,table:'exampletable'});const current=await store.save(row().id,{...original,assignments:['hamsa']},'v1','example_editor',{knownReviewerKeys:['hammond','hamsa','email-example']});assert.deepEqual(current.row.review.assignments,['hamsa']);
+ const original={...emptyReview(),assignments:['reviewerone','email-example']};let f=transportFixture(original),store=createRctStore({transport:f.transport,table:'exampletable'});const old=await store.save(row().id,{...original,assignments:['reviewertwo']},'v1','example_editor');assert.deepEqual(old.row.review.assignments,['reviewertwo','email-example']);
+ f=transportFixture(original);store=createRctStore({transport:f.transport,table:'exampletable'});const current=await store.save(row().id,{...original,assignments:['reviewertwo']},'v1','example_editor',{knownReviewerKeys:['reviewerone','reviewertwo','email-example']});assert.deepEqual(current.row.review.assignments,['reviewertwo']);
 });
 test('legacy clients preserve extra reviewer scores and attribution, and exports expand safely past column Z',async()=>{
  const original=emptyReview();original.reviewers.push({reviewerKey:'email-example',name:'Example Additional Reviewer',grade:'2',comments:'Retain the additional comment'});const validated=validateReview(original),f=transportFixture(validated),store=createRctStore({transport:f.transport,table:'exampletable'}),oldClient={...validated,reviewers:validated.reviewers.slice(0,6)};const saved=await store.save(row().id,oldClient,'v1','example_editor');assert.equal(saved.row.review.reviewers.length,7);assert.deepEqual(saved.row.review.reviewers[6],validated.reviewers[6]);assert.equal(saved.row.review.commentStamps.reviewers.length,7);
  const output=unzipSync(exportReviews(template(),[{...row(),review:saved.row.review}])),details=strFromU8(output['xl/worksheets/rct-review-details.xml']);assert.match(details,/Reviewer 7/);assert.match(details,/Example Additional Reviewer/);assert.match(details,/Retain the additional comment/);assert.match(details,/A1:AE2/);
 });
 test('legacy review saves preserve assignments set by an inviter',async()=>{
- const original={...emptyReview(),assignments:['hammond','hamsa']},f=transportFixture(original),store=createRctStore({transport:f.transport,table:'exampletable'});const {assignments,...oldClient}=original;const saved=await store.save(row().id,oldClient,'v1','reviewer');assert.deepEqual(saved.row.review.assignments,assignments);
+ const original={...emptyReview(),assignments:['reviewerone','reviewertwo']},f=transportFixture(original),store=createRctStore({transport:f.transport,table:'exampletable'});const {assignments,...oldClient}=original;const saved=await store.save(row().id,oldClient,'v1','reviewer');assert.deepEqual(saved.row.review.assignments,assignments);
 });
 test('clearing a reviewer name and score preserves comments and their earlier attribution',async()=>{
- const original=emptyReview();original.reviewers[0]={name:'Hammond',grade:'2',comments:'Retain this reviewer comment'};
+ const original=emptyReview();original.reviewers[0]={name:'reviewerone',grade:'2',comments:'Retain this reviewer comment'};
  const f=transportFixture(original),store=createRctStore({transport:f.transport,table:'exampletable'});
  const cleared={...original,reviewers:original.reviewers.map((v,i)=>i?v:{...v,name:'',grade:''})};
  const saved=await store.save(row().id,cleared,'v1','example_editor');
- assert.equal(saved.row.review.reviewers[0].name,'');assert.equal(saved.row.review.reviewers[0].grade,'');assert.equal(saved.row.review.reviewers[0].comments,'Retain this reviewer comment');assert(saved.row.review.notesHistory.some(n=>n.text==='Hammond: Retain this reviewer comment'));
+ assert.equal(saved.row.review.reviewers[0].name,'');assert.equal(saved.row.review.reviewers[0].grade,'');assert.equal(saved.row.review.reviewers[0].comments,'Retain this reviewer comment');assert(saved.row.review.notesHistory.some(n=>n.text==='reviewerone: Retain this reviewer comment'));
 });
 test('department ordering uses MIT course numbers and keeps joint proposals together',()=>{
  const names=['Nuclear Science & Engineering','Chemical Engineering','Mechanical Engineering','EECS','Aeronautics and Astronautics','Civil and Environmental Engineering','Materials Science and Engineering','Civil and Environmental Engineering and Architecture'];
@@ -236,7 +236,7 @@ test('comment stamps come from the signed-in editor and only change with their o
  const changed={...original,notes:'Revised note',commentStamps:{notes:{by:'spoofed',at:'2000-01-01'},reviewers:[null,null,null,null,null,null]}};const saved=(await store.save(row().id,changed,'v1','actual_editor')).row.review;
  assert.deepEqual(saved.commentStamps.notes,{by:'actual_editor',at:'2026-11-20T15:04:05.000Z'});assert.deepEqual(saved.commentStamps.reviewers[0],stamp);assert.equal(saved.notesHistory[0].by,'first_editor');assert.equal(saved.notesHistory[0].at,stamp.at);
  const money=(await store.save(row().id,{...original,school:10},'v1','other_editor')).row.review;assert.deepEqual(money.commentStamps.notes,stamp);assert.deepEqual(money.commentStamps.reviewers[0],stamp);
- const comments=(await store.save(row().id,{...original,reviewers:original.reviewers.map((v,i)=>i? v:{...v,comments:'Updated comment'})},'v1','actual_editor')).row.review;assert.equal(comments.commentStamps.reviewers[0].by,'actual_editor');assert(comments.notesHistory.some(n=>n.text==='Hammond: Original comment'&&n.by==='first_editor'));
+ const comments=(await store.save(row().id,{...original,reviewers:original.reviewers.map((v,i)=>i? v:{...v,comments:'Updated comment'})},'v1','actual_editor')).row.review;assert.equal(comments.commentStamps.reviewers[0].by,'actual_editor');assert(comments.notesHistory.some(n=>n.text==='reviewerone: Original comment'&&n.by==='first_editor'));
 });
 test('old notes stay unstamped until edited and stamps survive clients that omit metadata',async()=>{
  const legacy=emptyReview();delete legacy.commentStamps;legacy.notes='Existing legacy note';const f=transportFixture(legacy),store=createRctStore({transport:f.transport,table:'exampletable',now:()=>new Date('2026-11-20T15:00:00Z')});

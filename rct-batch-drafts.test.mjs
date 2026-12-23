@@ -4,7 +4,7 @@ const records=Array.from({length:11},(_,i)=>({id:'FY27-RCT2|example-'+i,source:{
 const options={reviewers:'Reviewer One <one@example.test>\nReviewer Two <two@example.test>\nReviewer Three <three@example.test>',deadline:'2026-11-23T17:00',template:defaultBatchTemplate('https://example.test')};
 test('one draft per proposal includes all reviewers, fixed CCs and the correct individual links',()=>{
  const messages=buildInvitationBatch(records,options,'https://example.test');assert.equal(messages.length,11);
- for(const [i,m]of messages.entries()){assert.equal(m.to.length,3);assert.deepEqual(m.cc,['soe-research@mit.edu','kimcs@mit.edu']);assert.match(m.body,/Dean Hammond would appreciate/);assert(m.body.includes('Fictional proposal '+i));assert(m.body.includes('?proposal=FY27-RCT2%7Cexample-'+i));assert(m.body.includes('/proposal?id=FY27-RCT2%7Cexample-'+i));assert(!m.body.includes('{{'));assert.match(m.body,/website-specific access/);}
+ for(const [i,m]of messages.entries()){assert.equal(m.to.length,3);assert.deepEqual(m.cc,['soe-research@mit.edu','kimcs@mit.edu']);assert.match(m.body,/Dean reviewerone would appreciate/);assert(m.body.includes('Fictional proposal '+i));assert(m.body.includes('?proposal=FY27-RCT2%7Cexample-'+i));assert(m.body.includes('/proposal?id=FY27-RCT2%7Cexample-'+i));assert(!m.body.includes('{{'));assert.match(m.body,/website-specific access/);}
  assert.match(buildInvitationBatch(records,{...options,dean:true},'https://example.test')[0].body,/We would appreciate/);
 });
 test('batch recipients are deduplicated and unsafe addresses or message headers cannot be injected',()=>{

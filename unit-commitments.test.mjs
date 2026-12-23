@@ -47,7 +47,7 @@ test('school-wide payment requests remain below the source query-size limit',asy
  const result=await loadCommitments(run,'all');assert.equal(result.commitments.length,159);assert.equal(requests,4);
 });
 test('SoE admins can review unassigned records; SOE Fake is genuinely empty with no real-data fallback',async()=>{
- const q=query([commitment('CEE/IMES')],[]),r=await createUnitCommitmentsHandler({authorize:authorize('oconaill'),query:q.run})(event('all'));assert.equal(r.statusCode,200);assert.equal(JSON.parse(r.body).unassigned_commitments,1);
+ const q=query([commitment('CEE/IMES')],[]),r=await createUnitCommitmentsHandler({authorize:authorize('exampleadmin'),query:q.run})(event('all'));assert.equal(r.statusCode,200);assert.equal(JSON.parse(r.body).unassigned_commitments,1);
  let called=0;const fake=await createUnitCommitmentsHandler({authorize:authorize('fakedaf','soe-fake'),query:async()=>{called++;throw Error('No source for fake.');}})(event('soe-fake'));assert.equal(fake.statusCode,200);assert.equal(JSON.parse(fake.body).commitments.length,0);assert.equal(called,0);
 });
 test('every unit full page links to its own view; limited pages omit it and both visibility audiences enforce direct routes',async()=>{
@@ -55,6 +55,6 @@ test('every unit full page links to its own view; limited pages omit it and both
   assert(!unitLanding(unit,'full',false,'',false,false,{features:{commitments:false}},false).includes('commitments &amp; payments'));
  }
  for(const [path,params]of [['/units/aeroastro/commitments',{}],['/other-units/ctl/commitments',{}],['/soe-hq/commitments',{}],['/.netlify/functions/unit-commitments',{unit:'aeroastro'}],['/.netlify/functions/unit-commitments-page',{unit:'aeroastro'}]]){assert.equal(flags.featureFor({path,queryStringParameters:params}),'commitments');const denied=await authorize('daf','aeroastro','admin',{commitments:{school:true,units:false}})({path,queryStringParameters:params},{scope:'aeroastro'});assert.equal(denied.statusCode,403);}
- const hidden=await createUnitCommitmentsPageHandler(authorize('oconaill','school','admin',{commitments:{school:false,units:false}}))({httpMethod:'GET',path:'/units/aeroastro/commitments'});assert.equal(hidden.statusCode,403);
+ const hidden=await createUnitCommitmentsPageHandler(authorize('exampleadmin','school','admin',{commitments:{school:false,units:false}}))({httpMethod:'GET',path:'/units/aeroastro/commitments'});assert.equal(hidden.statusCode,403);
  const shown=await createUnitCommitmentsPageHandler(authorize('daf'))({httpMethod:'GET',path:'/units/aeroastro/commitments'});assert.equal(shown.statusCode,200);assert.match(shown.body,/data-commitment-unit="aeroastro"/);assert.equal((await createUnitCommitmentsPageHandler(authorize(null))({httpMethod:'GET',path:'/units/aeroastro/commitments'})).statusCode,302);
 });

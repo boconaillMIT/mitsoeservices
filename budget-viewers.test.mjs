@@ -19,9 +19,9 @@ function handler(data=state(),username='viewer'){
 test('budget viewer scopes are read-only, separately assigned and managed only by school admins',async()=>{
  const p=state();assert.deepEqual(Object.keys(policy.roleLabels('budget:cee')),['read']);for(const role of ['write','admin','limited_read'])assert.throws(()=>policy.validatePolicy({...p,grants:[...p.grants,{username:'new_user',scope:'budget:eecs',role}]}));
  for(const scope of ['school','cee','meche','rct'])assert.equal(policy.effectiveRole(p,'viewer',scope),null);
- assert(!policy.managedScopes(p,'unit_admin').includes('budget:cee'));assert(policy.managedScopes(p,'oconaill').includes('budget:cee'));
+ assert(!policy.managedScopes(p,'unit_admin').includes('budget:cee'));assert(policy.managedScopes(p,'exampleadmin').includes('budget:cee'));
  const reader=createAdminHandler({authorize:auth(p,'viewer')});assert.equal((await reader(new Request(ORIGIN+'/.netlify/functions/admin-access'))).status,403);
- const admin=createAdminHandler({authorize:auth(p,'oconaill')}),result=await (await admin(new Request(ORIGIN+'/.netlify/functions/admin-access'))).json();assert.equal(result.roleLabels['budget:cee'].read,'Budget viewer (read-only, selected department)');
+ const admin=createAdminHandler({authorize:auth(p,'exampleadmin')}),result=await (await admin(new Request(ORIGIN+'/.netlify/functions/admin-access'))).json();assert.equal(result.roleLabels['budget:cee'].read,'Budget viewer (read-only, selected department)');
 });
 test('scoped directory contains only assigned names and never loads school-wide financial data',async()=>{
  const h=handler(),r=await h.run(event()),d=JSON.parse(r.body);assert.equal(r.statusCode,200);assert.equal(d.restricted,true);assert.deepEqual(d.units.map(u=>u.key),['cee','meche']);assert.equal(d.can_edit,false);assert(!Object.hasOwn(d,'totals'));assert.equal(h.calls.asks,0);assert.equal(h.calls.cycle,0);assert.doesNotMatch(r.body,/EECS|PRIVATE OTHER/);
@@ -60,8 +60,8 @@ test('unrelated administrator permissions cannot turn a department budget viewer
 });
 test('school admins can add and remove independent budget-only grants with audit and concurrency checks',async()=>{
  let data=policy.initialPolicy(),etag='one';const store={getWithMetadata:async()=>({data:structuredClone(data),etag}),setJSON:async(key,next,options)=>{if(options.onlyIfMatch!==etag)return {modified:false};data=structuredClone(next);etag+='x';return {modified:true};}};
- let r=await policy.changePolicy('oconaill','add','viewer',etag,store,{scope:'budget:cee',role:'read'});assert.equal(r.status,200);r=await policy.changePolicy('oconaill','add','viewer',etag,store,{scope:'budget:meche',role:'read'});assert.equal(r.status,200);assert.equal(data.grants.filter(g=>g.username==='viewer').length,2);
- assert.equal((await policy.changePolicy('unit_admin','add','viewer',etag,store,{scope:'budget:eecs',role:'read'})).status,403);assert.equal((await policy.changePolicy('oconaill','add','viewer',etag,store,{scope:'budget:cee',role:'write'})).status,400);
- assert.equal((await policy.changePolicy('oconaill','remove','viewer','old',store,{scope:'budget:cee',role:'read'})).status,409);
- assert.equal((await policy.changePolicy('oconaill','remove','viewer',etag,store,{scope:'budget:cee',role:'read'})).status,200);assert.equal(data.grants.filter(g=>g.username==='viewer').length,1);assert.equal(data.audit.at(-1).scope,'budget:cee');
+ let r=await policy.changePolicy('exampleadmin','add','viewer',etag,store,{scope:'budget:cee',role:'read'});assert.equal(r.status,200);r=await policy.changePolicy('exampleadmin','add','viewer',etag,store,{scope:'budget:meche',role:'read'});assert.equal(r.status,200);assert.equal(data.grants.filter(g=>g.username==='viewer').length,2);
+ assert.equal((await policy.changePolicy('unit_admin','add','viewer',etag,store,{scope:'budget:eecs',role:'read'})).status,403);assert.equal((await policy.changePolicy('exampleadmin','add','viewer',etag,store,{scope:'budget:cee',role:'write'})).status,400);
+ assert.equal((await policy.changePolicy('exampleadmin','remove','viewer','old',store,{scope:'budget:cee',role:'read'})).status,409);
+ assert.equal((await policy.changePolicy('exampleadmin','remove','viewer',etag,store,{scope:'budget:cee',role:'read'})).status,200);assert.equal(data.grants.filter(g=>g.username==='viewer').length,1);assert.equal(data.audit.at(-1).scope,'budget:cee');
 });

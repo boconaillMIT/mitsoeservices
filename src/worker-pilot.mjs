@@ -3,7 +3,7 @@ import access from './access.cjs';
 import {createJobDispatcher,readTabularResult} from './worker-jobs.mjs';
 import policy from './policy.cjs';
 import {normalizeReport} from './published-report.mjs';
-export const PILOT_OWNER='oconaill';
+export const PILOT_OWNER=(process.env.SOE_PILOT_OWNER||'');
 const hash=value=>createHash('sha256').update(value).digest('hex');
 export async function pilotStore(){const {getStore}=await import('@netlify/blobs');return getStore({name:'mitsoeservices-worker-pilot-'+policy.deploymentName(),consistency:'strong'});}
 export function createWorkerPilotHandler({authorize=access.authorize,store=pilotStore,loadPolicy=policy.loadPolicy,now=()=>new Date(),dispatch=createJobDispatcher(),readTabular=readTabularResult,random=()=>randomBytes(32).toString('base64url')}={}){return async event=>{

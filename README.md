@@ -2,7 +2,7 @@
 
 This is the Netlify-specific project. The Python service in ../sync_app is the earlier MIT-server implementation and is not deployed here.
 
-The Netlify project belongs to team boconaillmit (displayed as MIT AeroAstro), site ID d5648481-35ee-4894-913c-348262857b35.
+The Netlify project belongs to team bexampleadminmit (displayed as MIT AeroAstro), site ID d5648481-35ee-4894-913c-348262857b35.
 The public landing page contains no warehouse credentials, tokens, or financial records.
 
 ## Deploy
@@ -83,7 +83,7 @@ shell as a workaround without the user's explicit access-model choice.
 ## Administrator access management
 
 Added October 17, 2026: /admin is available only to the verified Kerberos accounts
-oconaill and juliekuk. Initial permitted users are oconaill, juliekuk, hammond,
+exampleadmin and exampleadmin2. Initial permitted users are exampleadmin, exampleadmin2, reviewerone,
 kimcs, and afahim. The administrator API supports adding/removing ordinary users,
 version checks to prevent overwritten edits, and a bounded change audit.
 The two designated administrators cannot be removed through the UI.
@@ -97,3 +97,6 @@ credentials are stored in Blobs. The local Windows worker is outside this policy
 Twenty-five automated tests pass. Administrator UI, actual hosted policy storage,
 and MIT sign-in still require live verification with the approved MIT registration.
 See MIT-SSO-REGISTRATION-REQUEST.txt for a ready-to-forward request (not sent).
+
+
+See [PUBLIC-SOURCE-CONFIGURATION.md](PUBLIC-SOURCE-CONFIGURATION.md) before building or deploying this source.

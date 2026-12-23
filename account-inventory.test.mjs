@@ -27,13 +27,13 @@ const review=(state,selected=['9900001'])=>({action:'review',draftVersion:state.
 test('only pilot unit administrators can view or save inventory; denials do not read storage',async()=>{
  const f=setup();
  for(const username of [null,'other','writer','reader','limited']){const before=f.reads();assert.equal((await f.handler(username)(get())).statusCode,username?403:401);assert.equal((await f.handler(username)(post(upload()))).statusCode,username?403:401);assert.equal(f.reads(),before);}
- for(const unit of ['be','school','../aeroastro'])assert.equal((await f.handler('oconaill')(get(unit))).statusCode,404);
+ for(const unit of ['be','school','../aeroastro'])assert.equal((await f.handler('exampleadmin')(get(unit))).statusCode,404);
  assert.equal((await f.handler('daf')(get('soe-fake'))).statusCode,403);assert.equal((await f.handler('fake')(get('soe-fake'))).statusCode,200);
 });
 test('draft is encrypted and private even from other unit or school administrators',async()=>{
  const f=setup(),state=decode(await f.handler('daf')(post(upload())));assert.equal(state.draft.accounts.length,2);assert.equal(state.reviewed,null);assert.equal(state.draft.owner,'daf');
  assert.match(state.draft.provenance,/not independently verified/);
- for(const user of ['colleague','juliekuk'])assert.equal(decode(await f.handler(user)(get('aeroastro',{owner:'daf'}))).draft,null);
+ for(const user of ['colleague','exampleadmin2'])assert.equal(decode(await f.handler(user)(get('aeroastro',{owner:'daf'}))).draft,null);
  for(const entry of f.entries.values())assert.ok(!JSON.stringify(entry.data).includes('9900001'));
 });
 test('review saves only explicitly selected draft rows; no financial publishing or permission store is touched',async()=>{
@@ -65,14 +65,14 @@ test('removing administrator permission immediately blocks existing inventory op
 });
 test('server rejects identity spoofing, financial columns, conflicting rows and cross-origin posts',async()=>{
  const f=setup();
- for(const body of [{...upload(),owner:'juliekuk'},upload([{...rows[0],balance:100}]),upload([{...rows[0],account:'1'}]),upload([rows[0],{...rows[0],fundCenter:'conflict'}]),{...upload(),ownCredentials:false}])assert.equal((await f.handler('daf')(post(body))).statusCode,400);
+ for(const body of [{...upload(),owner:'exampleadmin2'},upload([{...rows[0],balance:100}]),upload([{...rows[0],account:'1'}]),upload([rows[0],{...rows[0],fundCenter:'conflict'}]),{...upload(),ownCredentials:false}])assert.equal((await f.handler('daf')(post(body))).statusCode,400);
  const forged=post(upload());forged.headers.origin='https://evil.example';assert.equal((await f.handler('daf')(forged)).statusCode,403);
  assert.equal((await f.handler('daf')({...post(upload()),body:'x'.repeat(4500001)})).statusCode,413);
  assert.equal(f.entries.size,0);
 });
 test('inventory link appears only for administrators of the matching pilot unit, never limited pages',async()=>{
  const f=setup();
- for(const [user,unit,show]of [['daf','aeroastro',true],['fake','soe-fake',true],['writer','aeroastro',false],['reader','aeroastro',false],['oconaill','aeroastro',true]]){
+ for(const [user,unit,show]of [['daf','aeroastro',true],['fake','soe-fake',true],['writer','aeroastro',false],['reader','aeroastro',false],['exampleadmin','aeroastro',true]]){
   const result=await createUnitHandler(f.authorize(user))({httpMethod:'GET',path:'/units/'+unit+'/full'});assert.equal(result.statusCode,200);assert.equal(result.body.includes('/'+unit+'/account-list'),show);
   const page=await createInventoryPageHandler(f.authorize(user))({httpMethod:'GET',path:'/units/'+unit+'/account-list'});assert.equal(page.statusCode,show?200:403);
   const limited=await createUnitHandler(f.authorize(user))({httpMethod:'GET',path:'/units/'+unit+'/limited'});assert.ok(!limited.body.includes('/account-list'));
@@ -88,16 +88,16 @@ test('CSV parser handles quotes and centers while stripping all financial column
 });
 
 test('worker inventory accepts only the owner and verifies encrypted six-column output',async()=>{
- const key=randomBytes(32),columns=['Cost Object','Cost Object Name','Fund Center','Profit Center','Control','Closed'],values=[['9900001','Fictional','Center','Parent','DP','N']],payload={columns,rows:values},id='chunk:oconaill:test-job:0',hash=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
- const manifest={owner:'oconaill',job:'test-job',reportId:'account-inventory',columns,rows:1,published_at:'2026-10-27T16:00:00Z',chunks:[{id,hash,rows:1}]};
- const objects=new Map([['latest-report:oconaill:account-inventory',manifest],[id,seal(payload,key,id)]]),s={async get(k){return objects.get(k)||null;},async getWithMetadata(){return null;}};
+ const key=randomBytes(32),columns=['Cost Object','Cost Object Name','Fund Center','Profit Center','Control','Closed'],values=[['9900001','Fictional','Center','Parent','DP','N']],payload={columns,rows:values},id='chunk:exampleadmin:test-job:0',hash=createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+ const manifest={owner:'exampleadmin',job:'test-job',reportId:'account-inventory',columns,rows:1,published_at:'2026-10-27T16:00:00Z',chunks:[{id,hash,rows:1}]};
+ const objects=new Map([['latest-report:exampleadmin:account-inventory',manifest],[id,seal(payload,key,id)]]),s={async get(k){return objects.get(k)||null;},async getWithMetadata(){return null;}};
  const options={store:async()=>s,key:()=>key};
- await assert.rejects(inventoryWorker('read','juliekuk','soe-fake',options));await assert.rejects(inventoryWorker('read','oconaill','be',options));
- const result=await inventoryWorker('read','oconaill','soe-fake',options);assert.equal(result.accounts[0].fundCenter,'Center');assert.equal(result.accounts[0].account,'9900001');
- manifest.columns=['Balance'];await assert.rejects(inventoryWorker('read','oconaill','soe-fake',options));
+ await assert.rejects(inventoryWorker('read','exampleadmin2','soe-fake',options));await assert.rejects(inventoryWorker('read','exampleadmin','be',options));
+ const result=await inventoryWorker('read','exampleadmin','soe-fake',options);assert.equal(result.accounts[0].fundCenter,'Center');assert.equal(result.accounts[0].account,'9900001');
+ manifest.columns=['Balance'];await assert.rejects(inventoryWorker('read','exampleadmin','soe-fake',options));
 });
 
 test('using a worker extract creates only the requesting login private draft with verified provenance',async()=>{
- const f=setup();const handler=createInventoryHandler({authorize:f.authorize('oconaill'),store:async()=>f.s,key:()=>f.key,worker:async(action,owner,unit)=>{assert.equal(action,'read');assert.equal(owner,'oconaill');assert.equal(unit,'soe-fake');return {accounts:rows,sha256:'b'.repeat(64),published_at:'2026-10-27T16:00:00Z'};}});
- const result=await handler(post({action:'use-worker'},'soe-fake'));assert.equal(result.statusCode,201);const value=decode(result);assert.equal(value.draft.owner,'oconaill');assert.match(value.draft.provenance,/owner-bound worker/);assert.equal(value.reviewed,null);assert.ok([...f.entries.keys()].every(k=>k==='draft:soe-fake:oconaill'));
+ const f=setup();const handler=createInventoryHandler({authorize:f.authorize('exampleadmin'),store:async()=>f.s,key:()=>f.key,worker:async(action,owner,unit)=>{assert.equal(action,'read');assert.equal(owner,'exampleadmin');assert.equal(unit,'soe-fake');return {accounts:rows,sha256:'b'.repeat(64),published_at:'2026-10-27T16:00:00Z'};}});
+ const result=await handler(post({action:'use-worker'},'soe-fake'));assert.equal(result.statusCode,201);const value=decode(result);assert.equal(value.draft.owner,'exampleadmin');assert.match(value.draft.provenance,/owner-bound worker/);assert.equal(value.reviewed,null);assert.ok([...f.entries.keys()].every(k=>k==='draft:soe-fake:exampleadmin'));
 });

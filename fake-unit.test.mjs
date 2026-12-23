@@ -14,7 +14,7 @@ import {createAdminHandler} from './src/admin-api.mjs';
 import {createDashboardHandler} from './src/dashboard.mjs';
 import {wallet,accounts,transactions} from './src/fake-unit.mjs';
 const cookie=view.COOKIE+'=1',data=policy.initialPolicy();
-function auth(login='oconaill',grants=data){return (event,options)=>access.authorize(event,{...options,loadFeatures:async()=>({data:{features:{}}}),reader:async()=>({kerberos:login}),load:async()=>({data:grants,etag:'test'})});}
+function auth(login='exampleadmin',grants=data){return (event,options)=>access.authorize(event,{...options,loadFeatures:async()=>({data:{features:{}}}),reader:async()=>({kerberos:login}),load:async()=>({data:grants,etag:'test'})});}
 const event=(path,params={})=>({httpMethod:'GET',path,headers:{cookie},queryStringParameters:params});
 test('DAF test view reduces Brian to SOE Fake and denies every real unit and school scope',async()=>{
  const authorize=auth(),before=JSON.stringify(data);
@@ -26,8 +26,8 @@ test('DAF test view reduces Brian to SOE Fake and denies every real unit and sch
  const home=await createDashboardHandler(authorize)(event('/'));assert.equal(home.statusCode,200);assert.match(home.body,/Your units/);
 });
 test('a forged test flag never grants access and revoked school admin cannot use test view',async()=>{
- for(const login of ['juliekuk','unassigned','unitperson'])assert.equal((await auth(login)(event('/'),{scope:'soe-fake'})).statusCode,403);
- const revoked={...data,grants:[]};assert.equal((await auth('oconaill',revoked)(event('/'),{scope:'soe-fake'})).statusCode,403);
+ for(const login of ['exampleadmin2','unassigned','unitperson'])assert.equal((await auth(login)(event('/'),{scope:'soe-fake'})).statusCode,403);
+ const revoked={...data,grants:[]};assert.equal((await auth('exampleadmin',revoked)(event('/'),{scope:'soe-fake'})).statusCode,403);
 });
 test('fictional wallet follows the same unlocked page and data rules as real academic units',async()=>{
  assert.equal(validPayload(wallet(),'soe-fake'),true);assert.equal(validPayload(wallet(),'be'),false);
@@ -67,7 +67,7 @@ test('test controls require Brian and same-origin POST; GET never changes the vi
   const post={...event('/testing/soe-fake'),httpMethod:'POST',body:'action=enter',headers:{origin:process.env.APP_ORIGIN,'content-type':'application/x-www-form-urlencoded'}};
   const entered=await controls(post);assert.equal(entered.statusCode,303);assert.match(entered.headers['Set-Cookie'],/Secure; HttpOnly; SameSite=Strict; Max-Age=3600/);
   assert.equal((await controls({...post,headers:{...post.headers,origin:'https://evil.example'}})).statusCode,403);
-  assert.equal((await createTestControlsHandler(auth('juliekuk'))({...post,headers:{...post.headers}})).statusCode,403);
+  assert.equal((await createTestControlsHandler(auth('exampleadmin2'))({...post,headers:{...post.headers}})).statusCode,403);
   const exited=await controls({...post,body:'action=exit',headers:{...post.headers,cookie}});assert.match(exited.headers['Set-Cookie'],/Max-Age=0/);
  }finally{if(saved===undefined)delete process.env.APP_ORIGIN;else process.env.APP_ORIGIN=saved;}
 });

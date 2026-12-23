@@ -21,7 +21,7 @@ The deployment session key is Windows-user encrypted in the ignored .secrets fol
 it is only supplied to Netlify Functions and is separate from Warehouse credentials.
 No Pete or Roni account has been created or granted access by this work.
 
-The new policy starts with only `oconaill` and `juliekuk`, both school-wide
+The new policy starts with only `exampleadmin` and `exampleadmin2`, both school-wide
 administrators. Its migration explicitly resets the legacy five-person allowlist
 to those two administrators. Existing audit entries are retained.
 
@@ -88,3 +88,6 @@ tier checks run before any wallet storage read.
 Limited content publishing and financial editing tools are not yet implemented.
 Write roles authorize editing only where a feature implements a server-side write
 check; they do not add new editing functionality by themselves.
+
+
+Identity examples in this public source are fictional. Production configuration is supplied privately.

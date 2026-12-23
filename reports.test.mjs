@@ -21,7 +21,7 @@ test('hosted report retains MIT sign-in and access checks', async () => {
 });
 
 test('local window rejects wrong origins, sources, nonces, and requests before consent', async () => {
-  const source = await readFile('../sync_app/static/hosted_bridge.js','utf8');
+  const source = await readFile('tests/fixtures/hosted_bridge.js','utf8');
   let listener; const sent=[]; const requests=[]; const buttons={};
   for (const id of ['#bridge-status','#connect','#disconnect']) buttons[id]={disabled:true,addEventListener(type,fn){this.click=fn;}};
   const opener={postMessage(data,origin){sent.push({data,origin});}};

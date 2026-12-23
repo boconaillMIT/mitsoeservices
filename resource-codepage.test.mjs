@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+const externalCodepage=process.env.SOE_RESOURCE_CODEPAGE_FILE;
 import vm from 'node:vm';
 
-const engineSource=await readFile(new URL('../sync_app/static/resource-data.js',import.meta.url),'utf8');
+const engineSource=await readFile(new URL('./tests/fixtures/resource-data.js',import.meta.url),'utf8');
 const sandbox={console,fetch,URL,Date,Map,Set,Error,Number,BigInt};
 vm.runInNewContext(engineSource,sandbox);
 const api=sandbox.SoeResourceData;
@@ -88,8 +90,8 @@ test('pagination and safe exports retain all matching records',()=>{
  const csv=api.csv([{...rows[0],name:'=danger',amount:-10}]);assert.match(csv,/'=danger/);assert.match(csv,/"-10"/);assert.match(csv,/0123456/);
  for(const input of [{unit:"1'}OR{3.GT.'0"},{type:'bad'},{year:2028},{group:'bad'}])assert.throws(()=>api.parseFilters(input));
 });
-test('published shell contains code only and no localhost or service credentials',async()=>{
- const html=await readFile(new URL('../carryover-fy28/academic-resources.html',import.meta.url),'utf8');
+test('optional external Quickbase shell contains no service credentials', {skip:!externalCodepage||!existsSync(externalCodepage)},async()=>{
+ const html=await readFile(externalCodepage,'utf8');
  assert.doesNotMatch(html,/127\.0\.0\.1|localhost|QB-USER-TOKEN|fetch\(`\/resources\/data/);
  assert.match(html,/auth\/temporary\//);assert.match(html,/QB-TEMP-TOKEN/);assert.match(html,/Your Quickbase permissions apply/);
  assert.match(html,/p\.set\('a','dbpage'\)/);assert.match(html,/p\.set\('pageID',"2"\)/);

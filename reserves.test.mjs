@@ -58,7 +58,7 @@ test('reserves endpoint: administrators only, nothing loaded otherwise; respects
  const ok=await createReservesHandler({authorize:async()=>({user:{},features:{}}),load})({httpMethod:'GET',queryStringParameters:{refresh:'1'}});assert.equal(ok.statusCode,200);assert.equal(loaded,true);
 });
 test('connector exposes reserves read-only and filters by unit',async()=>{
- const h=createMcpHandler({auth:async()=>({kerberos:'oconaill'}),reserves:async()=>({units:[{scope:'eecs',label:'EECS',name:'Electrical Engineering & Computer Science'},{scope:'cee',label:'CEE',name:'Civil & Environmental Engineering'}]}),log:()=>{}});
+ const h=createMcpHandler({auth:async()=>({kerberos:'exampleadmin'}),reserves:async()=>({units:[{scope:'eecs',label:'EECS',name:'Electrical Engineering & Computer Science'},{scope:'cee',label:'CEE',name:'Civil & Environmental Engineering'}]}),log:()=>{}});
  const r=await (await h(new Request('https://x/mcp',{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'unit_reserves',arguments:{unit:'eecs'}}})}))).json();
  assert.deepEqual(r.result.structuredContent.units.map(u=>u.scope),['eecs']);
 });

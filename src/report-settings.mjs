@@ -51,7 +51,7 @@ export function createSettingsHandler({authorize=access.authorize,store=settings
   }
   let connected={devices:[],activity:[],available:true};try{connected={...await devices(auth.kerberos),available:true};}catch{connected.available=false;}
   const compatible=connected.devices.some(d=>d.compatible&&!d.revoked&&Date.parse(d.expires_at)>now());
-  return reply(200,{scope:'school',owner:auth.kerberos,reports:reports.map(({id,name,description,duration,minimumRole,savedUrl,runner})=>({id,name,description,duration,minimumRole,savedUrl,runner,availableToWorker:connected.devices.some(d=>d.compatible&&!d.revoked&&Date.parse(d.expires_at)>now()&&d.capabilities.includes(runner))})),preferences:prefs,version:previous?.etag||null,updated_at:previous?.data.updated_at||null,schedulingActive:compatible,workerUpgradeRequired:!compatible,canConnectPilot:auth.kerberos==='oconaill'&&auth.admin,...connected});
+  return reply(200,{scope:'school',owner:auth.kerberos,reports:reports.map(({id,name,description,duration,minimumRole,savedUrl,runner})=>({id,name,description,duration,minimumRole,savedUrl,runner,availableToWorker:connected.devices.some(d=>d.compatible&&!d.revoked&&Date.parse(d.expires_at)>now()&&d.capabilities.includes(runner))})),preferences:prefs,version:previous?.etag||null,updated_at:previous?.data.updated_at||null,schedulingActive:compatible,workerUpgradeRequired:!compatible,canConnectPilot:auth.kerberos===(process.env.SOE_PILOT_OWNER||'')&&auth.admin,...connected});
  }catch{return reply(503,{error:'Settings could not be verified or saved. No preferences were changed.'});}
 };}
 export const handler=createSettingsHandler();

@@ -12,11 +12,11 @@ test('unauthenticated and misconfigured sessions cannot access services', async(
   assert.equal((await access.authorize({}, {loadFeatures:async()=>({data:{features:{}}}),reader:async()=>{throw Error('config');}})).statusCode,503);
 });
 test('only configured verified Kerberos principals are authorized',async()=>{
-  const load=async()=>({data:{grants:[{username:'oconaill',scope:'school',role:'admin'},{username:'colleague',scope:'school',role:'read'}]},etag:'test'});
-  assert.ok((await access.authorize({}, {load,loadFeatures:async()=>({data:{features:{}}}),reader:async()=>({kerberos:'oconaill'})})).user);
+  const load=async()=>({data:{grants:[{username:'exampleadmin',scope:'school',role:'admin'},{username:'colleague',scope:'school',role:'read'}]},etag:'test'});
+  assert.ok((await access.authorize({}, {load,loadFeatures:async()=>({data:{features:{}}}),reader:async()=>({kerberos:'exampleadmin'})})).user);
   assert.equal((await access.authorize({}, {load,loadFeatures:async()=>({data:{features:{}}}),reader:async()=>({kerberos:'other'})})).statusCode,403);
-  assert.equal((await access.authorize({}, {load:async()=>({data:{grants:[]},etag:'test'}),loadFeatures:async()=>({data:{features:{}}}),reader:async()=>({kerberos:'oconaill'})})).statusCode,403);
-  assert.equal((await access.authorize({}, {load,loadFeatures:async()=>({data:{features:{}}}),reader:async()=>({email:'oconaill@mit.edu'})})).statusCode,403);
+  assert.equal((await access.authorize({}, {load:async()=>({data:{grants:[]},etag:'test'}),loadFeatures:async()=>({data:{features:{}}}),reader:async()=>({kerberos:'exampleadmin'})})).statusCode,403);
+  assert.equal((await access.authorize({}, {load,loadFeatures:async()=>({data:{features:{}}}),reader:async()=>({email:'exampleadmin@mit.edu'})})).statusCode,403);
 });
 test('public files contain no dashboard and dashboard fails closed without configuration',async()=>{
   const html=await readFile(new URL('./public/index.html',import.meta.url),'utf8');
@@ -37,7 +37,7 @@ test('real encrypted sessions gate dashboard content for allowed users',async()=
   const previous={...process.env};
   const oldLoad=policy.loadPolicy,oldFlags=featureFlags.loadFlags;featureFlags.loadFlags=async()=>({data:featureFlags.defaults()});
   policy.loadPolicy=async()=>({data:policy.initialPolicy(),etag:'test'});
-  Object.assign(process.env,{APP_ORIGIN:'https://example.test',OKTA_ISSUER:'https://issuer.test/oauth2/default',OKTA_CLIENT_ID:'test-client',SESSION_SECRET:'s'.repeat(64),MIT_ALLOWED_USERS:'oconaill'});
+  Object.assign(process.env,{APP_ORIGIN:'https://example.test',OKTA_ISSUER:'https://issuer.test/oauth2/default',OKTA_CLIENT_ID:'test-client',SESSION_SECRET:'s'.repeat(64),MIT_ALLOWED_USERS:'exampleadmin'});
   try {
     const anonymous=await dashboard({httpMethod:'GET',headers:{}});
     assert.equal(anonymous.statusCode,200);
@@ -45,7 +45,7 @@ test('real encrypted sessions gate dashboard content for allowed users',async()=
     assert.ok(!anonymous.body.includes('Test connectivity'));
     const {EncryptJWT}=await import('jose');
     const {createHash}=await import('node:crypto');
-    const token=await new EncryptJWT({user:{sub:'test-subject',kerberos:'oconaill'}})
+    const token=await new EncryptJWT({user:{sub:'test-subject',kerberos:'exampleadmin'}})
       .setProtectedHeader({alg:'dir',enc:'A256GCM'}).setIssuer('https://example.test')
       .setAudience('mit-sso:session').setIssuedAt().setExpirationTime('5m')
       .encrypt(createHash('sha256').update(process.env.SESSION_SECRET).digest());

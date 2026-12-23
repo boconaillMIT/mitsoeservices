@@ -5,8 +5,8 @@ export const NIMBUS_COLUMNS=['TRANSACTION_KEY','FISCAL_YEAR','FISCAL_PERIOD','SU
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 export function checkNimbusPilot(job){
  const output=job.definition?.output;
- if(job.owner!=='oconaill'||job.reportId!=='nimbus'||output?.kind!=='nimbus-snapshot-v1'||output.scope!=='school'||output.visibility!=='owner-pilot'||!Object.keys(output).every(k=>['kind','scope','visibility'].includes(k))||!/^[a-f0-9-]{36}$/.test(job.id))throw Error('Nimbus automatic publication is restricted to Brian’s private SoE pilot.');
- return 'worker-pilot-oconaill-school';
+ if(job.owner!==(process.env.SOE_PILOT_OWNER||'')||job.reportId!=='nimbus'||output?.kind!=='nimbus-snapshot-v1'||output.scope!=='school'||output.visibility!=='owner-pilot'||!Object.keys(output).every(k=>['kind','scope','visibility'].includes(k))||!/^[a-f0-9-]{36}$/.test(job.id))throw Error('Nimbus automatic publication is restricted to Brian’s private SoE pilot.');
+ return 'worker-pilot-'+(process.env.SOE_PILOT_OWNER||'')+'-school';
 }
 export async function saveNimbusPilotBatch(job,body,repository=createSnapshotRepository()){
  const scope=checkNimbusPilot(job);
@@ -20,7 +20,7 @@ export async function saveNimbusPilotBatch(job,body,repository=createSnapshotRep
  return {id,hash:digest,rows:rows.length,content_addressed:true};
 }
 export async function readNimbusPilotPage(manifest,owner,reportId,page,repository=createSnapshotRepository()){
- if(owner!=='oconaill'||reportId!=='nimbus'||manifest.owner!==owner||manifest.reportId!==reportId||!['quickbase-nimbus-pilot-v1','quickbase-nimbus-pilot-v2'].includes(manifest.storage)||manifest.scope!=='worker-pilot-oconaill-school'||!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(manifest.rows)||manifest.rows<1||!Array.isArray(manifest.chunks)||manifest.chunks.length>8000||!Number.isSafeInteger(manifest.rows)||manifest.rows>2000000)throw Error('Invalid Nimbus pilot scope.');
+ if(owner!==(process.env.SOE_PILOT_OWNER||'')||reportId!=='nimbus'||manifest.owner!==owner||manifest.reportId!==reportId||!['quickbase-nimbus-pilot-v1','quickbase-nimbus-pilot-v2'].includes(manifest.storage)||manifest.scope!=='worker-pilot-'+(process.env.SOE_PILOT_OWNER||'')+'-school'||!Number.isSafeInteger(page)||page<1||!Number.isSafeInteger(manifest.rows)||manifest.rows<1||!Array.isArray(manifest.chunks)||manifest.chunks.length>8000||!Number.isSafeInteger(manifest.rows)||manifest.rows>2000000)throw Error('Invalid Nimbus pilot scope.');
  if(JSON.stringify(manifest.columns)!==JSON.stringify(NIMBUS_COLUMNS)||!/^[a-f0-9-]{36}$/.test(manifest.job))throw Error('Invalid Nimbus pilot manifest.');
  const pages=Math.max(1,Math.ceil(manifest.rows/100));page=Math.min(page,pages);const start=(page-1)*100,end=Math.min(start+100,manifest.rows),rows=[];let offset=0;
  for(const [i,chunk]of manifest.chunks.entries()){

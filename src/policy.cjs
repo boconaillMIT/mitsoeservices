@@ -2,8 +2,8 @@ const {AsyncLocalStorage}=require('node:async_hooks');
 const deployment=new AsyncLocalStorage();
 function withPolicyContext(context,callback){return deployment.run(context?.deploy||{},callback);}
 function deploymentName(){return deployment.getStore()?.published===true?'production':'preview';}
-const ADMINS=Object.freeze(['oconaill','juliekuk']);
-const PROTECTED_ADMINS=Object.freeze(['oconaill']);
+const ADMINS=Object.freeze((process.env.SOE_BOOTSTRAP_ADMINS||'').split(',').map(normalizeLogin).filter(Boolean));
+const PROTECTED_ADMINS=Object.freeze((process.env.SOE_RECOVERY_ADMINS||'').split(',').map(normalizeLogin).filter(Boolean));
 const INITIAL_USERS=ADMINS;
 const {ALL_UNITS:UNITS}=require('./units.cjs');
 const {BUDGET_SCOPES}=require('./budget-scopes.cjs');
