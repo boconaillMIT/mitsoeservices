@@ -1,4 +1,4 @@
-# HQ cost-share tracker
+# HQ commitment tracker
 
 The HQ landing page links to `/.netlify/functions/cost-share-page`. This initial release is school-wide HQ only: Full Read can view; Full Write/Admin can upload evidence, record proposals, add notes and review proposals. No unit portal or new access grants are created.
 
@@ -6,7 +6,7 @@ The API is `/.netlify/functions/cost-share`. It authorizes before querying. POST
 
 ## Source and financial meaning
 
-`loadCostShareSources` reads existing commitments and payment records. It includes Active/Pending outgoing commitments with positive or unknown balances when Detailed Category is Research Support - Cost Sharing or the title mentions cost sharing/c/s. HQ can explicitly include another open, unpaid commitment by ID. Department is field 12; Second Unit is field 63. Each commitment appears once, and unit filtering matches either unit without dividing its financial amount.
+`loadCostShareSources` reads existing commitments and payment records. It includes all Active/Pending outgoing commitments across all years, regardless of category or balance. Zero and negative balances remain visible until the source is closed. Closed and incoming commitments are excluded. The legacy cost-share URLs and storage keys are retained to preserve saved notes, documents and correction history. Department is field 12; Second Unit is field 63. Each commitment appears once, and unit filtering matches either unit without dividing its financial amount.
 
 SoE understanding starts from the recorded commitment minus Actual payments. Unit contributions start unknown. Known subtotals and unknown counts are separate. Proposed changes do not enter totals until accepted by HQ. Accepted understandings are saved separately from the original commitment/payment records; source figures remain visible. An SoE adjustment is ignored and flagged for review if QuickBase changed since its approval.
 
